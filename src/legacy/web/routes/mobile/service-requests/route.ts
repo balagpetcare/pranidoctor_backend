@@ -118,6 +118,10 @@ export async function POST(request: Request) {
       return jsonError("NOT_FOUND", "Village not found", 404);
     }
 
+    if (result.ok === "NOT_FOUND_OFFERING") {
+      return jsonError("NOT_FOUND", "This service is no longer available", 404);
+    }
+
     const serviceType = result.request.serviceType as ServiceRequestType;
     return jsonOk(
       {

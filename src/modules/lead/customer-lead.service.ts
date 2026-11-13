@@ -25,6 +25,7 @@ export type CreateServiceRequestBody = {
   description?: string | null;
   areaId?: string | null;
   villageId?: string | null;
+  offeringId?: string | null;
   locationText?: string | null;
   preferredTime?: string | null;
   scheduledStart?: string | null;
@@ -68,6 +69,17 @@ export async function createServiceRequestForCustomer(
   if (body.villageId && !village) {
     return { ok: 'NOT_FOUND_VILLAGE' as const };
   }
+  // The service must still be public (approved, active, not hidden); title and price are snapshotted
+  // so later edits never change what the customer agreed to.
+  const offering = body.offeringId
+    ? await prisma.providerServiceOffering.findFirst({
+        where: { id: body.offeringId, isActive: true, adminHidden: false, approval: 'APPROVED' },
+        select: { id: true, title: true, priceBdt: true },
+      })
+    : null;
+  if (body.offeringId && !offering) {
+    return { ok: 'NOT_FOUND_OFFERING' as const };
+  }
 
   const isEmergency = body.serviceType === ServiceRequestType.EMERGENCY_DOCTOR;
   const scheduledStart =
@@ -91,6 +103,9 @@ export async function createServiceRequestForCustomer(
       villageId: body.villageId?.trim() || null,
       locationText: body.locationText?.trim() || null,
       preferredTime: body.preferredTime?.trim() || null,
+      ...(offering
+        ? { offeringId: offering.id, offeringTitle: offering.title, offeringPriceBdt: offering.priceBdt }
+        : {}),
       ...(scheduledStart ? { scheduledStart } : {}),
       ...(scheduledEnd ? { scheduledEnd } : {}),
       status: ServiceRequestStatus.PENDING,
