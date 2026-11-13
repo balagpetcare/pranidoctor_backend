@@ -1,0 +1,489 @@
+{
+  "_about": "প্রাণী ডাক্তার — ভ্যাকসিনেশন ক্যাটালগ (সিডার ফাইল)। এখানে শুধু গ্রুপ ও রোগের নাম আছে। টিকার বয়স, ডোজ, ব্যবধান, catch-up বা ক্লিনিক্যাল কোনো মান নেই — সেগুলো Phase 2-এর rule হিসেবে আপনি ভরবেন। সব রোগ ও সংযোগ DRAFT; অ্যাডমিন রিভিউ করে PUBLISHED করবেন। গ্রুপগুলো আপনার নির্দেশ অনুযায়ী PUBLISHED। এই ফাইল শুধু প্রাথমিক লোডের জন্য: আবার চালালে শুধু নতুন কোড যোগ হয়, রিভিউ-করা/বদলানো/মুছে ফেলা সারি উল্টে যায় না (মুছে ফেলা কোড আবার তৈরি হবে — সিড থেকে বাদ দিতে এই ফাইল থেকেও সরান)।",
+  "groups": [
+    {
+      "code": "CATTLE_DAIRY",
+      "speciesCode": "CATTLE",
+      "unit": "ANIMAL",
+      "nameBn": "গরু — ডেইরি",
+      "nameEn": "Cattle — Dairy",
+      "farmTypeCode": "CATTLE_DAIRY",
+      "sortOrder": 10
+    },
+    {
+      "code": "CATTLE_BEEF_FATTENING",
+      "speciesCode": "CATTLE",
+      "unit": "ANIMAL",
+      "nameBn": "গরু — বিফ ও ফ্যাটেনিং",
+      "nameEn": "Cattle — Beef & Fattening",
+      "sortOrder": 20
+    },
+    {
+      "code": "CATTLE_QURBANI",
+      "speciesCode": "CATTLE",
+      "unit": "ANIMAL",
+      "nameBn": "গরু — কোরবানি",
+      "nameEn": "Cattle — Qurbani",
+      "descriptionBn": "বার্ষিক কোরবানি প্রস্তুতি প্রোগ্রাম; প্রোগ্রাম পরের ধাপে।",
+      "sortOrder": 30
+    },
+    {
+      "code": "DUCK_MEAT",
+      "speciesCode": "DUCK",
+      "unit": "FLOCK",
+      "nameBn": "হাঁস — মাংস",
+      "nameEn": "Duck — Meat",
+      "sortOrder": 40
+    },
+    {
+      "code": "DUCK_EGG",
+      "speciesCode": "DUCK",
+      "unit": "FLOCK",
+      "nameBn": "হাঁস — ডিম",
+      "nameEn": "Duck — Egg",
+      "sortOrder": 50
+    },
+    {
+      "code": "CHICKEN_LAYER",
+      "speciesCode": "CHICKEN",
+      "unit": "FLOCK",
+      "nameBn": "মুরগি — লেয়ার",
+      "nameEn": "Chicken — Layer",
+      "sortOrder": 60
+    },
+    {
+      "code": "CHICKEN_BROILER",
+      "speciesCode": "CHICKEN",
+      "unit": "FLOCK",
+      "nameBn": "মুরগি — ব্রয়লার",
+      "nameEn": "Chicken — Broiler",
+      "sortOrder": 70
+    },
+    {
+      "code": "CHICKEN_SONALI_COCK",
+      "speciesCode": "CHICKEN",
+      "unit": "FLOCK",
+      "nameBn": "মুরগি — সোনালি ও কক",
+      "nameEn": "Chicken — Sonali & Cock",
+      "descriptionBn": "সোনালি ও কক (মাংসের জন্য পালিত পুরুষ মোরগ) একই সূচি।",
+      "sortOrder": 80
+    },
+    {
+      "code": "DOG",
+      "speciesCode": "DOG",
+      "unit": "ANIMAL",
+      "nameBn": "কুকুর",
+      "nameEn": "Dog",
+      "sortOrder": 90
+    },
+    {
+      "code": "CAT",
+      "speciesCode": "CAT",
+      "unit": "ANIMAL",
+      "nameBn": "বিড়াল",
+      "nameEn": "Cat",
+      "sortOrder": 100
+    },
+    {
+      "code": "GOAT",
+      "speciesCode": "GOAT",
+      "unit": "ANIMAL",
+      "nameBn": "ছাগল",
+      "nameEn": "Goat",
+      "sortOrder": 110
+    },
+    {
+      "code": "SHEEP",
+      "speciesCode": "SHEEP",
+      "unit": "ANIMAL",
+      "nameBn": "ভেড়া",
+      "nameEn": "Sheep",
+      "sortOrder": 120
+    }
+  ],
+  "diseases": [
+    {
+      "code": "FMD",
+      "nameBn": "ক্ষুরারোগ",
+      "nameEn": "Foot-and-Mouth Disease",
+      "aliases": [
+        "FMD",
+        "খুরা রোগ"
+      ],
+      "sortOrder": 10
+    },
+    {
+      "code": "HS",
+      "nameBn": "গলাফুলা",
+      "nameEn": "Haemorrhagic Septicaemia",
+      "aliases": [
+        "HS"
+      ],
+      "sortOrder": 20
+    },
+    {
+      "code": "BQ",
+      "nameBn": "বাদলা",
+      "nameEn": "Black Quarter",
+      "aliases": [
+        "BQ",
+        "ব্ল্যাক কোয়ার্টার"
+      ],
+      "sortOrder": 30
+    },
+    {
+      "code": "ANTHRAX",
+      "nameBn": "তড়কা",
+      "nameEn": "Anthrax",
+      "aliases": [
+        "অ্যানথ্রাক্স"
+      ],
+      "sortOrder": 40
+    },
+    {
+      "code": "LSD",
+      "nameBn": "লাম্পি স্কিন ডিজিজ",
+      "nameEn": "Lumpy Skin Disease",
+      "aliases": [
+        "LSD",
+        "গুটি বসন্ত"
+      ],
+      "sortOrder": 50
+    },
+    {
+      "code": "RABIES",
+      "nameBn": "জলাতঙ্ক",
+      "nameEn": "Rabies",
+      "aliases": [
+        "র‍্যাবিজ"
+      ],
+      "sortOrder": 60
+    },
+    {
+      "code": "ND",
+      "nameBn": "রানীক্ষেত",
+      "nameEn": "Newcastle Disease",
+      "aliases": [
+        "ND",
+        "নিউক্যাসল",
+        "রাণীক্ষেত"
+      ],
+      "sortOrder": 70
+    },
+    {
+      "code": "IBD",
+      "nameBn": "গামবোরো",
+      "nameEn": "Infectious Bursal Disease (Gumboro)",
+      "aliases": [
+        "IBD",
+        "গাম্বোরো"
+      ],
+      "sortOrder": 80
+    },
+    {
+      "code": "IB",
+      "nameBn": "ইনফেকশাস ব্রঙ্কাইটিস",
+      "nameEn": "Infectious Bronchitis",
+      "aliases": [
+        "IB"
+      ],
+      "sortOrder": 90
+    },
+    {
+      "code": "FOWL_POX",
+      "nameBn": "ফাউল পক্স",
+      "nameEn": "Fowl Pox",
+      "aliases": [
+        "বসন্ত",
+        "মুরগির বসন্ত"
+      ],
+      "sortOrder": 100
+    },
+    {
+      "code": "MAREKS",
+      "nameBn": "মারেক্স",
+      "nameEn": "Marek's Disease",
+      "aliases": [
+        "Marek"
+      ],
+      "sortOrder": 110
+    },
+    {
+      "code": "FOWL_CHOLERA",
+      "nameBn": "ফাউল কলেরা",
+      "nameEn": "Fowl Cholera",
+      "aliases": [
+        "মুরগির কলেরা"
+      ],
+      "sortOrder": 120
+    },
+    {
+      "code": "EDS",
+      "nameBn": "ইডিএস (ডিম পড়া কমে যাওয়া রোগ)",
+      "nameEn": "Egg Drop Syndrome",
+      "aliases": [
+        "EDS-76"
+      ],
+      "sortOrder": 130
+    },
+    {
+      "code": "AI",
+      "nameBn": "বার্ড ফ্লু",
+      "nameEn": "Avian Influenza",
+      "aliases": [
+        "AI",
+        "এভিয়ান ইনফ্লুয়েঞ্জা"
+      ],
+      "notesBn": "টিকা ব্যবহারের আইনি/সরকারি অনুমতি যাচাই করুন।",
+      "sortOrder": 140
+    },
+    {
+      "code": "DUCK_PLAGUE",
+      "nameBn": "ডাক প্লেগ",
+      "nameEn": "Duck Plague (Duck Virus Enteritis)",
+      "aliases": [
+        "DVE",
+        "ডাক ভাইরাস এন্টারাইটিস"
+      ],
+      "sortOrder": 150
+    },
+    {
+      "code": "DUCK_CHOLERA",
+      "nameBn": "ডাক কলেরা",
+      "nameEn": "Duck Cholera",
+      "aliases": [
+        "হাঁসের কলেরা"
+      ],
+      "sortOrder": 160
+    },
+    {
+      "code": "DVH",
+      "nameBn": "ডাক ভাইরাল হেপাটাইটিস",
+      "nameEn": "Duck Viral Hepatitis",
+      "aliases": [
+        "DVH"
+      ],
+      "sortOrder": 170
+    },
+    {
+      "code": "CDV",
+      "nameBn": "ক্যানাইন ডিস্টেম্পার",
+      "nameEn": "Canine Distemper",
+      "aliases": [
+        "CDV",
+        "ডিস্টেম্পার"
+      ],
+      "sortOrder": 180
+    },
+    {
+      "code": "CPV",
+      "nameBn": "ক্যানাইন পারভোভাইরাস",
+      "nameEn": "Canine Parvovirus",
+      "aliases": [
+        "CPV",
+        "পারভো"
+      ],
+      "sortOrder": 190
+    },
+    {
+      "code": "CAV",
+      "nameBn": "ক্যানাইন অ্যাডিনোভাইরাস (হেপাটাইটিস)",
+      "nameEn": "Canine Adenovirus (Infectious Hepatitis)",
+      "aliases": [
+        "CAV",
+        "ICH"
+      ],
+      "sortOrder": 200
+    },
+    {
+      "code": "LEPTOSPIROSIS",
+      "nameBn": "লেপ্টোস্পাইরোসিস",
+      "nameEn": "Leptospirosis",
+      "aliases": [
+        "লেপ্টো"
+      ],
+      "sortOrder": 210
+    },
+    {
+      "code": "KENNEL_COUGH",
+      "nameBn": "কেনেল কফ",
+      "nameEn": "Kennel Cough (Bordetella / Parainfluenza)",
+      "aliases": [
+        "বোর্ডেটেলা"
+      ],
+      "sortOrder": 220
+    },
+    {
+      "code": "FPV",
+      "nameBn": "ফেলাইন প্যানলিউকোপেনিয়া",
+      "nameEn": "Feline Panleukopenia",
+      "aliases": [
+        "FPV",
+        "ক্যাট ডিস্টেম্পার"
+      ],
+      "sortOrder": 230
+    },
+    {
+      "code": "FCV",
+      "nameBn": "ফেলাইন ক্যালিসিভাইরাস",
+      "nameEn": "Feline Calicivirus",
+      "aliases": [
+        "FCV"
+      ],
+      "sortOrder": 240
+    },
+    {
+      "code": "FHV",
+      "nameBn": "ফেলাইন হার্পিসভাইরাস (রাইনোট্রাকাইটিস)",
+      "nameEn": "Feline Herpesvirus (Rhinotracheitis)",
+      "aliases": [
+        "FHV-1",
+        "FVR"
+      ],
+      "sortOrder": 250
+    },
+    {
+      "code": "FELV",
+      "nameBn": "ফেলাইন লিউকেমিয়া",
+      "nameEn": "Feline Leukaemia Virus",
+      "aliases": [
+        "FeLV"
+      ],
+      "sortOrder": 260
+    },
+    {
+      "code": "PPR",
+      "nameBn": "পিপিআর (ছাগলের প্লেগ)",
+      "nameEn": "Peste des petits ruminants",
+      "aliases": [
+        "PPR",
+        "ছাগলের প্লেগ",
+        "গোট প্লেগ"
+      ],
+      "sortOrder": 270
+    },
+    {
+      "code": "GOAT_POX",
+      "nameBn": "ছাগলের বসন্ত",
+      "nameEn": "Goat pox",
+      "aliases": [
+        "গোট পক্স"
+      ],
+      "sortOrder": 280
+    },
+    {
+      "code": "SHEEP_POX",
+      "nameBn": "ভেড়ার বসন্ত",
+      "nameEn": "Sheep pox",
+      "aliases": [
+        "শিপ পক্স"
+      ],
+      "sortOrder": 290
+    },
+    {
+      "code": "ENTEROTOXAEMIA",
+      "nameBn": "এন্টারোটক্সিমিয়া",
+      "nameEn": "Enterotoxaemia",
+      "aliases": [
+        "ET",
+        "ওভারইটিং ডিজিজ"
+      ],
+      "sortOrder": 300
+    }
+  ],
+  "groupDiseases": {
+    "_note": "প্রার্থী তালিকা (খসড়া) — সুপারিশ নয়। রিভিউয়ে যোগ/বাদ দিন।",
+    "CATTLE_DAIRY": [
+      "FMD",
+      "HS",
+      "BQ",
+      "ANTHRAX",
+      "LSD",
+      "RABIES"
+    ],
+    "CATTLE_BEEF_FATTENING": [
+      "FMD",
+      "HS",
+      "BQ",
+      "ANTHRAX",
+      "LSD",
+      "RABIES"
+    ],
+    "CATTLE_QURBANI": [
+      "FMD",
+      "HS",
+      "BQ",
+      "ANTHRAX",
+      "LSD",
+      "RABIES"
+    ],
+    "DUCK_MEAT": [
+      "DUCK_PLAGUE",
+      "DUCK_CHOLERA",
+      "DVH",
+      "ND",
+      "AI"
+    ],
+    "DUCK_EGG": [
+      "DUCK_PLAGUE",
+      "DUCK_CHOLERA",
+      "DVH",
+      "ND",
+      "AI"
+    ],
+    "CHICKEN_LAYER": [
+      "ND",
+      "IBD",
+      "IB",
+      "FOWL_POX",
+      "MAREKS",
+      "FOWL_CHOLERA",
+      "EDS",
+      "AI"
+    ],
+    "CHICKEN_BROILER": [
+      "ND",
+      "IBD",
+      "IB"
+    ],
+    "CHICKEN_SONALI_COCK": [
+      "ND",
+      "IBD",
+      "IB",
+      "FOWL_POX",
+      "MAREKS",
+      "FOWL_CHOLERA"
+    ],
+    "DOG": [
+      "RABIES",
+      "CDV",
+      "CPV",
+      "CAV",
+      "LEPTOSPIROSIS",
+      "KENNEL_COUGH"
+    ],
+    "CAT": [
+      "RABIES",
+      "FPV",
+      "FCV",
+      "FHV",
+      "FELV"
+    ],
+    "GOAT": [
+      "PPR",
+      "GOAT_POX",
+      "HS",
+      "ENTEROTOXAEMIA",
+      "FMD",
+      "ANTHRAX"
+    ],
+    "SHEEP": [
+      "PPR",
+      "SHEEP_POX",
+      "HS",
+      "ENTEROTOXAEMIA",
+      "FMD",
+      "ANTHRAX"
+    ]
+  }
+}

@@ -1,0 +1,1257 @@
+{
+  "_comment": "খসড়া রুল-প্যাক। সব রুল DRAFT হিসেবে ঢুকবে; ক্লিনিক্যাল রিভিউ ছাড়া সক্রিয় করা যাবে না। হালনাগাদ ২০২৬-১১-০৯: বিড়ালের FVRCP/জলাতঙ্ক সূচি মালিকের নির্দেশে বদলানো; ছাগল-ভেড়ার ৭টি রুল যোগ।",
+  "catalog": {
+    "groups": [
+      {
+        "code": "CATTLE_DAIRY",
+        "speciesCode": "CATTLE",
+        "unit": "ANIMAL",
+        "nameBn": "ডেইরি গরু",
+        "nameEn": "Dairy cattle"
+      },
+      {
+        "code": "CATTLE_BEEF_FATTENING",
+        "speciesCode": "CATTLE",
+        "unit": "ANIMAL",
+        "nameBn": "বিফ ও ফ্যাটেনিং গরু",
+        "nameEn": "Beef and fattening cattle"
+      },
+      {
+        "code": "CATTLE_QURBANI",
+        "speciesCode": "CATTLE",
+        "unit": "ANIMAL",
+        "nameBn": "কোরবানির গরু",
+        "nameEn": "Qurbani cattle"
+      },
+      {
+        "code": "DOG_PET",
+        "speciesCode": "DOG",
+        "unit": "ANIMAL",
+        "nameBn": "পোষা কুকুর",
+        "nameEn": "Pet dog"
+      },
+      {
+        "code": "CAT_PET",
+        "speciesCode": "CAT",
+        "unit": "ANIMAL",
+        "nameBn": "পোষা বিড়াল",
+        "nameEn": "Pet cat"
+      },
+      {
+        "code": "DUCK_GENERAL",
+        "speciesCode": "DUCK",
+        "unit": "FLOCK",
+        "nameBn": "হাঁস (ফ্লক)",
+        "nameEn": "Duck flock"
+      },
+      {
+        "code": "CHICKEN_BROILER",
+        "speciesCode": "CHICKEN",
+        "unit": "FLOCK",
+        "nameBn": "ব্রয়লার মুরগি",
+        "nameEn": "Broiler chicken"
+      },
+      {
+        "code": "CHICKEN_LAYER",
+        "speciesCode": "CHICKEN",
+        "unit": "FLOCK",
+        "nameBn": "লেয়ার মুরগি",
+        "nameEn": "Layer chicken"
+      },
+      {
+        "code": "GOAT",
+        "speciesCode": "GOAT",
+        "unit": "ANIMAL",
+        "nameBn": "ছাগল",
+        "nameEn": "Goat"
+      },
+      {
+        "code": "SHEEP",
+        "speciesCode": "SHEEP",
+        "unit": "ANIMAL",
+        "nameBn": "ভেড়া",
+        "nameEn": "Sheep"
+      }
+    ],
+    "diseases": [
+      {
+        "code": "FMD",
+        "nameBn": "ক্ষুরারোগ",
+        "nameEn": "Foot and mouth disease"
+      },
+      {
+        "code": "HS",
+        "nameBn": "গলাফোলা রোগ",
+        "nameEn": "Haemorrhagic septicaemia"
+      },
+      {
+        "code": "BQ",
+        "nameBn": "বাদলা",
+        "nameEn": "Black quarter"
+      },
+      {
+        "code": "ANTHRAX",
+        "nameBn": "তড়কা",
+        "nameEn": "Anthrax"
+      },
+      {
+        "code": "BRUCELLOSIS",
+        "nameBn": "ব্রুসেলোসিস",
+        "nameEn": "Brucellosis"
+      },
+      {
+        "code": "DOG_CORE_DHP",
+        "nameBn": "কুকুরের কোর টিকা (ডিস্টেম্পার, হেপাটাইটিস, পারভো)",
+        "nameEn": "Canine core (CDV, CAV, CPV)"
+      },
+      {
+        "code": "RABIES",
+        "nameBn": "জলাতঙ্ক",
+        "nameEn": "Rabies"
+      },
+      {
+        "code": "LEPTOSPIROSIS",
+        "nameBn": "লেপ্টোস্পাইরোসিস",
+        "nameEn": "Leptospirosis"
+      },
+      {
+        "code": "FELINE_CORE",
+        "nameBn": "বিড়ালের কোর টিকা (প্যানলিউকোপেনিয়া, হার্পিস, ক্যালিসি)",
+        "nameEn": "Feline core (FPV, FHV-1, FCV)"
+      },
+      {
+        "code": "DUCK_PLAGUE",
+        "nameBn": "হাঁসের প্লেগ",
+        "nameEn": "Duck plague"
+      },
+      {
+        "code": "DUCK_CHOLERA",
+        "nameBn": "হাঁসের কলেরা",
+        "nameEn": "Duck cholera"
+      },
+      {
+        "code": "NEWCASTLE",
+        "nameBn": "রাণীক্ষেত (নিউক্যাসল)",
+        "nameEn": "Newcastle disease"
+      },
+      {
+        "code": "GUMBORO",
+        "nameBn": "গামবোরো",
+        "nameEn": "Infectious bursal disease (Gumboro)"
+      },
+      {
+        "code": "MAREK",
+        "nameBn": "মেরেকস",
+        "nameEn": "Marek's disease"
+      },
+      {
+        "code": "FOWL_POX",
+        "nameBn": "ফাউল পক্স",
+        "nameEn": "Fowl pox"
+      },
+      {
+        "code": "EDS",
+        "nameBn": "ডিম কমে যাওয়া রোগ (EDS)",
+        "nameEn": "Egg drop syndrome"
+      },
+      {
+        "code": "PPR",
+        "nameBn": "পিপিআর (ছাগলের প্লেগ)",
+        "nameEn": "Peste des petits ruminants"
+      },
+      {
+        "code": "GOAT_POX",
+        "nameBn": "ছাগলের বসন্ত",
+        "nameEn": "Goat pox"
+      },
+      {
+        "code": "SHEEP_POX",
+        "nameBn": "ভেড়ার বসন্ত",
+        "nameEn": "Sheep pox"
+      },
+      {
+        "code": "ENTEROTOXAEMIA",
+        "nameBn": "এন্টারোটক্সিমিয়া",
+        "nameEn": "Enterotoxaemia"
+      }
+    ],
+    "links": [
+      {
+        "groupCode": "CATTLE_BEEF_FATTENING",
+        "diseaseCode": "ANTHRAX"
+      },
+      {
+        "groupCode": "CATTLE_BEEF_FATTENING",
+        "diseaseCode": "BQ"
+      },
+      {
+        "groupCode": "CATTLE_BEEF_FATTENING",
+        "diseaseCode": "BRUCELLOSIS"
+      },
+      {
+        "groupCode": "CATTLE_BEEF_FATTENING",
+        "diseaseCode": "FMD"
+      },
+      {
+        "groupCode": "CATTLE_BEEF_FATTENING",
+        "diseaseCode": "HS"
+      },
+      {
+        "groupCode": "CATTLE_DAIRY",
+        "diseaseCode": "ANTHRAX"
+      },
+      {
+        "groupCode": "CATTLE_DAIRY",
+        "diseaseCode": "BQ"
+      },
+      {
+        "groupCode": "CATTLE_DAIRY",
+        "diseaseCode": "BRUCELLOSIS"
+      },
+      {
+        "groupCode": "CATTLE_DAIRY",
+        "diseaseCode": "FMD"
+      },
+      {
+        "groupCode": "CATTLE_DAIRY",
+        "diseaseCode": "HS"
+      },
+      {
+        "groupCode": "CATTLE_QURBANI",
+        "diseaseCode": "ANTHRAX"
+      },
+      {
+        "groupCode": "CATTLE_QURBANI",
+        "diseaseCode": "BQ"
+      },
+      {
+        "groupCode": "CATTLE_QURBANI",
+        "diseaseCode": "BRUCELLOSIS"
+      },
+      {
+        "groupCode": "CATTLE_QURBANI",
+        "diseaseCode": "FMD"
+      },
+      {
+        "groupCode": "CATTLE_QURBANI",
+        "diseaseCode": "HS"
+      },
+      {
+        "groupCode": "CAT_PET",
+        "diseaseCode": "FELINE_CORE"
+      },
+      {
+        "groupCode": "CAT_PET",
+        "diseaseCode": "RABIES"
+      },
+      {
+        "groupCode": "CHICKEN_BROILER",
+        "diseaseCode": "GUMBORO"
+      },
+      {
+        "groupCode": "CHICKEN_BROILER",
+        "diseaseCode": "NEWCASTLE"
+      },
+      {
+        "groupCode": "CHICKEN_LAYER",
+        "diseaseCode": "EDS"
+      },
+      {
+        "groupCode": "CHICKEN_LAYER",
+        "diseaseCode": "FOWL_POX"
+      },
+      {
+        "groupCode": "CHICKEN_LAYER",
+        "diseaseCode": "GUMBORO"
+      },
+      {
+        "groupCode": "CHICKEN_LAYER",
+        "diseaseCode": "MAREK"
+      },
+      {
+        "groupCode": "CHICKEN_LAYER",
+        "diseaseCode": "NEWCASTLE"
+      },
+      {
+        "groupCode": "DOG_PET",
+        "diseaseCode": "DOG_CORE_DHP"
+      },
+      {
+        "groupCode": "DOG_PET",
+        "diseaseCode": "LEPTOSPIROSIS"
+      },
+      {
+        "groupCode": "DOG_PET",
+        "diseaseCode": "RABIES"
+      },
+      {
+        "groupCode": "DUCK_GENERAL",
+        "diseaseCode": "DUCK_CHOLERA"
+      },
+      {
+        "groupCode": "DUCK_GENERAL",
+        "diseaseCode": "DUCK_PLAGUE"
+      },
+      {
+        "groupCode": "GOAT",
+        "diseaseCode": "PPR"
+      },
+      {
+        "groupCode": "GOAT",
+        "diseaseCode": "GOAT_POX"
+      },
+      {
+        "groupCode": "GOAT",
+        "diseaseCode": "HS"
+      },
+      {
+        "groupCode": "GOAT",
+        "diseaseCode": "ENTEROTOXAEMIA"
+      },
+      {
+        "groupCode": "GOAT",
+        "diseaseCode": "FMD"
+      },
+      {
+        "groupCode": "GOAT",
+        "diseaseCode": "ANTHRAX"
+      },
+      {
+        "groupCode": "SHEEP",
+        "diseaseCode": "PPR"
+      },
+      {
+        "groupCode": "SHEEP",
+        "diseaseCode": "SHEEP_POX"
+      },
+      {
+        "groupCode": "SHEEP",
+        "diseaseCode": "HS"
+      },
+      {
+        "groupCode": "SHEEP",
+        "diseaseCode": "ENTEROTOXAEMIA"
+      },
+      {
+        "groupCode": "SHEEP",
+        "diseaseCode": "FMD"
+      },
+      {
+        "groupCode": "SHEEP",
+        "diseaseCode": "ANTHRAX"
+      }
+    ]
+  },
+  "rules": [
+    {
+      "ruleCode": "R_CATTLE_FMD",
+      "diseaseCode": "FMD",
+      "groupCodes": [
+        "CATTLE_DAIRY",
+        "CATTLE_BEEF_FATTENING",
+        "CATTLE_QURBANI"
+      ],
+      "sex": "ALL",
+      "minAgeDays": 120,
+      "maxAgeDays": null,
+      "doses": [
+        {
+          "doseNo": 1,
+          "offsetDays": null,
+          "graceDays": 0
+        },
+        {
+          "doseNo": 2,
+          "offsetDays": 28,
+          "graceDays": 7
+        }
+      ],
+      "recurringIntervalDays": 180,
+      "recurringGraceDays": 14,
+      "pregnancyPolicy": null,
+      "lactationPolicy": null,
+      "unknownHistoryPolicy": "ALLOW_CATCH_UP",
+      "instructionsBn": "সুস্থ ও চাপমুক্ত প্রাণীকে টিকা দিন; টিকার ১–২ সপ্তাহ আগে কৃমিনাশক দিলে ভালো। ৬ মাসের কম বয়সী বাছুরে দুই ডোজ নিশ্চিত করুন।",
+      "sourceNote": "খসড়া — ক্লিনিক্যাল রিভিউ আবশ্যক। সূত্র: NDDB Vaccination Schedules (nddb.coop/farmer/animal-health/vaccination/schedules); Vikaspedia cattle & buffalo schedule; FAO FMD vaccination guidelines; PMC10747493 (মাতৃ-অ্যান্টিবডি ৬ মাসের কম বাছুরে এক ডোজে সাড়া কমায়)",
+      "catchUps": [
+        {
+          "minAgeDays": 120,
+          "maxAgeDays": null,
+          "action": "START_PRIMARY",
+          "doseNo": 1,
+          "noteBn": "ইতিহাস অজানা: প্রাইমারি কোর্স শুরু (সূত্রে সরাসরি নেই, নকশাগত সিদ্ধান্ত)"
+        }
+      ]
+    },
+    {
+      "ruleCode": "R_CATTLE_HS",
+      "diseaseCode": "HS",
+      "groupCodes": [
+        "CATTLE_DAIRY",
+        "CATTLE_BEEF_FATTENING",
+        "CATTLE_QURBANI"
+      ],
+      "sex": "ALL",
+      "minAgeDays": 180,
+      "maxAgeDays": null,
+      "doses": [
+        {
+          "doseNo": 1,
+          "offsetDays": null,
+          "graceDays": 0
+        }
+      ],
+      "recurringIntervalDays": 365,
+      "recurringGraceDays": 30,
+      "pregnancyPolicy": null,
+      "lactationPolicy": null,
+      "unknownHistoryPolicy": "ALLOW_CATCH_UP",
+      "instructionsBn": "সুস্থ ও চাপমুক্ত প্রাণীকে টিকা দিন; টিকার ১–২ সপ্তাহ আগে কৃমিনাশক দিলে ভালো। প্রাদুর্ভাবপ্রবণ এলাকায় বছরে একবার, বর্ষার আগে।",
+      "sourceNote": "খসড়া — ক্লিনিক্যাল রিভিউ আবশ্যক। সূত্র: NDDB Vaccination Schedules (nddb.coop/farmer/animal-health/vaccination/schedules); Vikaspedia cattle & buffalo schedule",
+      "catchUps": [
+        {
+          "minAgeDays": 180,
+          "maxAgeDays": null,
+          "action": "START_PRIMARY",
+          "doseNo": 1,
+          "noteBn": null
+        }
+      ]
+    },
+    {
+      "ruleCode": "R_CATTLE_BQ",
+      "diseaseCode": "BQ",
+      "groupCodes": [
+        "CATTLE_DAIRY",
+        "CATTLE_BEEF_FATTENING",
+        "CATTLE_QURBANI"
+      ],
+      "sex": "ALL",
+      "minAgeDays": 180,
+      "maxAgeDays": null,
+      "doses": [
+        {
+          "doseNo": 1,
+          "offsetDays": null,
+          "graceDays": 0
+        }
+      ],
+      "recurringIntervalDays": 365,
+      "recurringGraceDays": 30,
+      "pregnancyPolicy": null,
+      "lactationPolicy": null,
+      "unknownHistoryPolicy": "ALLOW_CATCH_UP",
+      "instructionsBn": "সুস্থ ও চাপমুক্ত প্রাণীকে টিকা দিন; টিকার ১–২ সপ্তাহ আগে কৃমিনাশক দিলে ভালো। প্রাদুর্ভাবপ্রবণ এলাকায় বছরে একবার, বর্ষার আগে।",
+      "sourceNote": "খসড়া — ক্লিনিক্যাল রিভিউ আবশ্যক। সূত্র: NDDB Vaccination Schedules (nddb.coop/farmer/animal-health/vaccination/schedules); Vikaspedia cattle & buffalo schedule",
+      "catchUps": [
+        {
+          "minAgeDays": 180,
+          "maxAgeDays": null,
+          "action": "START_PRIMARY",
+          "doseNo": 1,
+          "noteBn": null
+        }
+      ]
+    },
+    {
+      "ruleCode": "R_CATTLE_ANTHRAX",
+      "diseaseCode": "ANTHRAX",
+      "groupCodes": [
+        "CATTLE_DAIRY",
+        "CATTLE_BEEF_FATTENING",
+        "CATTLE_QURBANI"
+      ],
+      "sex": "ALL",
+      "minAgeDays": 120,
+      "maxAgeDays": null,
+      "doses": [
+        {
+          "doseNo": 1,
+          "offsetDays": null,
+          "graceDays": 0
+        }
+      ],
+      "recurringIntervalDays": 365,
+      "recurringGraceDays": 30,
+      "pregnancyPolicy": null,
+      "lactationPolicy": null,
+      "unknownHistoryPolicy": "ALLOW_CATCH_UP",
+      "instructionsBn": "সুস্থ ও চাপমুক্ত প্রাণীকে টিকা দিন; টিকার ১–২ সপ্তাহ আগে কৃমিনাশক দিলে ভালো। প্রাদুর্ভাবপ্রবণ এলাকায় বছরে একবার।",
+      "sourceNote": "খসড়া — ক্লিনিক্যাল রিভিউ আবশ্যক। সূত্র: NDDB Vaccination Schedules (nddb.coop/farmer/animal-health/vaccination/schedules); Vikaspedia cattle & buffalo schedule; Bangladesh: Sterne 34F2 live spore vaccine ব্যবহৃত (dergipark JIVS 2021)",
+      "catchUps": [
+        {
+          "minAgeDays": 120,
+          "maxAgeDays": null,
+          "action": "START_PRIMARY",
+          "doseNo": 1,
+          "noteBn": null
+        }
+      ]
+    },
+    {
+      "ruleCode": "R_CATTLE_BRUCELLA",
+      "diseaseCode": "BRUCELLOSIS",
+      "groupCodes": [
+        "CATTLE_DAIRY",
+        "CATTLE_BEEF_FATTENING",
+        "CATTLE_QURBANI"
+      ],
+      "sex": "FEMALE",
+      "minAgeDays": 120,
+      "maxAgeDays": 240,
+      "doses": [
+        {
+          "doseNo": 1,
+          "offsetDays": null,
+          "graceDays": 0
+        }
+      ],
+      "recurringIntervalDays": null,
+      "recurringGraceDays": null,
+      "pregnancyPolicy": "CONTRAINDICATED",
+      "lactationPolicy": null,
+      "unknownHistoryPolicy": "ALLOW_CATCH_UP",
+      "instructionsBn": "শুধু ৪–৮ মাস বয়সী স্ত্রী বাছুর; জীবনে একবার। সেরোলজিক্যালি নেগেটিভ বাছুরকে দিন; গর্ভবতী পশু ও ষাঁড়কে নয়।",
+      "sourceNote": "খসড়া — ক্লিনিক্যাল রিভিউ আবশ্যক। সূত্র: NDDB Vaccination Schedules (nddb.coop/farmer/animal-health/vaccination/schedules); Vikaspedia cattle & buffalo schedule; Vikaspedia (গর্ভবতী পশুতে নয়)",
+      "catchUps": [
+        {
+          "minAgeDays": 120,
+          "maxAgeDays": 240,
+          "action": "START_PRIMARY",
+          "doseNo": 1,
+          "noteBn": null
+        }
+      ]
+    },
+    {
+      "ruleCode": "R_DOG_CORE",
+      "diseaseCode": "DOG_CORE_DHP",
+      "groupCodes": [
+        "DOG_PET"
+      ],
+      "sex": "ALL",
+      "minAgeDays": 56,
+      "maxAgeDays": null,
+      "doses": [
+        {
+          "doseNo": 1,
+          "offsetDays": null,
+          "graceDays": 0
+        },
+        {
+          "doseNo": 2,
+          "offsetDays": 28,
+          "graceDays": 7
+        },
+        {
+          "doseNo": 3,
+          "offsetDays": 28,
+          "graceDays": 7
+        },
+        {
+          "doseNo": 4,
+          "offsetDays": 70,
+          "graceDays": 14
+        }
+      ],
+      "recurringIntervalDays": 1095,
+      "recurringGraceDays": 30,
+      "pregnancyPolicy": null,
+      "lactationPolicy": null,
+      "unknownHistoryPolicy": "ALLOW_CATCH_UP",
+      "instructionsBn": "৮–৯ সপ্তাহে শুরু, ৩–৪ সপ্তাহ পরপর, শেষ কুটি ≥১৬ সপ্তাহে; বুস্টার ২৬ সপ্তাহে; এরপর ৩ বছরের বেশি ঘন ঘন নয়। ১৬ সপ্তাহের বেশি অজানা-ইতিহাসের কুকুরে একটি MLV ডোজই যথেষ্ট ধরা হয়।",
+      "sourceNote": "খসড়া — ক্লিনিক্যাল রিভিউ আবশ্যক। সূত্র: WSAVA Guidelines for the Vaccination of Dogs and Cats (2016 J Small Anim Pract; 2024 update, wsava.org); PMC7166872; VIN WSAVA global canine guidelines",
+      "catchUps": [
+        {
+          "minAgeDays": 56,
+          "maxAgeDays": 111,
+          "action": "START_PRIMARY",
+          "doseNo": 1,
+          "noteBn": null
+        },
+        {
+          "minAgeDays": 112,
+          "maxAgeDays": null,
+          "action": "BOOSTER_ONLY",
+          "doseNo": 4,
+          "noteBn": "১৬ সপ্তাহের বেশি, ইতিহাস অজানা: একটি ডোজ"
+        }
+      ]
+    },
+    {
+      "ruleCode": "R_DOG_RABIES",
+      "diseaseCode": "RABIES",
+      "groupCodes": [
+        "DOG_PET"
+      ],
+      "sex": "ALL",
+      "minAgeDays": 84,
+      "maxAgeDays": null,
+      "doses": [
+        {
+          "doseNo": 1,
+          "offsetDays": null,
+          "graceDays": 0
+        },
+        {
+          "doseNo": 2,
+          "offsetDays": 365,
+          "graceDays": 30
+        }
+      ],
+      "recurringIntervalDays": 1095,
+      "recurringGraceDays": 60,
+      "pregnancyPolicy": null,
+      "lactationPolicy": null,
+      "unknownHistoryPolicy": "ALLOW_CATCH_UP",
+      "instructionsBn": "১২ সপ্তাহ বা তার বেশি বয়সে; পরবর্তী বুস্টার টিকার লেবেল ও স্থানীয় বিধি অনুযায়ী (লাইসেন্সপ্রাপ্ত ৩ বছর)।",
+      "sourceNote": "খসড়া — ক্লিনিক্যাল রিভিউ আবশ্যক। সূত্র: WSAVA Guidelines for the Vaccination of Dogs and Cats (2016 J Small Anim Pract; 2024 update, wsava.org); PMC7166872 (১২ সপ্তাহ থেকে এক ডোজ; ১২ মাস পর দ্বিতীয়)",
+      "catchUps": [
+        {
+          "minAgeDays": 84,
+          "maxAgeDays": null,
+          "action": "START_PRIMARY",
+          "doseNo": 1,
+          "noteBn": null
+        }
+      ]
+    },
+    {
+      "ruleCode": "R_DOG_LEPTO",
+      "diseaseCode": "LEPTOSPIROSIS",
+      "groupCodes": [
+        "DOG_PET"
+      ],
+      "sex": "ALL",
+      "minAgeDays": 84,
+      "maxAgeDays": null,
+      "doses": [
+        {
+          "doseNo": 1,
+          "offsetDays": null,
+          "graceDays": 0
+        },
+        {
+          "doseNo": 2,
+          "offsetDays": 28,
+          "graceDays": 7
+        }
+      ],
+      "recurringIntervalDays": 365,
+      "recurringGraceDays": 30,
+      "pregnancyPolicy": null,
+      "lactationPolicy": null,
+      "unknownHistoryPolicy": "ALLOW_CATCH_UP",
+      "instructionsBn": "১২ সপ্তাহের পর দুই ডোজ (২–৪ সপ্তাহ ব্যবধান), তারপর বছরে একবার।",
+      "sourceNote": "খসড়া — ক্লিনিক্যাল রিভিউ আবশ্যক। সূত্র: WSAVA 2016 non-core; AAHA 2024 (core): ১২ সপ্তাহ থেকে, ২–৪ সপ্তাহ ব্যবধানে দুই ডোজ, বার্ষিক",
+      "catchUps": [
+        {
+          "minAgeDays": 84,
+          "maxAgeDays": null,
+          "action": "START_PRIMARY",
+          "doseNo": 1,
+          "noteBn": null
+        }
+      ]
+    },
+    {
+      "ruleCode": "R_CAT_CORE",
+      "diseaseCode": "FELINE_CORE",
+      "groupCodes": [
+        "CAT_PET"
+      ],
+      "sex": "ALL",
+      "minAgeDays": 56,
+      "maxAgeDays": null,
+      "doses": [
+        {
+          "doseNo": 1,
+          "offsetDays": null,
+          "graceDays": 0
+        },
+        {
+          "doseNo": 2,
+          "offsetDays": 21,
+          "graceDays": 5
+        },
+        {
+          "doseNo": 3,
+          "offsetDays": 21,
+          "graceDays": 5
+        },
+        {
+          "doseNo": 4,
+          "offsetDays": 365,
+          "graceDays": 30
+        }
+      ],
+      "recurringIntervalDays": 1095,
+      "recurringGraceDays": 60,
+      "pregnancyPolicy": "DEFER",
+      "lactationPolicy": null,
+      "unknownHistoryPolicy": "ALLOW_CATCH_UP",
+      "instructionsBn": "FVRCP-জাতীয় কোর টিকা: ৮ সপ্তাহে প্রথম ডোজ, তারপর ২১ দিন অন্তর আরও ২টি ডোজ। এরপর ১ বছর পর একটি বুস্টার, তারপর ৩ বছর পরপর। গর্ভধারণের আগে টিকা দিন, গর্ভাবস্থায় নয়।",
+      "sourceNote": "ডা. বালাজির নির্দেশ (২০২৬-১১-০৯): FVRCP-ধরনের টিকা ৮ সপ্তাহে ১ম ডোজ, বাকি ২টি ২১ দিন অন্তর। অবশিষ্ট (১ বছর পরের বুস্টার, ৩ বছর পরপর, গর্ভাবস্থায় DEFER) আগের খসড়া থেকে রাখা — সূত্র: WSAVA Guidelines for the Vaccination of Dogs and Cats (2016 J Small Anim Pract; 2024 update); PMC7166872; VIN feline guidelines। এগুলো আপনার নির্দেশে নেই, রিভিউ করুন।",
+      "catchUps": [
+        {
+          "minAgeDays": 56,
+          "maxAgeDays": 111,
+          "action": "START_PRIMARY",
+          "doseNo": 1,
+          "noteBn": null
+        },
+        {
+          "minAgeDays": 112,
+          "maxAgeDays": null,
+          "action": "START_PRIMARY",
+          "doseNo": 2,
+          "noteBn": "১৬ সপ্তাহের বেশি, ইতিহাস অজানা: ২১ দিন ব্যবধানে দুই ডোজ (আপনার সূচি অনুযায়ী ব্যবধান; বয়সভিত্তিক ক্যাচ-আপ নকশাগত সিদ্ধান্ত)"
+        }
+      ]
+    },
+    {
+      "ruleCode": "R_CAT_RABIES",
+      "diseaseCode": "RABIES",
+      "groupCodes": [
+        "CAT_PET"
+      ],
+      "sex": "ALL",
+      "minAgeDays": 90,
+      "maxAgeDays": null,
+      "doses": [
+        {
+          "doseNo": 1,
+          "offsetDays": null,
+          "graceDays": 0
+        },
+        {
+          "doseNo": 2,
+          "offsetDays": 30,
+          "graceDays": 7
+        },
+        {
+          "doseNo": 3,
+          "offsetDays": 365,
+          "graceDays": 30
+        }
+      ],
+      "recurringIntervalDays": 1095,
+      "recurringGraceDays": 60,
+      "pregnancyPolicy": null,
+      "lactationPolicy": null,
+      "unknownHistoryPolicy": "ALLOW_CATCH_UP",
+      "instructionsBn": "৩ মাস বয়সে প্রথম জলাতঙ্ক টিকা, ১ মাস পর বুস্টার। এরপর ১ বছর পর একটি, তারপর ৩ বছর পরপর (লেবেল ও স্থানীয় বিধি অনুযায়ী)।",
+      "sourceNote": "ডা. বালাজির নির্দেশ (২০২৬-১১-০৯): জলাতঙ্ক ৩ মাসে, ১ মাস পর বুস্টার (বুস্টারটি জলাতঙ্কেরই ধরা হয়েছে — FVRCP-এর বুস্টার বোঝালে জানান)। অবশিষ্ট (১ বছর পর, ৩ বছর পরপর) আগের খসড়া থেকে রাখা — সূত্র: WSAVA 2016/2024; PMC7166872। এগুলো আপনার নির্দেশে নেই, রিভিউ করুন।",
+      "catchUps": [
+        {
+          "minAgeDays": 90,
+          "maxAgeDays": null,
+          "action": "START_PRIMARY",
+          "doseNo": 1,
+          "noteBn": null
+        }
+      ]
+    },
+    {
+      "ruleCode": "R_DUCK_PLAGUE",
+      "diseaseCode": "DUCK_PLAGUE",
+      "groupCodes": [
+        "DUCK_GENERAL"
+      ],
+      "sex": "ALL",
+      "minAgeDays": 28,
+      "maxAgeDays": null,
+      "doses": [
+        {
+          "doseNo": 1,
+          "offsetDays": null,
+          "graceDays": 0
+        },
+        {
+          "doseNo": 2,
+          "offsetDays": 15,
+          "graceDays": 5
+        }
+      ],
+      "recurringIntervalDays": 180,
+      "recurringGraceDays": 14,
+      "pregnancyPolicy": null,
+      "lactationPolicy": null,
+      "unknownHistoryPolicy": "VET_REVIEW",
+      "instructionsBn": "বাচ্চার বয়স ২৮ দিনের পর; মা-হাঁস টিকা পেলে ২১–২৮ দিন, না পেলে ১৪–২১ দিনও গবেষণায় দেখা গেছে। ক্লিনিক্যাল টিম বয়স ও বুস্টার ব্যবধান চূড়ান্ত করবে।",
+      "sourceNote": "খসড়া — ক্লিনিক্যাল রিভিউ আবশ্যক। সূত্র: Bangladesh J Vet Med 6(1):27-30 (BAU, ২০০৮): স্বাভাবিক সূচি ২৮ দিন; BJVM 2(2):117-119: ৩০ দিনের কম বয়সে নয়; ANZCTR ট্রায়াল (DLS টিকা, ৩০ দিনে, ১৫ দিন পর বুস্টার, ৬ মাস পরপর)। ভারতীয় TNAU সূত্রে বার্ষিক — সূত্রে অমিল আছে",
+      "catchUps": []
+    },
+    {
+      "ruleCode": "R_DUCK_CHOLERA",
+      "diseaseCode": "DUCK_CHOLERA",
+      "groupCodes": [
+        "DUCK_GENERAL"
+      ],
+      "sex": "ALL",
+      "minAgeDays": 60,
+      "maxAgeDays": null,
+      "doses": [
+        {
+          "doseNo": 1,
+          "offsetDays": null,
+          "graceDays": 0
+        },
+        {
+          "doseNo": 2,
+          "offsetDays": 15,
+          "graceDays": 5
+        }
+      ],
+      "recurringIntervalDays": 180,
+      "recurringGraceDays": 14,
+      "pregnancyPolicy": null,
+      "lactationPolicy": null,
+      "unknownHistoryPolicy": "VET_REVIEW",
+      "instructionsBn": "একক-সূত্র ভিত্তিক খসড়া; ক্লিনিক্যাল টিম লেবেল ও DLS সূচির সঙ্গে মিলিয়ে নেবে।",
+      "sourceNote": "খসড়া — ক্লিনিক্যাল রিভিউ আবশ্যক। সূত্র: ANZCTR ট্রায়াল (DLS চট্টগ্রামের টিকা: ৬০ দিনে চামড়ার নিচে, ১৫ দিন পর বুস্টার, ৬ মাস পরপর); একক সূত্র — দুর্বল",
+      "catchUps": []
+    },
+    {
+      "ruleCode": "R_BROILER_ND",
+      "diseaseCode": "NEWCASTLE",
+      "groupCodes": [
+        "CHICKEN_BROILER"
+      ],
+      "sex": "ALL",
+      "minAgeDays": 6,
+      "maxAgeDays": null,
+      "doses": [
+        {
+          "doseNo": 1,
+          "offsetDays": null,
+          "graceDays": 0
+        },
+        {
+          "doseNo": 2,
+          "offsetDays": 14,
+          "graceDays": 3
+        }
+      ],
+      "recurringIntervalDays": null,
+      "recurringGraceDays": null,
+      "pregnancyPolicy": null,
+      "lactationPolicy": null,
+      "unknownHistoryPolicy": "VET_REVIEW",
+      "instructionsBn": "প্রথম ডোজ চোখে ফোঁটা; দ্বিতীয় ডোজ ল্যাসোটা, পানিতে।",
+      "sourceNote": "খসড়া — ক্লিনিক্যাল রিভিউ আবশ্যক। সূত্র: SAU লেকচার (Dr. K.B.M. Saiful Islam, sau.edu.bd): ব্রয়লারে রাণীক্ষেত F1/B1 ৬–৭ দিনে, ল্যাসোটা ১৮–২১ দিনে; DLS সূচি (BJM 2008)",
+      "catchUps": []
+    },
+    {
+      "ruleCode": "R_BROILER_GUMBORO",
+      "diseaseCode": "GUMBORO",
+      "groupCodes": [
+        "CHICKEN_BROILER"
+      ],
+      "sex": "ALL",
+      "minAgeDays": 10,
+      "maxAgeDays": null,
+      "doses": [
+        {
+          "doseNo": 1,
+          "offsetDays": null,
+          "graceDays": 0
+        },
+        {
+          "doseNo": 2,
+          "offsetDays": 17,
+          "graceDays": 3
+        }
+      ],
+      "recurringIntervalDays": null,
+      "recurringGraceDays": null,
+      "pregnancyPolicy": null,
+      "lactationPolicy": null,
+      "unknownHistoryPolicy": "VET_REVIEW",
+      "instructionsBn": "মাতৃ-অ্যান্টিবডি অনুযায়ী সময় বদলাতে পারে; পানিতে।",
+      "sourceNote": "খসড়া — ক্লিনিক্যাল রিভিউ আবশ্যক। সূত্র: SAU লেকচার (sau.edu.bd): গামবোরো (ইন্টারমিডিয়েট) ১০–১২ দিন ও ২৪–৩০ দিন",
+      "catchUps": []
+    },
+    {
+      "ruleCode": "R_LAYER_MAREK",
+      "diseaseCode": "MAREK",
+      "groupCodes": [
+        "CHICKEN_LAYER"
+      ],
+      "sex": "ALL",
+      "minAgeDays": 0,
+      "maxAgeDays": null,
+      "doses": [
+        {
+          "doseNo": 1,
+          "offsetDays": null,
+          "graceDays": 0
+        }
+      ],
+      "recurringIntervalDays": null,
+      "recurringGraceDays": null,
+      "pregnancyPolicy": null,
+      "lactationPolicy": null,
+      "unknownHistoryPolicy": "VET_REVIEW",
+      "instructionsBn": "হ্যাচারিতে প্রথম দিনেই চামড়ার নিচে।",
+      "sourceNote": "খসড়া — ক্লিনিক্যাল রিভিউ আবশ্যক। সূত্র: SAU লেকচার (sau.edu.bd) ও TNAU poultry schedule (agritech.tnau.ac.in): মেরেকস প্রথম দিন",
+      "catchUps": []
+    },
+    {
+      "ruleCode": "R_LAYER_ND",
+      "diseaseCode": "NEWCASTLE",
+      "groupCodes": [
+        "CHICKEN_LAYER"
+      ],
+      "sex": "ALL",
+      "minAgeDays": 5,
+      "maxAgeDays": null,
+      "doses": [
+        {
+          "doseNo": 1,
+          "offsetDays": null,
+          "graceDays": 0
+        }
+      ],
+      "recurringIntervalDays": 60,
+      "recurringGraceDays": 7,
+      "pregnancyPolicy": null,
+      "lactationPolicy": null,
+      "unknownHistoryPolicy": "VET_REVIEW",
+      "instructionsBn": "প্রথম ডোজের পর প্রতি ২ মাসে বুস্টার (সূত্র: SAU লেকচার)। মৃত ND টিকা ১৮ সপ্তাহে — আলাদা রুল প্রয়োজন।",
+      "sourceNote": "খসড়া — ক্লিনিক্যাল রিভিউ আবশ্যক। সূত্র: SAU লেকচার (sau.edu.bd): ND ৫–৭ দিনে; লেয়ারে প্রতি দুই মাস অন্তর ল্যাসোটা",
+      "catchUps": []
+    },
+    {
+      "ruleCode": "R_LAYER_GUMBORO",
+      "diseaseCode": "GUMBORO",
+      "groupCodes": [
+        "CHICKEN_LAYER"
+      ],
+      "sex": "ALL",
+      "minAgeDays": 10,
+      "maxAgeDays": null,
+      "doses": [
+        {
+          "doseNo": 1,
+          "offsetDays": null,
+          "graceDays": 0
+        },
+        {
+          "doseNo": 2,
+          "offsetDays": 18,
+          "graceDays": 3
+        }
+      ],
+      "recurringIntervalDays": null,
+      "recurringGraceDays": null,
+      "pregnancyPolicy": null,
+      "lactationPolicy": null,
+      "unknownHistoryPolicy": "VET_REVIEW",
+      "instructionsBn": "মাতৃ-অ্যান্টিবডি অনুযায়ী সময় বদলাতে পারে।",
+      "sourceNote": "খসড়া — ক্লিনিক্যাল রিভিউ আবশ্যক। সূত্র: SAU লেকচার (sau.edu.bd): গামবোরো ৮–১২ দিন ও ২৮–৩০ দিন",
+      "catchUps": []
+    },
+    {
+      "ruleCode": "R_LAYER_FOWLPOX",
+      "diseaseCode": "FOWL_POX",
+      "groupCodes": [
+        "CHICKEN_LAYER"
+      ],
+      "sex": "ALL",
+      "minAgeDays": 42,
+      "maxAgeDays": null,
+      "doses": [
+        {
+          "doseNo": 1,
+          "offsetDays": null,
+          "graceDays": 0
+        }
+      ],
+      "recurringIntervalDays": null,
+      "recurringGraceDays": null,
+      "pregnancyPolicy": null,
+      "lactationPolicy": null,
+      "unknownHistoryPolicy": "VET_REVIEW",
+      "instructionsBn": "ডানার পর্দায় খোঁচা পদ্ধতিতে।",
+      "sourceNote": "খসড়া — ক্লিনিক্যাল রিভিউ আবশ্যক। সূত্র: SAU লেকচার (sau.edu.bd): ৪২ দিনে উইং-ওয়েব; TNAU: ৬–৮ সপ্তাহ",
+      "catchUps": []
+    },
+    {
+      "ruleCode": "R_LAYER_EDS",
+      "diseaseCode": "EDS",
+      "groupCodes": [
+        "CHICKEN_LAYER"
+      ],
+      "sex": "ALL",
+      "minAgeDays": 112,
+      "maxAgeDays": null,
+      "doses": [
+        {
+          "doseNo": 1,
+          "offsetDays": null,
+          "graceDays": 0
+        }
+      ],
+      "recurringIntervalDays": null,
+      "recurringGraceDays": null,
+      "pregnancyPolicy": null,
+      "lactationPolicy": null,
+      "unknownHistoryPolicy": "VET_REVIEW",
+      "instructionsBn": "ডিম পাড়ার আগে মাংসে/চামড়ার নিচে।",
+      "sourceNote": "খসড়া — ক্লিনিক্যাল রিভিউ আবশ্যক। সূত্র: SAU লেকচার (sau.edu.bd): ১৬ সপ্তাহে ND+IB+EDS; TNAU ও অন্য সূত্রে ১৪–১৮ সপ্তাহ",
+      "catchUps": []
+    },
+    {
+      "ruleCode": "R_SMALLRUM_PPR",
+      "diseaseCode": "PPR",
+      "groupCodes": [
+        "GOAT",
+        "SHEEP"
+      ],
+      "sex": "ALL",
+      "minAgeDays": 120,
+      "maxAgeDays": null,
+      "doses": [
+        {
+          "doseNo": 1,
+          "offsetDays": null,
+          "graceDays": 0
+        }
+      ],
+      "recurringIntervalDays": 365,
+      "recurringGraceDays": 30,
+      "pregnancyPolicy": null,
+      "lactationPolicy": null,
+      "unknownHistoryPolicy": "ALLOW_CATCH_UP",
+      "instructionsBn": "৪ মাস বা তার বেশি বয়সে ১ ডোজ; সুস্থ প্রাণীকে দিন। টিকার ১–২ সপ্তাহ আগে কৃমিনাশক দিলে ভালো।",
+      "sourceNote": "খসড়া — ক্লিনিক্যাল রিভিউ আবশ্যক। সূত্র: বাংলাদেশ DLS (WOAH সদস্য-আপডেট ২০২৪) — ছাগল/ভেড়াকে ৩–৪ মাস বয়সে; BLRI খামার — বছরে একবার, ভেড়ার ট্রায়ালে ৪ মাসে প্রথম, ৬ মাস অন্তর (banglajol.info BJAS 74540); ICAR-IVRI ছাগলের টিকা সূচি (ivri.nic.in Literature_2025_10) — ৪ মাস+, বার্ষিক। সূত্রে অমিল: ICAR-CIRG বলে ৩ মাসে একবারে ৩ বছরের সুরক্ষা। এখানে ৪ মাস ও বার্ষিক ধরা হয়েছে; BLRI ট্রায়ালের ৬ মাস অন্তর চাইলে ব্যবধান বদলান। মাতৃ-অ্যান্টিবডির কারণে ৩ মাসের কমে নয়।",
+      "catchUps": [
+        {
+          "minAgeDays": 120,
+          "maxAgeDays": null,
+          "action": "START_PRIMARY",
+          "doseNo": 1,
+          "noteBn": "ইতিহাস অজানা: প্রাইমারি কোর্স শুরু (নকশাগত সিদ্ধান্ত)"
+        }
+      ]
+    },
+    {
+      "ruleCode": "R_GOAT_POX",
+      "diseaseCode": "GOAT_POX",
+      "groupCodes": [
+        "GOAT"
+      ],
+      "sex": "ALL",
+      "minAgeDays": 120,
+      "maxAgeDays": null,
+      "doses": [
+        {
+          "doseNo": 1,
+          "offsetDays": null,
+          "graceDays": 0
+        }
+      ],
+      "recurringIntervalDays": 365,
+      "recurringGraceDays": 30,
+      "pregnancyPolicy": null,
+      "lactationPolicy": null,
+      "unknownHistoryPolicy": "ALLOW_CATCH_UP",
+      "instructionsBn": "৪ মাস বা তার বেশি বয়সে ১ ডোজ, প্রতি বছর। ছাগলের বসন্তের টিকা শুধু ছাগলে দিন, ভেড়ায় নয়।",
+      "sourceNote": "খসড়া — ক্লিনিক্যাল রিভিউ আবশ্যক। সূত্র: ICAR-IVRI ছাগলের টিকা সূচি (ivri.nic.in Literature_2025_10) — ৪ মাস+, বুস্টার লাগে না, বার্ষিক। সূত্রে অমিল: ICAR-IVRI ইজাতনগর — ৩–৫ মাসে প্রথম, ৩–৪ সপ্তাহ পর বুস্টার, বার্ষিক। বাংলাদেশি সূচির সূত্র পাওয়া যায়নি (ভারতীয় সূত্র)।",
+      "catchUps": [
+        {
+          "minAgeDays": 120,
+          "maxAgeDays": null,
+          "action": "START_PRIMARY",
+          "doseNo": 1,
+          "noteBn": "ইতিহাস অজানা: প্রাইমারি কোর্স শুরু (নকশাগত সিদ্ধান্ত)"
+        }
+      ]
+    },
+    {
+      "ruleCode": "R_SHEEP_POX",
+      "diseaseCode": "SHEEP_POX",
+      "groupCodes": [
+        "SHEEP"
+      ],
+      "sex": "ALL",
+      "minAgeDays": 90,
+      "maxAgeDays": null,
+      "doses": [
+        {
+          "doseNo": 1,
+          "offsetDays": null,
+          "graceDays": 0
+        }
+      ],
+      "recurringIntervalDays": 365,
+      "recurringGraceDays": 30,
+      "pregnancyPolicy": null,
+      "lactationPolicy": null,
+      "unknownHistoryPolicy": "ALLOW_CATCH_UP",
+      "instructionsBn": "৩ মাস বা তার বেশি বয়সে ১ ডোজ, প্রতি বছর। ভেড়ার বসন্তের টিকা শুধু ভেড়ায় দিন, ছাগলে নয়।",
+      "sourceNote": "খসড়া — ক্লিনিক্যাল রিভিউ আবশ্যক। সূত্র: জম্মু ও কাশ্মীর ভেড়া-পালন দপ্তর টিকা সূচি — ৩ মাস+, জীবিত টিকায় বার্ষিক (jksheephusbandrykashmir.nic.in); ICAR-IVRI ইজাতনগর — ৩–৫ মাসে প্রথম, ৩–৪ সপ্তাহ পর বুস্টার। বাংলাদেশি সূচির সূত্র পাওয়া যায়নি; অমিল আছে, রিভিউ জরুরি।",
+      "catchUps": [
+        {
+          "minAgeDays": 90,
+          "maxAgeDays": null,
+          "action": "START_PRIMARY",
+          "doseNo": 1,
+          "noteBn": "ইতিহাস অজানা: প্রাইমারি কোর্স শুরু (নকশাগত সিদ্ধান্ত)"
+        }
+      ]
+    },
+    {
+      "ruleCode": "R_SMALLRUM_HS",
+      "diseaseCode": "HS",
+      "groupCodes": [
+        "GOAT",
+        "SHEEP"
+      ],
+      "sex": "ALL",
+      "minAgeDays": 120,
+      "maxAgeDays": null,
+      "doses": [
+        {
+          "doseNo": 1,
+          "offsetDays": null,
+          "graceDays": 0
+        },
+        {
+          "doseNo": 2,
+          "offsetDays": 28,
+          "graceDays": 7
+        }
+      ],
+      "recurringIntervalDays": 365,
+      "recurringGraceDays": 30,
+      "pregnancyPolicy": null,
+      "lactationPolicy": null,
+      "unknownHistoryPolicy": "ALLOW_CATCH_UP",
+      "instructionsBn": "৩–৫ মাস বয়সে শুরু, ৩–৪ সপ্তাহ পর বুস্টার, তারপর প্রতি বছর বর্ষার আগে।",
+      "sourceNote": "খসড়া — ক্লিনিক্যাল রিভিউ আবশ্যক। সূত্র: ICAR-IVRI ছাগলের টিকা সূচি (ivri.nic.in Literature_2025_10) — ৩–৫ মাসে প্রথম, ৩–৪ সপ্তাহ পর বুস্টার, বার্ষিক বর্ষার আগে; ICAR-IVRI ইজাতনগর পশুধন-প্রহরী ক্যালেন্ডার। ৪ মাস (৩–৫ মাসের মধ্যে) নকশাগত পছন্দ। বাংলাদেশি সূচির সূত্র নেই।",
+      "catchUps": [
+        {
+          "minAgeDays": 120,
+          "maxAgeDays": null,
+          "action": "START_PRIMARY",
+          "doseNo": 1,
+          "noteBn": "ইতিহাস অজানা: প্রাইমারি কোর্স শুরু (নকশাগত সিদ্ধান্ত)"
+        }
+      ]
+    },
+    {
+      "ruleCode": "R_SMALLRUM_ET",
+      "diseaseCode": "ENTEROTOXAEMIA",
+      "groupCodes": [
+        "GOAT",
+        "SHEEP"
+      ],
+      "sex": "ALL",
+      "minAgeDays": 120,
+      "maxAgeDays": null,
+      "doses": [
+        {
+          "doseNo": 1,
+          "offsetDays": null,
+          "graceDays": 0
+        },
+        {
+          "doseNo": 2,
+          "offsetDays": 28,
+          "graceDays": 7
+        }
+      ],
+      "recurringIntervalDays": 365,
+      "recurringGraceDays": 30,
+      "pregnancyPolicy": null,
+      "lactationPolicy": null,
+      "unknownHistoryPolicy": "ALLOW_CATCH_UP",
+      "instructionsBn": "৪ মাস বয়সে (মা টিকা পেয়ে থাকলে), ৩–৪ সপ্তাহ পর বুস্টার, তারপর প্রতি বছর। মা টিকা না পেয়ে থাকলে ছোট বাচ্চার আগেই টিকা লাগতে পারে — ডাক্তারের পরামর্শ নিন।",
+      "sourceNote": "খসড়া — ক্লিনিক্যাল রিভিউ আবশ্যক। সূত্র: ICAR-IVRI ছাগলের টিকা সূচি (ivri.nic.in Literature_2025_10) — ৪ মাসে (মা টিকা পেলে), ৩–৪ সপ্তাহ পর বুস্টার; Vikaspedia — মা টিকা না পেলে প্রথম সপ্তাহেই, ১৫ দিন পর বুস্টার। এই রুল মা-টিকা-পাওয়া বাচ্চার জন্য; অন্যদের জন্য সূত্রের অমিল ও গর্ভবতী মায়ের টিকা রুলে নেই। বাংলাদেশি সূচির সূত্র নেই।",
+      "catchUps": [
+        {
+          "minAgeDays": 120,
+          "maxAgeDays": null,
+          "action": "START_PRIMARY",
+          "doseNo": 1,
+          "noteBn": "ইতিহাস অজানা: প্রাইমারি কোর্স শুরু (নকশাগত সিদ্ধান্ত)"
+        }
+      ]
+    },
+    {
+      "ruleCode": "R_SMALLRUM_FMD",
+      "diseaseCode": "FMD",
+      "groupCodes": [
+        "GOAT",
+        "SHEEP"
+      ],
+      "sex": "ALL",
+      "minAgeDays": 90,
+      "maxAgeDays": null,
+      "doses": [
+        {
+          "doseNo": 1,
+          "offsetDays": null,
+          "graceDays": 0
+        },
+        {
+          "doseNo": 2,
+          "offsetDays": 28,
+          "graceDays": 7
+        }
+      ],
+      "recurringIntervalDays": 180,
+      "recurringGraceDays": 14,
+      "pregnancyPolicy": null,
+      "lactationPolicy": null,
+      "unknownHistoryPolicy": "ALLOW_CATCH_UP",
+      "instructionsBn": "৩ মাস বা তার বেশি বয়সে শুরু, ৩–৪ সপ্তাহ পর বুস্টার, তারপর প্রতি ৬ মাসে।",
+      "sourceNote": "খসড়া — ক্লিনিক্যাল রিভিউ আবশ্যক। সূত্র: ICAR-IVRI ছাগলের টিকা সূচি (ivri.nic.in Literature_2025_10) — ৩ মাস+, ৩–৪ সপ্তাহ পর বুস্টার, প্রতি ৬ মাস। সূত্রে অমিল: Vikaspedia — ৪ মাস+, বছরে ২ বার; CIRG — ৩ মাসে প্রথম, ৩–৪ মাস পর বুস্টার। বাংলাদেশে FMD মূলত গরুর রোগ হিসেবে নথিভুক্ত; ছাগল-ভেড়ায় টিকা-ব্যবহার স্থানীয় পরামর্শ নির্ভর।",
+      "catchUps": [
+        {
+          "minAgeDays": 90,
+          "maxAgeDays": null,
+          "action": "START_PRIMARY",
+          "doseNo": 1,
+          "noteBn": "ইতিহাস অজানা: প্রাইমারি কোর্স শুরু (নকশাগত সিদ্ধান্ত)"
+        }
+      ]
+    },
+    {
+      "ruleCode": "R_SMALLRUM_ANTHRAX",
+      "diseaseCode": "ANTHRAX",
+      "groupCodes": [
+        "GOAT",
+        "SHEEP"
+      ],
+      "sex": "ALL",
+      "minAgeDays": 120,
+      "maxAgeDays": null,
+      "doses": [
+        {
+          "doseNo": 1,
+          "offsetDays": null,
+          "graceDays": 0
+        }
+      ],
+      "recurringIntervalDays": 365,
+      "recurringGraceDays": 30,
+      "pregnancyPolicy": null,
+      "lactationPolicy": null,
+      "unknownHistoryPolicy": "ALLOW_CATCH_UP",
+      "instructionsBn": "তড়কা-প্রবণ এলাকায় ৩–৬ মাস বয়স থেকে বছরে একবার; ঘন সংক্রমণ এলাকায় ৬ মাস অন্তর। প্রবণ নয় এমন এলাকায় ডাক্তারের পরামর্শ নিন।",
+      "sourceNote": "খসড়া — ক্লিনিক্যাল রিভিউ আবশ্যক। সূত্র: ICAR-IVRI ছাগলের টিকা সূচি (ivri.nic.in Literature_2025_10) — ৩–৬ মাসে প্রথম, বুস্টার লাগে না, বার্ষিক (ক্রমাগত সংস্পর্শে ৬ মাস অন্তর); Vikaspedia — ৬ মাসে, শুধু আক্রান্ত এলাকায়। বাংলাদেশে তড়কা স্থানীয়ভাবে নথিভুক্ত (PMC 25101836)। ৪ মাস নকশাগত পছন্দ।",
+      "catchUps": [
+        {
+          "minAgeDays": 120,
+          "maxAgeDays": null,
+          "action": "START_PRIMARY",
+          "doseNo": 1,
+          "noteBn": "ইতিহাস অজানা: প্রাইমারি কোর্স শুরু (নকশাগত সিদ্ধান্ত)"
+        }
+      ]
+    }
+  ]
+}

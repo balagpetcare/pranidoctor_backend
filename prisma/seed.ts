@@ -93,95 +93,17 @@ async function seedSemenReferenceMasters(): Promise<void> {
 }
 
 /**
- * Creates or updates the panel admin **only** from environment variables.
- * No hardcoded passwords. Requires non-empty email + password.
- * Role is always `ADMIN`. `AdminProfile` is upserted.
+ * Finds an existing admin/super-admin user to attribute dev seed content to.
+ * Super Admin accounts are created only via `npm run admin:bootstrap` —
+ * the seed never creates or resets credentials.
  */
-async function seedPanelAdminFromEnv(): Promise<{ id: string; email: string } | null> {
-  const emailRaw =
-    process.env.ADMIN_SEED_EMAIL?.trim() ||
-    process.env.DEFAULT_ADMIN_EMAIL?.trim() ||
-    process.env.PRANI_SEED_ADMIN_EMAIL?.trim() ||
-    "";
-  const email = emailRaw ? emailRaw.toLowerCase() : "";
-  const passwordRaw =
-    process.env.ADMIN_SEED_PASSWORD ??
-    process.env.DEFAULT_ADMIN_PASSWORD ??
-    process.env.PRANI_SEED_ADMIN_PASSWORD ??
-    "";
-  const password = String(passwordRaw).trim();
-
-  const displayName =
-    process.env.ADMIN_SEED_NAME?.trim() ||
-    process.env.DEFAULT_ADMIN_NAME?.trim() ||
-    process.env.PRANI_SEED_ADMIN_DISPLAY_NAME?.trim() ||
-    "Prani Doctor Admin";
-
-  const adminPhone =
-    process.env.ADMIN_SEED_PHONE?.trim() ||
-    process.env.PRANI_SEED_ADMIN_PHONE?.trim() ||
-    null;
-
-  if (!email || !password) {
-    console.warn(
-      "[seed] Skipping panel admin: set ADMIN_SEED_EMAIL and ADMIN_SEED_PASSWORD " +
-        "(or DEFAULT_ADMIN_* / legacy PRANI_SEED_ADMIN_*). " +
-        "No default password is applied.",
-    );
-    return null;
-  }
-
-  const existing = await prisma.user.findUnique({
-    where: { email },
-    select: { id: true, role: true },
+async function findExistingAdminAuthor(): Promise<{ id: string; email: string } | null> {
+  const admin = await prisma.user.findFirst({
+    where: { role: { in: [UserRole.SUPER_ADMIN, UserRole.ADMIN] } },
+    select: { id: true, email: true },
+    orderBy: { createdAt: 'asc' },
   });
-
-  if (
-    existing &&
-    existing.role !== UserRole.ADMIN &&
-    existing.role !== UserRole.SUPER_ADMIN
-  ) {
-    console.warn(
-      `[seed] Skipping panel admin: ${email} already exists with role ${existing.role}.`,
-    );
-    return null;
-  }
-
-  const passwordHash = bcrypt.hashSync(password, BCRYPT_COST);
-
-  const adminUser = await prisma.user.upsert({
-    where: { email },
-    create: {
-      email,
-      phone: adminPhone,
-      passwordHash,
-      role: UserRole.ADMIN,
-      status: UserStatus.ACTIVE,
-    },
-    update: {
-      passwordHash,
-      ...(adminPhone !== null ? { phone: adminPhone } : {}),
-      status: UserStatus.ACTIVE,
-      role: UserRole.ADMIN,
-    },
-  });
-
-  await prisma.adminProfile.upsert({
-    where: { userId: adminUser.id },
-    create: {
-      userId: adminUser.id,
-      displayName,
-    },
-    update: {
-      displayName,
-    },
-  });
-
-  if (!isProduction()) {
-    console.info("[seed] Panel admin upserted:", email, "| role: ADMIN");
-  }
-
-  return { id: adminUser.id, email: adminUser.email };
+  return admin ?? null;
 }
 
 async function seedKnowledgeHubCategories(): Promise<void> {
@@ -276,7 +198,8 @@ async function seedLocationFromEnv(): Promise<void> {
 }
 
 async function main(): Promise<void> {
-  const panelAdmin = await seedPanelAdminFromEnv();
+  // No admin creation here — bootstrap via `npm run admin:bootstrap`.
+  const panelAdmin = await findExistingAdminAuthor();
 
   await seedLocationFromEnv();
 
@@ -629,26 +552,11 @@ async function main(): Promise<void> {
     }
   }
 
-  if (!isProduction()) {
-    if (panelAdmin) {
-      console.info(
-        "Seed complete. Panel admin:",
-        panelAdmin.email,
-        "| role: ADMIN (set via seed).",
-      );
-    } else {
-      console.info(
-        "Seed complete. No panel admin (set ADMIN_SEED_EMAIL + ADMIN_SEED_PASSWORD or npm run seed:admin).",
-      );
-    }
-  } else {
-    if (panelAdmin) {
-      console.info("Seed complete (production). Panel admin:", panelAdmin.email);
-    } else {
-      console.info(
-        "Seed complete (production). No panel admin seeded (env vars not set).",
-      );
-    }
+  {
+    console.info(
+      'Seed complete. Super Admin managed via `npm run admin:bootstrap` (interactive, hidden password).',
+      panelAdmin ? `Existing admin detected: ${panelAdmin.email}` : 'No admin account present yet.',
+    );
   }
 }
 

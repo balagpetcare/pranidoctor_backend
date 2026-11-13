@@ -1,0 +1,31 @@
+{
+  "_about": "Rule-pack TEMPLATE for the vaccination engine. Copy this file, fill it with the clinical team's reviewed values, then import (dry-run first). Import creates DRAFT versions only; each must pass IN_REVIEW → APPROVED → ACTIVE in the admin panel. NOTHING here is a clinical recommendation: every number below is a placeholder shape, not data. Leave a value null if it is not decided.",
+  "rules": [
+    {
+      "ruleCode": "EXAMPLE_RULE_CODE",
+      "diseaseCode": "<an existing disease code from the catalog>",
+      "groupCodes": ["<group code>"],
+      "sex": "ALL",
+      "minAgeDays": null,
+      "maxAgeDays": null,
+      "doses": [
+        { "doseNo": 1, "offsetDays": null, "graceDays": 0 },
+        { "doseNo": 2, "offsetDays": null, "graceDays": 0 }
+      ],
+      "recurringIntervalDays": null,
+      "recurringGraceDays": null,
+      "pregnancyPolicy": null,
+      "instructionsBn": null,
+      "sourceNote": "প্রাণী ডাক্তার ক্লিনিক্যাল টিম — <reference / version / date>",
+      "catchUps": [
+        { "minAgeDays": 0, "maxAgeDays": null, "action": "VET_REVIEW", "doseNo": null, "noteBn": null }
+      ]
+    }
+  ],
+  "_fields": {
+    "sex": "ALL | MALE | FEMALE",
+    "pregnancyPolicy": "NO_RESTRICTION | DEFER | CONTRAINDICATED | null (required for FEMALE-only rules)",
+    "doses[].offsetDays": "days after the PREVIOUS dose; must be null for dose 1, >= 1 for later doses",
+    "catchUps[].action": "START_PRIMARY | BOOSTER_ONLY | SKIP | VET_REVIEW — what may be started when history is unknown, by CURRENT age band (bands must not overlap)"
+  }
+}

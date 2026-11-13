@@ -1,0 +1,299 @@
+{
+  "_comment": "কৃমিনাশক খসড়া রুল-প্যাক (২০২৬-১১-০৯)। সব রুল DRAFT হিসেবে ঢুকবে; ডা. বালাজির ক্লিনিক্যাল রিভিউ ছাড়া সক্রিয় করা যাবে না। প্রতিটি সংখ্যা সূত্র থেকে কিনা, না প্রস্তাব — sourceNote-এ আলাদা করে লেখা আছে। যেসব প্রজাতিতে বাংলাদেশি/আন্তর্জাতিক নির্দিষ্ট সূচির সূত্র দুর্বল, সেগুলো স্পষ্টভাবে 'দুর্বল সূত্র' চিহ্নিত।",
+  "catalog": {
+    "targets": [
+      {
+        "code": "GI_HELMINTHS",
+        "nameBn": "পরিপাকতন্ত্রের কৃমি (গোল কৃমি ইত্যাদি)",
+        "nameEn": "Gastrointestinal helminths"
+      }
+    ]
+  },
+  "rules": [
+    {
+      "ruleCode": "DW_CATTLE_GI",
+      "targetCode": "GI_HELMINTHS",
+      "groupCodes": [
+        "CATTLE_DAIRY",
+        "CATTLE_BEEF_FATTENING",
+        "CATTLE_QURBANI"
+      ],
+      "sex": "ALL",
+      "minAgeDays": 60,
+      "maxAgeDays": null,
+      "bands": [
+        {
+          "fromAgeDays": 60,
+          "toAgeDays": null,
+          "intervalDays": 180,
+          "graceDays": 30
+        }
+      ],
+      "weightRequired": true,
+      "weightMaxAgeDays": 30,
+      "pregnancyPolicy": "PRODUCT_CHECK",
+      "lactationPolicy": "PRODUCT_CHECK",
+      "unknownHistoryPolicy": "DUE_NOW",
+      "instructionsBn": "ওজন মেপে ওষুধের লেবেল অনুযায়ী ডোজ দিন। গর্ভাবস্থা ও দুধ দেওয়ার সময় পণ্যের লেবেল দেখে নিন। কোরবানি/জবাই বা দুধ বিক্রির আগে লেবেলের অপেক্ষার সময় (উইথড্রয়াল) মানুন।",
+      "sourceNote": "খসড়া — রিভিউ আবশ্যক। সূত্র: (১) Merck Animal Health FAQ — গরু-বাছুর খামারে বছরে ২–৩ বার বিবেচ্য; চরা শুরু হলে প্রায় ২ মাস বয়স থেকে ঝুঁকি (merck-animal-health-usa.com/producers/cattle/faqs/deworming)। (২) Purdue Extension VY-51 — বাছুর বেশি ঝুঁকিতে; কিছু বেনজিমিডাজল ওষুধ প্রজননক্ষম ডেইরি গরুতে অনুমোদিত নয় (US লেবেল)। (৩) গর্ভাবস্থার প্রথম ৪৫ দিনে অ্যালবেন্ডাজল নয় — creatures.com/learn/care/cattle-deworming-schedule (ভেট লেখকের গাইড; লেবেলে নিশ্চিত করুন)। প্রস্তাব, সূত্রে সংখ্যা নেই: ব্যবধান ১৮০ দিন ('বছরে ২–৩ বার'-এর মধ্যে), গ্রেস ৩০ দিন, ওজনের সর্বোচ্চ বয়স ৩০ দিন। বাংলাদেশের DLS-এর নিজস্ব সূচি পাওয়া যায়নি। উইথড্রয়াল ও ডোজ পণ্যের লেবেল থেকে আসবে, এই রুল থেকে নয়।",
+      "scheduleMode": "ROUTINE"
+    },
+    {
+      "ruleCode": "DW_DOG_GI",
+      "targetCode": "GI_HELMINTHS",
+      "groupCodes": [
+        "DOG"
+      ],
+      "sex": "ALL",
+      "minAgeDays": 14,
+      "maxAgeDays": null,
+      "bands": [
+        {
+          "fromAgeDays": 14,
+          "toAgeDays": 55,
+          "intervalDays": 14,
+          "graceDays": 3
+        },
+        {
+          "fromAgeDays": 56,
+          "toAgeDays": 179,
+          "intervalDays": 30,
+          "graceDays": 7
+        },
+        {
+          "fromAgeDays": 180,
+          "toAgeDays": null,
+          "intervalDays": 90,
+          "graceDays": 14
+        }
+      ],
+      "weightRequired": true,
+      "weightMaxAgeDays": 14,
+      "pregnancyPolicy": "VET_REVIEW",
+      "lactationPolicy": "VET_REVIEW",
+      "unknownHistoryPolicy": "DUE_NOW",
+      "instructionsBn": "বাচ্চার ওজন মেপে ওষুধ দিন। বাচ্চা কুকুরে ২ সপ্তাহ বয়স থেকে শুরু, তারপর নির্দিষ্ট ব্যবধানে। গর্ভবতী বা বাচ্চাকে দুধ খাওয়ানো মা কুকুরের জন্য ডাক্তারের পরামর্শ নিন।",
+      "sourceNote": "খসড়া — রিভিউ আবশ্যক। সূত্র: AAHA/CAPC (Elanco-এর সারসংক্ষেপে) — ২ সপ্তাহ বয়স থেকে ২ সপ্তাহ অন্তর ৮ সপ্তাহ পর্যন্ত (my.elanco.com — puppy deworming early and often); CAPC — ২ মাস পর্যন্ত ২ সপ্তাহ অন্তর, তারপর ৬ মাস পর্যন্ত মাসিক (askavet.com সারসংক্ষেপ); প্রাপ্তবয়স্কে CAPC মল পরীক্ষা বছরে ২–৪ বার। প্রস্তাব, সূত্রে সংখ্যা নেই: প্রাপ্তবয়স্ক ৯০ দিন ব্যবধান (ESCCAP — ইনডোর বিড়ালে বছরে কমপক্ষে ৪ বার, vettimes.com), গ্রেস, ওজনের সর্বোচ্চ বয়স ১৪ দিন। গর্ভবতী/দুগ্ধদানকারী মায়ের আলাদা প্রোটোকল আছে (CAPC: গর্ভের ৪০তম দিন থেকে; ESCCAP: ৪০ ও ৫৫তম দিনে ম্যাক্রোসাইক্লিক ল্যাকটোন) — তাই VET_REVIEW। ওষুধ-শ্রেণি ও ডোজ পণ্যের লেবেল থেকে।",
+      "scheduleMode": "ROUTINE"
+    },
+    {
+      "ruleCode": "DW_CAT_GI",
+      "targetCode": "GI_HELMINTHS",
+      "groupCodes": [
+        "CAT"
+      ],
+      "sex": "ALL",
+      "minAgeDays": 21,
+      "maxAgeDays": null,
+      "bands": [
+        {
+          "fromAgeDays": 21,
+          "toAgeDays": 55,
+          "intervalDays": 14,
+          "graceDays": 3
+        },
+        {
+          "fromAgeDays": 56,
+          "toAgeDays": 179,
+          "intervalDays": 30,
+          "graceDays": 7
+        },
+        {
+          "fromAgeDays": 180,
+          "toAgeDays": null,
+          "intervalDays": 90,
+          "graceDays": 14
+        }
+      ],
+      "weightRequired": true,
+      "weightMaxAgeDays": 14,
+      "pregnancyPolicy": "VET_REVIEW",
+      "lactationPolicy": "VET_REVIEW",
+      "unknownHistoryPolicy": "DUE_NOW",
+      "instructionsBn": "বিড়ালছানার ওজন মেপে ওষুধ দিন। গর্ভবতী বা বাচ্চাকে দুধ খাওয়ানো মা বিড়ালের জন্য ডাক্তারের পরামর্শ নিন।",
+      "sourceNote": "খসড়া — রিভিউ আবশ্যক। সূত্রে অমিল আছে: ESCCAP — বিড়ালছানার প্রথম ডোজ ৩ সপ্তাহে (গর্ভ-পথে সংক্রমণ নেই) (vettimes.com — worming protocols); CAPC/AAHA — কুকুর-বিড়াল দুটোর জন্য ২ সপ্তাহ থেকে (askavet.com সারসংক্ষেপ)। এখানে ESCCAP-এর ২১ দিন ধরা হয়েছে; ২ সপ্তাহ চাইলে minAgeDays ও প্রথম ব্যান্ড ১৪ করুন — সিদ্ধান্ত ডা. বালাজির। প্রাপ্তবয়স্ক: ESCCAP ইনডোর বিড়ালে বছরে কমপক্ষে ৪ বার → ৯০ দিন (প্রস্তাব), বাইরে ঘোরা/ঝুঁকিপূর্ণ বিড়ালে আরও ঘন (ঝুঁকিপূর্ণ ক্ষেত্রে অন্তত ৬ সপ্তাহ অন্তর — ESCCAP) — এই রুলে ঝুঁকি-স্তর নেই। গ্রেস ও ওজনের সর্বোচ্চ বয়স প্রস্তাব।",
+      "scheduleMode": "ROUTINE"
+    },
+    {
+      "ruleCode": "DW_LAYER_GI",
+      "targetCode": "GI_HELMINTHS",
+      "groupCodes": [
+        "CHICKEN_LAYER"
+      ],
+      "sex": "ALL",
+      "minAgeDays": 56,
+      "maxAgeDays": null,
+      "bands": [
+        {
+          "fromAgeDays": 56,
+          "toAgeDays": 111,
+          "intervalDays": 56,
+          "graceDays": 14
+        },
+        {
+          "fromAgeDays": 112,
+          "toAgeDays": null,
+          "intervalDays": null,
+          "graceDays": 0
+        }
+      ],
+      "weightRequired": false,
+      "weightMaxAgeDays": null,
+      "pregnancyPolicy": null,
+      "lactationPolicy": null,
+      "unknownHistoryPolicy": "VET_REVIEW",
+      "instructionsBn": "পানি বা খাবারে লেবেল অনুযায়ী দিন। ডিম দিতে শুরু করার পর কৃমিনাশক দিলে ওষুধভেদে ডিমের অপেক্ষার সময় (উইথড্রয়াল) আছে — আগে ডাক্তারের পরামর্শ নিন।",
+      "sourceNote": "খসড়া — দুর্বল সূত্র, রিভিউ জরুরি। সূত্র: শিক্ষণ/এক্সটেনশন পাতা (shikshanatsvu.org, ভারত) — গ্রোয়ার/লেয়ার ব্রুডারে প্রথম কৃমিনাশক ৮ সপ্তাহে, তারপর ১৬–১৮ সপ্তাহে। Aviagen সার্ভিস বুলেটিন (২০১৮) — পালনকালে প্রতিরোধমূলক কর্মসূচি সুপারিশ, কিন্তু নির্দিষ্ট সূচি নয়; পোস্টমর্টেমে কৃমি পেলে কর্মসূচি বদলাতে হয়। ১৬ সপ্তাহের (১১২ দিন) পর রুটিন ডোজ সূত্রে নেই — তাই সূচি ওখানেই শেষ (COMPLETE); ডিমপাড়া অবস্থায় রুটিন নয়, ডাক্তারের সিদ্ধান্ত। ডিমের উইথড্রয়াল পণ্যভেদে আলাদা (পিপারাজিনে ০, ফেনবেন্ডাজলে দীর্ঘ — হবি-ফার্ম সূত্র, নির্ভরযোগ্য নয়) — লেবেল থেকে নিতে হবে।",
+      "scheduleMode": "ROUTINE"
+    },
+    {
+      "ruleCode": "DW_GOAT_GI",
+      "targetCode": "GI_HELMINTHS",
+      "scheduleMode": "ROUTINE",
+      "groupCodes": [
+        "GOAT"
+      ],
+      "sex": "ALL",
+      "minAgeDays": 56,
+      "maxAgeDays": null,
+      "bands": [
+        {
+          "fromAgeDays": 56,
+          "toAgeDays": null,
+          "intervalDays": 90,
+          "graceDays": 14
+        }
+      ],
+      "weightRequired": true,
+      "weightMaxAgeDays": 30,
+      "pregnancyPolicy": "PRODUCT_CHECK",
+      "lactationPolicy": "VET_REVIEW",
+      "unknownHistoryPolicy": "DUE_NOW",
+      "instructionsBn": "ওজন মেপে লেবেলের ডোজ দিন (ছাগলে গরু/ভেড়ার ডোজ নয়, লেবেল ও ডাক্তারের নির্দেশ দেখুন)। একই ওষুধ বারবার না দিয়ে ওষুধ-শ্রেণি বদলান। সম্ভব হলে মল পরীক্ষা/ফামাচা দেখে দিন; দুধ দেওয়া ছাগলে ডাক্তারের পরামর্শ নিন।",
+      "sourceNote": "খসড়া — রিভিউ আবশ্যক। সূত্র (বাংলাদেশ): BLRI ছাগল খামার — নিয়মিত ৩ মাস অন্তর কৃমিনাশক (banglajol.info AJMBR 40107); BLRI সংকর ভেড়ার ট্রায়াল সারণি — প্রথম ডোজ ৮ সপ্তাহে, তারপর ৩ মাস অন্তর (banglajol.info BJAS 74540, ভেড়ার ডেটা ছাগলে ধরা হয়েছে — প্রস্তাব); BAU/BLRI গবেষণা — বাংলাদেশের খামারে হেমঙ্কাস কৃমির কৃমিনাশক-রেজিস্ট্যান্স নথিভুক্ত (banglajol.info AJMBR 40110, ‘Status of anthelmintic resistance of GI nematodes in organized sheep and goat farms’)। ভারত: ICAR-CIRG — বছরে ২ বার (বর্ষার আগে ও পরে), ৩ মাস বয়স থেকে; ফামাচা/মল-পরীক্ষানির্ভর বেছে চিকিৎসা (Cornell, NC State) — অর্থাৎ ৯০ দিনের নির্বিচার সূচি রেজিস্ট্যান্স বাড়াতে পারে, ডা. বালাজির সিদ্ধান্ত দরকার। প্রস্তাব, সূত্রে সংখ্যা নেই: গ্রেস ১৪ দিন, ওজনের সর্বোচ্চ বয়স ৩০ দিন। দুধ দেওয়া ছাগলে অনেক ওষুধের দুধ-উইথড্রয়াল নির্ধারিত নেই (যেমন ফেনবেন্ডাজল US লেবেলে ‘দুধ দেওয়া ছাগলে নয়’) — তাই VET_REVIEW। ডোজ ও উইথড্রয়াল পণ্যের লেবেল থেকে।"
+    },
+    {
+      "ruleCode": "DW_SHEEP_GI",
+      "targetCode": "GI_HELMINTHS",
+      "scheduleMode": "ROUTINE",
+      "groupCodes": [
+        "SHEEP"
+      ],
+      "sex": "ALL",
+      "minAgeDays": 56,
+      "maxAgeDays": null,
+      "bands": [
+        {
+          "fromAgeDays": 56,
+          "toAgeDays": null,
+          "intervalDays": 90,
+          "graceDays": 14
+        }
+      ],
+      "weightRequired": true,
+      "weightMaxAgeDays": 30,
+      "pregnancyPolicy": "PRODUCT_CHECK",
+      "lactationPolicy": "PRODUCT_CHECK",
+      "unknownHistoryPolicy": "DUE_NOW",
+      "instructionsBn": "ওজন মেপে লেবেলের ডোজ দিন; ওষুধ-শ্রেণি বদলে বদলে দিন। সম্ভব হলে মল পরীক্ষা/ফামাচা দেখে দিন। জবাই/কোরবানির আগে লেবেলের অপেক্ষার সময় মানুন।",
+      "sourceNote": "খসড়া — রিভিউ আবশ্যক। সূত্র (বাংলাদেশ): BLRI ভেড়া খামার — ৩ মাস অন্তর নিয়মিত কৃমিনাশক (banglajol.info AAJBB 61528); BLRI সংকর ভেড়ার ট্রায়াল সারণি — প্রথম ডোজ ৮ সপ্তাহে, ফলো-আপ ৩ মাসে, তারপর ৩ মাস অন্তর (banglajol.info BJAS 74540)। ভারত: ICAR-CIRG/IVRI — প্রথম কৃমিনাশক ৩ মাস বয়সে, বছরে ২ বার; ডোজ সবচেয়ে ভারী প্রাণীর ওজন ধরে (pashudhanpraharee.com)। রেজিস্ট্যান্স ও নির্বাচিত চিকিৎসার সতর্কতা ছাগলের রুলের মতোই। গ্রেস ১৪ দিন ও ওজনের সর্বোচ্চ বয়স ৩০ দিন প্রস্তাব। ভেড়ার দুধ সাধারণত মানুষের খাদ্য নয় বলে লেবেল-পরীক্ষা (PRODUCT_CHECK)।"
+    },
+    {
+      "ruleCode": "DW_DUCK_GI",
+      "targetCode": "GI_HELMINTHS",
+      "scheduleMode": "ROUTINE",
+      "groupCodes": [
+        "DUCK_MEAT",
+        "DUCK_EGG"
+      ],
+      "sex": "ALL",
+      "minAgeDays": 40,
+      "maxAgeDays": null,
+      "bands": [
+        {
+          "fromAgeDays": 40,
+          "toAgeDays": null,
+          "intervalDays": 60,
+          "graceDays": 14
+        }
+      ],
+      "weightRequired": false,
+      "weightMaxAgeDays": null,
+      "pregnancyPolicy": null,
+      "lactationPolicy": null,
+      "unknownHistoryPolicy": "VET_REVIEW",
+      "instructionsBn": "ফ্লকের জন্য লেবেল অনুযায়ী ডোজ দিন। জবাইয়ের আগে এবং ডিম খাওয়া/বিক্রির আগে ওষুধের অপেক্ষার সময় (উইথড্রয়াল) মানুন — হাঁসের জন্য নির্ধারিত মান পণ্যভেদে আলাদা, ডাক্তারের পরামর্শ নিন।",
+      "sourceNote": "খসড়া — রিভিউ আবশ্যক। সূত্র (বাংলাদেশ): চট্টগ্রামে হাঁসপালন হস্তক্ষেপ ট্রায়াল (ANZCTR নিবন্ধন) — লেভামিসল প্রথমবার ৪০ দিন বয়সে, তারপর প্রতি ৬০ দিন অন্তর; BAU গবেষণা — দেশি হাঁসের ~৯৮% কৃমিসংক্রমিত, কৃমিনাশক দেওয়া দলের ওজন বেশি (১৪৯৬ গ্রাম বনাম ১১৮২ গ্রাম) (J Bangladesh Agril Univ 3(2) 2005); হাওর/উপকূলে জরিপ — খামারিরা লেভামিসল/পিপারাজিন ৩ মাস অন্তর দেন (J World Poultry Res 2025)। দুর্বলতা: ট্রায়াল-প্রোটোকল ও খামারি-অভ্যাস, DLS-এর অফিসিয়াল সূচি নয়। প্রস্তাব: গ্রেস ১৪ দিন। হাঁসের ডিম/মাংসে লেভামিসলের উইথড্রয়াল নির্ধারিত সূত্র পাওয়া যায়নি — অজানা ধরতে হবে। ডিমপাড়া অবস্থায় রুটিন নয়, ডাক্তারের সিদ্ধান্ত।"
+    },
+    {
+      "ruleCode": "DW_SONALI_GI",
+      "targetCode": "GI_HELMINTHS",
+      "scheduleMode": "ROUTINE",
+      "groupCodes": [
+        "CHICKEN_SONALI_COCK"
+      ],
+      "sex": "ALL",
+      "minAgeDays": 42,
+      "maxAgeDays": null,
+      "bands": [
+        {
+          "fromAgeDays": 42,
+          "toAgeDays": 97,
+          "intervalDays": 56,
+          "graceDays": 14
+        },
+        {
+          "fromAgeDays": 98,
+          "toAgeDays": null,
+          "intervalDays": null,
+          "graceDays": 0
+        }
+      ],
+      "weightRequired": false,
+      "weightMaxAgeDays": null,
+      "pregnancyPolicy": null,
+      "lactationPolicy": null,
+      "unknownHistoryPolicy": "VET_REVIEW",
+      "instructionsBn": "পানি বা খাবারে লেবেল অনুযায়ী দিন। জবাই বা ডিম ব্যবহারের আগে ওষুধের অপেক্ষার সময় (উইথড্রয়াল) মানুন। পোস্টমর্টেম/মল পরীক্ষায় কৃমি পেলে আগেই ডাক্তারকে জানান।",
+      "sourceNote": "খসড়া — দুর্বল সূত্র, রিভিউ জরুরি। সূত্র (বাংলাদেশ): সোনালি মুরগির পরজীবী জরিপ — ৫–৯ সপ্তাহে সংক্রমণ ৩৭.৪% বনাম ১–৪ সপ্তাহে ১৫.৩% (অ্যাসকারিডিয়া, রেলিয়েটিনা, ইমেরিয়া); নিয়মিত পরীক্ষা ও কৃমিনাশক প্রস্তাব (researcherslinks.com JAP 11); Ascaridia-র ডিম ছাড়ার আগের সময় অল্পবয়সী মুরগিতে ৩৫–৪২ দিন (thepoultrysite.com); ভারতীয় এক্সটেনশন — ৮ ও ১৬–১৮ সপ্তাহে (shikshanatsvu.org)। সোনালির জন্য নির্দিষ্ট সূচির কোনো সূত্র পাওয়া যায়নি: প্রথম ডোজ ৪২ দিন (ঝুঁকি-জানালার ভেতরে) ও দ্বিতীয় ৫৬ দিন পর (৯৮ দিন, ১৪ সপ্তাহ), তারপর রুটিন নয় — এটা প্রস্তাব। ইমেরিয়া (কক্সিডিয়া) কৃমিনাশকে যায় না, আলাদা বিষয়।"
+    },
+    {
+      "ruleCode": "DW_BROILER_GI",
+      "targetCode": "GI_HELMINTHS",
+      "scheduleMode": "ON_INDICATION",
+      "groupCodes": [
+        "CHICKEN_BROILER"
+      ],
+      "sex": "ALL",
+      "weightRequired": false,
+      "weightMaxAgeDays": null,
+      "pregnancyPolicy": null,
+      "lactationPolicy": null,
+      "unknownHistoryPolicy": "VET_REVIEW",
+      "instructionsBn": "ব্রয়লারে রুটিন কৃমিনাশক নেই। পোস্টমর্টেম বা মল পরীক্ষায় কৃমি পাওয়া গেলে ডাক্তারের সিদ্ধান্তে চিকিৎসা। জবাইয়ের আগে ওষুধের অপেক্ষার সময় (উইথড্রয়াল) মানতে হবে।",
+      "sourceNote": "খসড়া — রিভিউ আবশ্যক। যুক্তি: ব্রয়লারে কৃমির সমস্যা কদাচিৎ দেখা যায় (thepoultrysite.com — prevention and treatment of worms for layers and broilers); অধিকাংশ কৃমির পরিপক্ব হতে ৪ সপ্তাহের বেশি লাগে বলে সংক্ষিপ্ত চক্রে ঝুঁকি কম, তবে ধীর-বর্ধনশীল/ফ্রি-রেঞ্জে বাড়তে পারে (UGA/Engormix, ২০২৫); ৬৩ দিন পালিত ব্রয়লারে Ascaridia galli-র ঘটনা নথিভুক্ত (poultrydvm.com); ৩৪ দিনে ফিতাকৃমির মাঠ-কেস (Engormix)। অর্থাৎ রুটিন সূচির সূত্র নেই — ইঞ্জিন কোনো তারিখ বানায় না (NOT_ROUTINE)। রুটিন চাইলে রুল ROUTINE করে বয়স ও ব্যবধান দিন। ব্রয়লারের জন্য কৃমিনাশকের উইথড্রয়াল সূত্র পাওয়া যায়নি।"
+    }
+  ],
+  "_excluded": [
+    {
+      "scope": "গরুর লিভার ফ্লুক (ফ্যাসিওলা)",
+      "reason": "খুলনায় ৫৯.৯% সংক্রমণ, কৃমিনাশক দিলে কম — তবু সময়সূচি/ব্যবধানের সূত্র নেই। মৌসুমি শর্ত ইঞ্জিনে পরের ধাপ।"
+    },
+    {
+      "scope": "কুকুর-বিড়ালের হার্টওয়ার্ম/ফিতা কৃমি/কক্সিডিয়া",
+      "reason": "আলাদা টার্গেট; এই ধাপে শুধু পরিপাকতন্ত্রের কৃমি।"
+    },
+    {
+      "scope": "ছাগল-ভেড়ার কক্সিডিয়া, ছাগল-ভেড়ার ডিপিং",
+      "reason": "কৃমি নয়, আলাদা টার্গেট।"
+    },
+    {
+      "scope": "মহিষ (BUFFALO), কবুতর, ঘোড়া",
+      "reason": "ভ্যাকসিন ক্যাটালগে এই প্রজাতির গ্রুপ নেই; যোগ করতে চাইলে জানান।"
+    },
+    {
+      "scope": "বাংলাদেশ DLS-এর অফিসিয়াল কৃমিনাশক সূচি",
+      "reason": "খুঁজে পাইনি। সব রুলের সংখ্যা BLRI/BAU গবেষণা, আন্তর্জাতিক গাইড বা প্রস্তাব — DLS সূচি পেলে মিলিয়ে নিন।"
+    }
+  ]
+}
