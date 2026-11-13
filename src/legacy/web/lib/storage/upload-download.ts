@@ -1,9 +1,9 @@
 import { UploadedFileStatus } from "@/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
 
-import { deleteObjectBytes } from "./s3-client";
-import { getSignedGetObjectUrl } from "./s3-client";
-import { getStorageEnv, isS3Configured } from "./storage-env";
+import { deleteObjectBytes, getObjectBytes } from "./s3-client.js";
+import { getSignedGetObjectUrl } from "./s3-client.js";
+import { getStorageEnv, isS3Configured } from "./storage-env.js";
 
 export async function getActiveUploadedFileOrNull(id: string) {
   return prisma.uploadedFile.findFirst({
@@ -27,6 +27,34 @@ export async function getSignedDownloadUrlForUploadedFile(
     expiresIn: expiresInSeconds,
   });
   return { url };
+}
+
+/**
+ * Reads the object through the API instead of redirecting to a presigned storage URL.
+ * Phones cannot open presigned links that point at a LAN/localhost storage endpoint,
+ * so public images (avatars, covers, ...) are streamed from here.
+ */
+export async function getUploadedFileBytes(
+  id: string,
+): Promise<
+  | { body: Buffer; contentType: string }
+  | "NOT_FOUND"
+  | "NOT_CONFIGURED"
+  | "READ_FAILED"
+> {
+  const row = await getActiveUploadedFileOrNull(id);
+  if (!row) return "NOT_FOUND";
+  const env = getStorageEnv();
+  if (!isS3Configured(env)) return "NOT_CONFIGURED";
+  try {
+    const obj = await getObjectBytes({ env, key: row.storageKey });
+    return {
+      body: obj.body,
+      contentType: row.mimeType || obj.contentType || "application/octet-stream",
+    };
+  } catch {
+    return "READ_FAILED";
+  }
 }
 
 export async function deleteUploadedFileById(

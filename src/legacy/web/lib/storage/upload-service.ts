@@ -9,6 +9,7 @@ import { prisma } from "@/lib/prisma";
 
 import { isDangerousExtension, isDangerousMime, sniffMimeFromBuffer } from './mime-sniff.js';
 import { putObjectBytes } from './s3-client.js';
+import { maybeRecoverStorage } from './storage-recovery.js';
 import type { StorageEnv } from './storage-env.js';
 import { getStorageEnv, isS3Configured } from './storage-env.js';
 import { omitUndefined } from '../../../../shared/types/object.utils.js';
@@ -66,6 +67,10 @@ function purposeMaxBytes(env: StorageEnv, purpose: MobileUploadPurpose): number 
       return mb("UPLOAD_MAX_SEMEN_TEMPLATE_VIDEO_MB", 80);
     case MobileUploadPurpose.AI_SERVICE_INSTANCE_DOCUMENT:
       return mb("UPLOAD_MAX_AI_TECHNICIAN_DOCUMENT_MB", 8);
+    case MobileUploadPurpose.SERVICE_OFFERING_IMAGE:
+    case MobileUploadPurpose.PARTNER_PROFILE_PHOTO:
+    case MobileUploadPurpose.PARTNER_PROFILE_COVER:
+      return mb("UPLOAD_MAX_IMAGE_MB", 5);
     case MobileUploadPurpose.SUPPORT_ATTACHMENT:
       return mb("UPLOAD_MAX_SUPPORT_ATTACHMENT_MB", 8);
     default:
@@ -154,6 +159,7 @@ export async function ingestMobileUpload(params: {
   | { ok: "INVALID_TYPE" }
   | { ok: "DANGEROUS_FILE" }
 > {
+  await maybeRecoverStorage();
   const env = getStorageEnv();
   if (env.driver === "disabled") {
     return { ok: "STORAGE_DISABLED" };
@@ -180,7 +186,9 @@ export async function ingestMobileUpload(params: {
   }
 
   const declared = params.declaredMime?.trim().toLowerCase() || null;
-  if (declared && declared !== sniffed && declared !== "application/octet-stream") {
+  const bothImages = !!declared && declared.startsWith("image/") && sniffed.startsWith("image/");
+  // The file's real bytes decide; a wrong extension/label between two image types (e.g. .jpg holding a PNG) is harmless.
+  if (declared && declared !== sniffed && declared !== "application/octet-stream" && !bothImages) {
     return { ok: "INVALID_TYPE" };
   }
 

@@ -61,8 +61,9 @@ services:
     volumes:
       - minio_data:/data
     ports:
-      - '9000:9000'
-      - '9001:9001'
+      # Host ports are configurable so Prani's MinIO never collides with another local MinIO on 9000.
+      - '${MINIO_HOST_PORT:-9000}:9000'
+      - '${MINIO_CONSOLE_HOST_PORT:-9001}:9001'
     healthcheck:
       <<: *healthcheck-defaults
       interval: 15s
@@ -137,6 +138,44 @@ services:
       - backend
     profiles:
       - production
+
+  # ============================================
+  # Background worker (BullMQ: media video/HLS, image processing, abandoned-upload cleanup)
+  # Same image as the API; needs Redis + Postgres + MinIO and ffmpeg (installed in the image).
+  # ============================================
+  worker:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile
+    container_name: pranidoctor-worker
+    restart: unless-stopped
+    command: ['node', '--import', 'tsx', 'dist/worker.js']
+    env_file:
+      - .env
+    environment:
+      NODE_ENV: production
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_NAME: ${DB_NAME:-pranidoctor}
+      DB_USER: ${DB_USER:-pranidoctor}
+      DB_PASSWORD: ${DB_PASSWORD:-pranidoctor_dev_password}
+      REDIS_ENABLED: 'true'
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      MINIO_HOST: minio
+      MINIO_PORT: 9000
+      S3_ENDPOINT: http://minio:9000
+    healthcheck:
+      disable: true
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+    networks:
+      - backend
 
 volumes:
   postgres_data:

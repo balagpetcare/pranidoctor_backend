@@ -238,4 +238,18 @@ export const queueDefinitions: Record<string, QueueDefinition> = {
       concurrency: 4,
     },
   },
+  [QueueNames.MEDIA_VIDEO]: {
+    name: QueueNames.MEDIA_VIDEO,
+    defaultJobOptions: {
+      ...defaultJobOptions,
+      attempts: 3,
+      backoff: {
+        type: 'exponential',
+        delay: 5000,
+      },
+    },
+    workerOptions: {
+      concurrency: 1,
+    },
+  },
 };

@@ -37,8 +37,9 @@ function parseMimeList(raw: string | undefined, fallback: string): Set<string> {
   return new Set(s);
 }
 
-export function getStorageEnv(): StorageEnv {
+export function getStorageEnv(opts?: { ignoreRuntimeDegraded?: boolean }): StorageEnv {
   const runtimeDegraded =
+    !opts?.ignoreRuntimeDegraded &&
     (process.env.STORAGE_RUNTIME_DEGRADED ?? '').trim().toLowerCase() === 'true';
   const storageEnabled =
     (process.env.STORAGE_ENABLED ?? 'true').trim().toLowerCase() !== 'false' &&

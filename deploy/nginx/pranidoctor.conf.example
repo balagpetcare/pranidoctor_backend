@@ -58,6 +58,25 @@ server {
         proxy_set_header X-Forwarded-Proto $scheme;
     }
 
+    # ── Uploads ────────────────────────────────────────────────────────────────
+    # Photos are <=5 MB, documents <=10 MB, videos <=80 MB (UPLOAD_MAX_*). nginx's default body limit is
+    # 1 MB, which silently turns every real camera photo into a 413 - raise it for upload routes only.
+    # Keep this >= the largest UPLOAD_MAX_*_MB plus multipart overhead.
+    location ~ ^/api/(mobile/(uploads?|partner/services/[^/]+/images|partner/documents|support/upload|profile|me)|admin/uploads|media)(/|$) {
+        client_max_body_size 100m;
+        client_body_timeout 120s;
+        proxy_request_buffering off;      # stream to the API instead of spooling to disk first
+        proxy_connect_timeout 10s;
+        proxy_send_timeout 180s;
+        proxy_read_timeout 180s;
+        proxy_pass http://pranidoctor_api;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+
     location / {
         proxy_pass http://pranidoctor_api;
         proxy_http_version 1.1;
@@ -83,6 +102,9 @@ server {
         proxy_set_header Host $host;
         proxy_set_header X-Forwarded-Proto $scheme;
     }
+
+    # Admin uploads (semen media, documents) go through the web app.
+    client_max_body_size 100m;
 
     location / {
         proxy_pass http://pranidoctor_web;

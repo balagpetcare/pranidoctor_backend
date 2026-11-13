@@ -23,5 +23,6 @@ export {
   isStorageRuntimeDegraded,
   getStorageRuntimeDegradeReason,
   degradeStorageRuntime,
+  recoverStorageRuntime,
   resetStorage,
 } from './storage.factory.js';

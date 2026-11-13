@@ -7,10 +7,16 @@ import {
   getSignedGetObjectUrl,
   getSignedPutObjectUrl,
   putObjectBytes,
-} from "./s3-client";
-import type { StorageEnv } from "./storage-env";
-import { getStorageEnv, isS3Configured } from "./storage-env";
-import { ingestMobileUpload } from "./upload-service";
+} from "./s3-client.js";
+import type { StorageEnv } from "./storage-env.js";
+import { getStorageEnv, isS3Configured } from "./storage-env.js";
+import {
+  getStorageRuntimeDegradeReason,
+  isStorageRuntimeDegraded,
+} from "../../../../modules/media/storage/storage.factory.js";
+import { maybeRecoverStorage } from "./storage-recovery.js";
+import { ingestMobileUpload } from "./upload-service.js";
+import { logWarn } from "../../../../shared/logger/logger.js";
 
 const DEFAULT_RETRY_ATTEMPTS = 3;
 const DEFAULT_OPERATION_TIMEOUT_MS = 30_000;
@@ -22,6 +28,8 @@ export type StorageOperationError =
   | "INVALID_TYPE"
   | "DANGEROUS_FILE"
   | "NOT_FOUND"
+  | "STORAGE_AUTH_FAILED"
+  | "STORAGE_UNREACHABLE"
   | "UPLOAD_FAILED";
 
 export type MobileUploadPayload = {
@@ -105,8 +113,13 @@ export async function uploadFile(params: {
   | { ok: true; data: MobileUploadPayload }
   | { ok: StorageOperationError }
 > {
+  // A boot-time failure must not disable uploads forever: re-probe before refusing.
+  await maybeRecoverStorage();
   const env = getStorageEnv();
-  if (env.driver === "disabled") return { ok: "STORAGE_DISABLED" };
+  if (env.driver === "disabled") {
+    // Disabled by a failed boot-time probe is an outage, not a deliberate "uploads off" setting.
+    return { ok: isStorageRuntimeDegraded() ? degradedKind() : "STORAGE_DISABLED" };
+  }
   if (!isS3Configured(env)) return { ok: "STORAGE_NOT_CONFIGURED" };
 
   try {
@@ -136,9 +149,57 @@ export async function uploadFile(params: {
         originalName: params.originalName,
       }),
     };
-  } catch {
-    return { ok: "UPLOAD_FAILED" };
+  } catch (error) {
+    const kind = classifyStorageError(error);
+    // Never log credentials — only the error name/code/message.
+    logWarn("Upload failed", {
+      kind,
+      purpose: params.purpose,
+      error: describeError(error),
+    });
+    return { ok: kind };
   }
+}
+
+export function degradedKind(): StorageOperationError {
+  const reason = (getStorageRuntimeDegradeReason() ?? "").toLowerCase();
+  return /access key|credential|signature|forbidden|denied|403|401/.test(reason)
+    ? "STORAGE_AUTH_FAILED"
+    : "STORAGE_UNREACHABLE";
+}
+
+function describeError(error: unknown): string {
+  if (!(error instanceof Error)) return String(error);
+  const code = (error as { code?: string }).code;
+  return `${error.name}${code ? `(${code})` : ""}: ${error.message}`.slice(0, 300);
+}
+
+/** Turn a raw storage/DB exception into an accurate, actionable error kind. */
+export function classifyStorageError(error: unknown): StorageOperationError {
+  const e = error as { name?: string; code?: string; $metadata?: { httpStatusCode?: number }; message?: string };
+  const name = e?.name ?? "";
+  const code = e?.code ?? "";
+  const http = e?.$metadata?.httpStatusCode;
+  if (
+    name === "InvalidAccessKeyId" ||
+    name === "SignatureDoesNotMatch" ||
+    name === "AccessDenied" ||
+    name === "CredentialsProviderError" ||
+    http === 401 ||
+    http === 403
+  ) {
+    return "STORAGE_AUTH_FAILED";
+  }
+  if (
+    name === "NoSuchBucket" ||
+    name === "TimeoutError" ||
+    ["ECONNREFUSED", "ECONNRESET", "ETIMEDOUT", "ENOTFOUND", "EHOSTUNREACH", "EAI_AGAIN"].includes(code) ||
+    e?.message === "STORAGE_TIMEOUT" ||
+    (typeof http === "number" && http >= 500)
+  ) {
+    return "STORAGE_UNREACHABLE";
+  }
+  return "UPLOAD_FAILED";
 }
 
 export async function deleteFile(params: {

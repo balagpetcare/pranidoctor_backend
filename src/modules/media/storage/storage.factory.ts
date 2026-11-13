@@ -10,6 +10,7 @@ import type { IStorageProvider, StorageConfig } from './interfaces/storage-provi
 let storageInstance: IStorageProvider | null = null;
 let runtimeDegraded = false;
 let runtimeDegradeReason: string | undefined;
+let lastConfig: AppConfig | null = null;
 
 export function buildStorageConfig(config: AppConfig): StorageConfig {
   return config.storage;
@@ -35,6 +36,7 @@ export function initializeStorage(config: AppConfig): IStorageProvider {
   if (storageInstance) {
     return storageInstance;
   }
+  lastConfig = config;
   storageInstance = createStorageProvider(config);
   return storageInstance;
 }
@@ -80,6 +82,20 @@ export function degradeStorageRuntime(reason: string): void {
   logWarn('Storage degraded at runtime — uploads disabled until storage is reachable', {
     reason,
   });
+}
+
+/**
+ * Leave the degraded state once storage is reachable again: rebuild the real adapter and clear the
+ * flags that make upload routes answer 503. Returns false when nothing was degraded / no config known.
+ */
+export function recoverStorageRuntime(): boolean {
+  if (!runtimeDegraded || !lastConfig) return false;
+  runtimeDegraded = false;
+  runtimeDegradeReason = undefined;
+  storageInstance = createStorageProvider(lastConfig);
+  delete process.env['STORAGE_RUNTIME_DEGRADED'];
+  logWarn('Storage recovered — uploads re-enabled');
+  return true;
 }
 
 export function resetStorage(): void {

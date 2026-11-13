@@ -12,6 +12,7 @@ import { recordQueueDepth, recordQueueHealthProbe } from '../../shared/monitorin
 import { checkRedisConnection } from '../../infra/redis/redis.client.js';
 import { probeRedisHealth } from '../../infra/redis/redis.health.js';
 import { getQueue, getQueueStats, QueueNames } from '../../infra/queue/index.js';
+import { maybeRecoverStorage } from '../../legacy/web/lib/storage/storage-recovery.js';
 import {
   getStorage,
   getStorageRuntimeDegradeReason,
@@ -97,7 +98,7 @@ export async function checkStorageHealth(config: AppConfig): Promise<HealthCheck
     };
   }
 
-  if (isStorageRuntimeDegraded()) {
+  if (isStorageRuntimeDegraded() && !(await maybeRecoverStorage())) {
     return {
       name: 'storage',
       status: 'degraded',

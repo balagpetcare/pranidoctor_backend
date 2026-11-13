@@ -15,6 +15,8 @@ export type IngestUploadErrorCode =
   | "FILE_TOO_LARGE"
   | "INVALID_TYPE"
   | "DANGEROUS_FILE"
+  | "STORAGE_AUTH_FAILED"
+  | "STORAGE_UNREACHABLE"
   | "UPLOAD_FAILED";
 
 const ERROR_MESSAGES: Record<IngestUploadErrorCode, { code: string; message: string; status: number }> =
@@ -43,6 +45,16 @@ const ERROR_MESSAGES: Record<IngestUploadErrorCode, { code: string; message: str
       code: "DANGEROUS_FILE",
       message: "This file type is not allowed",
       status: 415,
+    },
+    STORAGE_AUTH_FAILED: {
+      code: "STORAGE_AUTH_FAILED",
+      message: "Storage rejected the server credentials — contact an administrator",
+      status: 503,
+    },
+    STORAGE_UNREACHABLE: {
+      code: "STORAGE_UNREACHABLE",
+      message: "Storage server is unreachable — retry shortly",
+      status: 503,
     },
     UPLOAD_FAILED: {
       code: "UPLOAD_FAILED",

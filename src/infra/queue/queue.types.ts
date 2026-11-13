@@ -30,6 +30,7 @@ export const QueueNames = {
   KNOWLEDGE_IMPORT: 'knowledge:import',
   KNOWLEDGE_VALIDATE: 'knowledge:validate',
   KNOWLEDGE_EMBEDDING: 'ai:knowledge:embed',
+  MEDIA_VIDEO: 'media:video',
 } as const;
 
 export type QueueName = (typeof QueueNames)[keyof typeof QueueNames];

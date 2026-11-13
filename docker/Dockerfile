@@ -34,6 +34,9 @@ FROM node:20-alpine AS runner
 
 WORKDIR /app
 
+# ffmpeg: video transcoding + HLS packaging + thumbnails (media worker). Also used for posters.
+RUN apk add --no-cache ffmpeg
+
 RUN addgroup --system --gid 1001 nodejs && \
     adduser --system --uid 1001 appuser
 

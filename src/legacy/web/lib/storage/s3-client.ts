@@ -43,6 +43,19 @@ export async function putObjectBytes(params: {
   );
 }
 
+export async function getObjectBytes(params: {
+  env: StorageEnv;
+  key: string;
+}): Promise<{ body: Buffer; contentType: string | null }> {
+  const client = getS3Client(params.env);
+  const out = await client.send(
+    new GetObjectCommand({ Bucket: params.env.bucket, Key: params.key }),
+  );
+  if (!out.Body) throw new Error("EMPTY_OBJECT_BODY");
+  const bytes = await out.Body.transformToByteArray();
+  return { body: Buffer.from(bytes), contentType: out.ContentType ?? null };
+}
+
 export async function getSignedGetObjectUrl(params: {
   env: StorageEnv;
   key: string;

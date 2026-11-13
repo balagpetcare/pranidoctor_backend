@@ -1,67 +1,35 @@
 import type { Router } from 'express';
 
-import type { AppConfig } from '../../shared/config/config.schema.js';
-import { asyncHandler } from '../../shared/middleware/async-handler.js';
-import { validateBody, validateParams, validateQuery } from '../../shared/validation/validate.middleware.js';
-import { optionalAuthMobile, rateLimitUpload, whenRateLimitAvailable } from '../../shared/security/index.js';
+import { rateLimitUpload, whenRateLimitAvailable } from '../../shared/security/index.js';
 
+import { authMediaActor } from './media.auth.js';
 import type { MediaController } from './media.controller.js';
-import { createUploadMiddleware } from './media.upload.middleware.js';
-import {
-  uploadMediaSchema,
-  mediaIdParamSchema,
-  signedUrlQuerySchema,
-  presignUploadSchema,
-} from './media.validator.js';
 
-export function configureMediaRoutes(
-  router: Router,
-  controller: MediaController,
-  config: AppConfig
-): void {
-  const uploadMiddleware = createUploadMiddleware(config);
+/**
+ * Media API. All routes require an authenticated mobile/customer session; partner and admin
+ * clients are routed through the same `authMobile` middleware until their token classes are
+ * verified against the media policy (see the implementation report).
+ *
+ * Playback: the master playlist is rewritten by the backend. Child playlists are fetched through
+ * `/hls/:rung/index.m3u8` so each request is authorised; segments use short-lived signed URLs.
+ */
+export function configureMediaRoutes(router: Router, controller: MediaController): void {
+  const limit = whenRateLimitAvailable(rateLimitUpload);
 
-  router.post(
-    '/upload',
-    whenRateLimitAvailable(rateLimitUpload),
-    optionalAuthMobile,
-    uploadMiddleware.single('file'),
-    validateBody(uploadMediaSchema),
-    asyncHandler(controller.upload)
-  );
+  // Upload sessions (single presigned PUT or multipart)
+  router.post('/uploads', limit, authMediaActor, controller.init);
+  router.get('/uploads/:id/parts', authMediaActor, controller.listParts);
+  router.post('/uploads/:id/parts', limit, authMediaActor, controller.signParts);
+  router.post('/uploads/:id/complete', limit, authMediaActor, controller.complete);
+  router.post('/uploads/:id/abort', authMediaActor, controller.abort);
 
-  router.post(
-    '/presign',
-    whenRateLimitAvailable(rateLimitUpload),
-    optionalAuthMobile,
-    validateBody(presignUploadSchema),
-    asyncHandler(controller.presign)
-  );
+  // Assets
+  router.get('/assets', authMediaActor, controller.list);
+  router.get('/assets/:id', authMediaActor, controller.get);
+  router.get('/assets/:id/download', authMediaActor, controller.downloadUrl);
+  router.delete('/assets/:id', authMediaActor, controller.remove);
 
-  router.get(
-    '/mine',
-    optionalAuthMobile,
-    asyncHandler(controller.listMine)
-  );
-
-  router.get(
-    '/:id',
-    validateParams(mediaIdParamSchema),
-    asyncHandler(controller.getById)
-  );
-
-  router.get(
-    '/:id/url',
-    validateParams(mediaIdParamSchema),
-    validateQuery(signedUrlQuerySchema),
-    optionalAuthMobile,
-    asyncHandler(controller.getSignedUrl)
-  );
-
-  router.delete(
-    '/:id',
-    validateParams(mediaIdParamSchema),
-    optionalAuthMobile,
-    asyncHandler(controller.delete)
-  );
+  // Secure playback
+  router.get('/assets/:id/playback', authMediaActor, controller.playbackMaster);
+  router.get('/assets/:id/hls/:rung/:file', authMediaActor, controller.playbackChild);
 }
