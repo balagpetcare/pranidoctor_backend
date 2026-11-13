@@ -4,13 +4,13 @@ import { requireAdminPanelApiAccess } from '../../../legacy/web/lib/admin-auth/a
 import { jsonError, jsonOk } from '../../../legacy/web/lib/api-response.js';
 import { OfferingApproval, ProviderKind, ProviderServiceMode } from '../../../generated/prisma/index.js';
 import { requirePartnerUser } from '../../partner-auth/partner-guard.js';
+import { guardRequestBody } from '../../contact-guard/http.js';
 import {
   addCatalogOffering,
   addCustomOffering,
   deleteOffering,
   getServiceSetup,
   updateFees,
-  updateOffering,
   type ServiceResult,
 } from '../../partner-auth/partner-services.service.js';
 import {
@@ -20,6 +20,7 @@ import {
   adminListOfferings,
   adminUpdateCatalogItem,
 } from '../../partner-auth/service-catalog.admin.service.js';
+import { descriptionPlainForGuard } from '../../partner-auth/rich-description.rules.js';
 
 async function readJson(request: Request): Promise<{ ok: true; json: unknown } | { ok: false; res: Response }> {
   try {
@@ -48,7 +49,7 @@ const addSchema = z.union([
   z
     .object({
       title: z.string().trim().min(3).max(120),
-      description: z.string().trim().max(1000).optional(),
+      description: z.string().trim().max(24000).optional(),
       mode,
       priceBdt: z.number().finite().min(0).max(1_000_000),
       durationMinutes: z.number().int().min(5).max(1440).optional(),
@@ -56,17 +57,6 @@ const addSchema = z.union([
     })
     .strict(),
 ]);
-
-const patchSchema = z
-  .object({
-    priceBdt: z.number().finite().min(0).max(1_000_000).optional(),
-    durationMinutes: z.number().int().min(5).max(1440).optional(),
-    isActive: z.boolean().optional(),
-    title: z.string().trim().min(3).max(120).optional(),
-    description: z.string().trim().max(1000).optional(),
-  })
-  .strict()
-  .refine((v) => Object.keys(v).length > 0);
 
 const feesSchema = z
   .object({
@@ -92,6 +82,11 @@ export async function handleAddService(request: Request): Promise<Response> {
   if (!auth.ok) return auth.response;
   const body = await readJson(request);
   if (!body.ok) return body.res;
+  const rawBody = (body.json ?? {}) as Record<string, unknown>;
+  const blocked = await guardRequestBody(auth.userId, 'PARTNER_SERVICE', {
+    service: { ...rawBody, description: descriptionPlainForGuard(rawBody['description']) },
+  });
+  if (blocked) return blocked;
   const parsed = addSchema.safeParse(body.json);
   if (!parsed.success) return jsonError('VALIDATION_ERROR', 'তথ্য সঠিক নয়', 422);
   const d = parsed.data;
@@ -99,23 +94,6 @@ export async function handleAddService(request: Request): Promise<Response> {
     'catalogId' in d
       ? await addCatalogOffering(auth.userId, d)
       : await addCustomOffering(auth.userId, d);
-  if (!r.ok) return fromResult(r);
-  return fromResult(await getServiceSetup(auth.userId));
-}
-
-/** PATCH /api/mobile/partner/services/:id */
-export async function handlePatchService(
-  request: Request,
-  ctx: { params: Promise<{ id: string }> },
-): Promise<Response> {
-  const auth = await requirePartnerUser(request);
-  if (!auth.ok) return auth.response;
-  const body = await readJson(request);
-  if (!body.ok) return body.res;
-  const parsed = patchSchema.safeParse(body.json);
-  if (!parsed.success) return jsonError('VALIDATION_ERROR', 'তথ্য সঠিক নয়', 422);
-  const { id } = await ctx.params;
-  const r = await updateOffering(auth.userId, id, parsed.data);
   if (!r.ok) return fromResult(r);
   return fromResult(await getServiceSetup(auth.userId));
 }

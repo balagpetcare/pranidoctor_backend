@@ -1,4 +1,4 @@
-import { canProvideService, type PartnerRole } from './partner-roles.js';
+import type { PartnerRole } from './partner-roles.js';
 
 export type ProviderStatusLike = 'PENDING_VERIFICATION' | 'ACTIVE' | 'SUSPENDED' | 'REJECTED';
 
@@ -33,8 +33,7 @@ function block(code: ApplyBlockCode): ApplyDecision {
 
 /**
  * Decides whether the signed-in user may submit an application for `requested`.
- *  - A broader role already held (or being reviewed) covers narrower ones — no extra application.
- *  - Applying for a broader role while holding a narrower one is allowed (needs its own credentials).
+ *  - Every role (doctor, AI technician, health worker) is added separately with its own application.
  *  - Re-submitting is allowed only after rejection or when changes were requested.
  */
 export function decideApply(existing: ExistingPartnerProfile[], requested: PartnerRole): ApplyDecision {
@@ -48,10 +47,6 @@ export function decideApply(existing: ExistingPartnerProfile[], requested: Partn
     return { ok: true, mode: 'resubmit' };
   }
 
-  const covering = existing.find(
-    (p) => p.providerStatus !== 'REJECTED' && p.role !== requested && canProvideService(p.role, requested),
-  );
-  if (covering) return block('COVERED_BY_EXISTING_ROLE');
-
+  // Each service line is added on its own (its own credentials + admin review), even for a doctor.
   return { ok: true, mode: 'create' };
 }

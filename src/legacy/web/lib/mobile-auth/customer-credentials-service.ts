@@ -3,8 +3,8 @@ import bcrypt from "bcryptjs";
 import { Prisma, UserRole, UserStatus } from "@/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
 
-import { CRED_MSG } from "./customer-credentials-messages";
-import { normalizeBdMobilePhone } from "./phone";
+import { CRED_MSG } from "./customer-credentials-messages.js";
+import { normalizeBdMobilePhone } from "./phone.js";
 
 const INTERNAL_REGISTER_DOMAIN = "@mobile-register.pranidoctor.internal";
 

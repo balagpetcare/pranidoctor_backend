@@ -1,4 +1,5 @@
 import { grantedServiceRoles, type PartnerRole } from './partner-roles.js';
+import { PET_SPECIES } from './service-modes.rules.js';
 
 export type ServiceMode =
   | 'ONLINE_CONSULTATION'
@@ -29,7 +30,10 @@ export function catalogUsable(item: CatalogLite, role: PartnerRole, allowedSpeci
   if (!item.isActive) return false;
   const kinds = grantedServiceRoles(role) as string[];
   if (!item.providerKinds.some((k) => kinds.includes(k))) return false;
-  return item.species.some((s) => allowedSpecies.includes(s));
+  if (!item.species.some((s) => allowedSpecies.includes(s))) return false;
+  // A pet service aimed at specific pet species (cat, dog, ...) needs the doctor approved for each of them.
+  const petSubs = item.species.filter((s) => (PET_SPECIES as readonly string[]).includes(s));
+  return petSubs.every((s) => allowedSpecies.includes(s));
 }
 
 /** Species an offering created from `item` will carry. */

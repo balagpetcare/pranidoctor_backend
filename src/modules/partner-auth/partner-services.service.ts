@@ -3,6 +3,9 @@ import { getPrisma } from '../../shared/database/prisma.js';
 
 import type { DoctorTrackKey } from './doctor-tracks.rules.js';
 import { tracksOfDoctor } from './doctor-tracks.service.js';
+import { loadCatalogDefaults } from './catalog-admin.service.js';
+import { effectiveContent, type DefaultsSource } from './service-catalog.rules.js';
+import { videosForOfferings, type VideoView } from './service-video.service.js';
 import {
   allowedSpeciesFor,
   catalogUsable,
@@ -13,6 +16,9 @@ import {
   type FeeInput,
 } from './partner-services.rules.js';
 import { PARTNER_ROLES, type PartnerRole } from './partner-roles.js';
+import { imageUrl, type EditableText, type ImageView } from './service-gallery.rules.js';
+import { checkModeForType, normalizePetSpecies, type DeliveryMode } from './service-modes.rules.js';
+import { normalizeDescription } from './rich-description.rules.js';
 
 export const MAX_PARTNER_OFFERINGS = 40;
 
@@ -27,7 +33,7 @@ const fail = (httpStatus: number, code: string, message: string): ServiceResult<
   message,
 });
 
-type Ctx = {
+export type Ctx = {
   role: PartnerRole;
   profileId: string;
   active: boolean;
@@ -35,7 +41,7 @@ type Ctx = {
 };
 
 /** The partner's primary (broadest) profile, derived from the database. */
-async function contextFor(userId: string): Promise<Ctx | null> {
+export async function contextFor(userId: string): Promise<Ctx | null> {
   const prisma = getPrisma();
   const [doctor, tech, worker] = await Promise.all([
     prisma.doctorProfile.findUnique({ where: { userId }, select: { id: true, providerStatus: true } }),
@@ -56,6 +62,8 @@ async function contextFor(userId: string): Promise<Ctx | null> {
     activeSpecies = tracks
       .filter((t) => t.status === 'ACTIVE')
       .map((t) => ({ CATTLE_GOAT: 'cattle_goat', POULTRY_DUCK: 'poultry_duck', PET: 'pet' })[t.kind as DoctorTrackKey]);
+    // Approved pet species (cat, dog, ...) are allowed on top of the 'pet' track itself.
+    for (const t of tracks) if (t.status === 'ACTIVE' && t.kind === 'PET') activeSpecies.push(...normalizePetSpecies(t.petSpecies));
   }
   return {
     role: primary.role,
@@ -78,6 +86,18 @@ export type OfferingView = {
   catalogId: string | null;
   approval: 'PENDING' | 'APPROVED' | 'REJECTED';
   approvalNote: string | null;
+  includes: string[];
+  images: ImageView[];
+  /** Edited wording waiting for admin; the live text above keeps showing until it is approved. */
+  pendingEdit: EditableText | null;
+  pendingEditNote: string | null;
+  ratingAvg: number;
+  ratingCount: number;
+  /** Own clip (with processing/approval state), if any. */
+  video: VideoView | null;
+  /** Admin defaults for this service; shown to customers wherever the provider has no content of their own. */
+  defaults: { images: string[]; hasVideo: boolean; videoDurationSec: number | null; description: string | null; includes: string[] } | null;
+  inherits: { description: boolean; includes: boolean; images: boolean; video: boolean };
 };
 
 export type CatalogView = {
@@ -91,6 +111,9 @@ export type CatalogView = {
   maxPriceBdt: number | null;
   suggestedDurationMinutes: number | null;
   alreadyAdded: boolean;
+  includes: string[];
+  coverUrl: string | null;
+  hasVideo: boolean;
 };
 
 export type FeesView = {
@@ -115,11 +138,25 @@ function toOffering(r: {
   catalogId: string | null;
   approval: OfferingApproval;
   approvalNote: string | null;
-}): OfferingView {
+  includes: string[];
+  pendingEdit: unknown;
+  pendingEditNote: string | null;
+  ratingAvg: { toString(): string };
+  ratingCount: number;
+}, images: ImageView[] = [], defaults: DefaultsSource | null = null, video: VideoView | null = null): OfferingView {
+  const eff = effectiveContent(
+    {
+      description: r.description,
+      includes: r.includes,
+      images: images.filter((i) => i.approval === 'APPROVED').map((i) => i.url),
+      video: video && video.approval === 'APPROVED' && video.status === 'READY' ? { assetId: video.assetId, durationSec: video.durationSec, ready: true } : null,
+    },
+    defaults,
+  );
   return {
     id: r.id,
     title: r.title,
-    description: r.description,
+    description: eff.description,
     mode: r.mode,
     priceBdt: Number(r.priceBdt.toString()),
     durationMinutes: r.durationMinutes,
@@ -129,6 +166,23 @@ function toOffering(r: {
     catalogId: r.catalogId,
     approval: r.approval,
     approvalNote: r.approvalNote,
+    includes: eff.includes,
+    images,
+    pendingEdit: (r.pendingEdit as EditableText | null) ?? null,
+    pendingEditNote: r.pendingEditNote,
+    ratingAvg: Number(r.ratingAvg.toString()),
+    ratingCount: r.ratingCount,
+    video,
+    defaults: defaults
+      ? {
+          images: defaults.images,
+          hasVideo: !!defaults.video?.ready,
+          videoDurationSec: defaults.video?.durationSec ?? null,
+          description: defaults.description,
+          includes: defaults.includes,
+        }
+      : null,
+    inherits: eff.inherits,
   };
 }
 
@@ -176,6 +230,24 @@ export async function getServiceSetup(userId: string): Promise<
     }),
     prisma.serviceCatalogItem.findMany({ where: { isActive: true }, orderBy: { sortOrder: 'asc' } }),
   ]);
+  const imageRows = await prisma.providerServiceImage.findMany({
+    where: { offeringId: { in: offerings.map((o) => o.id) } },
+    orderBy: [{ sortOrder: 'asc' }, { createdAt: 'asc' }],
+  });
+  const imagesBy = new Map<string, ImageView[]>();
+  for (const im of imageRows) {
+    const list = imagesBy.get(im.offeringId) ?? [];
+    list.push({
+      id: im.id,
+      url: imageUrl(im.uploadedFileId),
+      isCover: im.isCover,
+      approval: im.approval,
+      approvalNote: im.approvalNote,
+    });
+    imagesBy.set(im.offeringId, list);
+  }
+  const catalogDefaults = await loadCatalogDefaults([...offerings.map((o) => o.catalogId ?? ''), ...catalog.map((c) => c.id)]);
+  const videos = await videosForOfferings(offerings.map((o) => o.id));
   const added = new Set(offerings.map((o) => o.catalogId).filter(Boolean));
   const usable = catalog
     .map((c) => ({
@@ -198,7 +270,9 @@ export async function getServiceSetup(userId: string): Promise<
       allowedSpecies: ctx.allowedSpecies,
       maxOfferings: MAX_PARTNER_OFFERINGS,
       fees: await feesOf(ctx),
-      offerings: offerings.map(toOffering),
+      offerings: offerings.map((o) =>
+        toOffering(o, imagesBy.get(o.id) ?? [], o.catalogId ? catalogDefaults.get(o.catalogId) ?? null : null, videos.get(o.id) ?? null),
+      ),
       catalog: usable.map(({ row, lite }) => ({
         id: row.id,
         titleBn: row.titleBn,
@@ -210,12 +284,15 @@ export async function getServiceSetup(userId: string): Promise<
         maxPriceBdt: lite.maxPriceBdt,
         suggestedDurationMinutes: row.suggestedDurationMinutes,
         alreadyAdded: added.has(row.id),
+        includes: row.includes,
+        coverUrl: catalogDefaults.get(row.id)?.images[0] ?? null,
+        hasVideo: !!catalogDefaults.get(row.id)?.video,
       })),
     },
   };
 }
 
-async function guardWrite(userId: string): Promise<ServiceResult<Ctx>> {
+export async function guardWrite(userId: string): Promise<ServiceResult<Ctx>> {
   const ctx = await contextFor(userId);
   if (!ctx) return fail(409, 'NO_PROFILE', 'আগে সেবাদাতা হিসেবে আবেদন করুন।');
   if (!ctx.active) return fail(409, 'NOT_APPROVED', 'অনুমোদন পাওয়ার পর সেবা যোগ করতে পারবেন।');
@@ -257,7 +334,8 @@ export async function addCatalogOffering(
     data: {
       ...where,
       title: item.titleBn,
-      description: item.description,
+      // Null = inherit the admin's default description/includes/media until the provider customises them.
+      description: null,
       mode: item.mode,
       priceBdt: input.priceBdt,
       durationMinutes: input.durationMinutes ?? item.suggestedDurationMinutes,
@@ -285,6 +363,10 @@ export async function addCustomOffering(
   const g = await guardWrite(userId);
   if (!g.ok) return g;
   const ctx = g.data;
+  const desc = normalizeDescription(input.description);
+  if (!desc.ok) return fail(422, 'DESCRIPTION_INVALID', desc.message);
+  const retired = checkModeForType('CONSULTATION', input.mode as DeliveryMode);
+  if (!retired.ok && retired.code === 'MODE_RETIRED') return fail(422, 'MODE_RETIRED', retired.message);
   const sp = customSpeciesAllowed(input.species, ctx.allowedSpecies);
   if (!sp.ok) return fail(422, 'SPECIES_NOT_ALLOWED', sp.message);
 
@@ -298,7 +380,7 @@ export async function addCustomOffering(
     data: {
       ...where,
       title: input.title,
-      description: input.description ?? null,
+      description: desc.html,
       mode: input.mode,
       priceBdt: input.priceBdt,
       durationMinutes: input.durationMinutes ?? null,
@@ -319,8 +401,6 @@ export async function updateOffering(
     priceBdt?: number | undefined;
     durationMinutes?: number | undefined;
     isActive?: boolean | undefined;
-    title?: string | undefined;
-    description?: string | undefined;
   },
 ): Promise<ServiceResult<null>> {
   const g = await guardWrite(userId);
@@ -332,10 +412,6 @@ export async function updateOffering(
   });
   if (!row) return fail(404, 'NOT_FOUND', 'সেবা পাওয়া যায়নি।');
 
-  const custom = row.catalogId === null;
-  const wantsText = patch.title !== undefined || patch.description !== undefined;
-  if (wantsText && !custom) return fail(422, 'CATALOG_TEXT_LOCKED', 'তালিকাভুক্ত সেবার নাম বদলানো যায় না।');
-
   if (patch.priceBdt !== undefined && row.catalogId) {
     const item = await prisma.serviceCatalogItem.findUnique({ where: { id: row.catalogId } });
     if (item) {
@@ -343,17 +419,13 @@ export async function updateOffering(
       if (!price.ok) return fail(422, 'PRICE_OUT_OF_RANGE', price.message);
     }
   }
-  // Editing a custom service's wording sends it back for review.
-  const resubmit = custom && wantsText;
+  // Wording (title / description / includes) goes through service-gallery.service.editOfferingText.
   await prisma.providerServiceOffering.update({
     where: { id },
     data: {
       ...(patch.priceBdt !== undefined ? { priceBdt: patch.priceBdt } : {}),
       ...(patch.durationMinutes !== undefined ? { durationMinutes: patch.durationMinutes } : {}),
       ...(patch.isActive !== undefined ? { isActive: patch.isActive } : {}),
-      ...(patch.title !== undefined ? { title: patch.title } : {}),
-      ...(patch.description !== undefined ? { description: patch.description } : {}),
-      ...(resubmit ? { approval: OfferingApproval.PENDING, approvalNote: null } : {}),
     },
   });
   return { ok: true, data: null };

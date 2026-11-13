@@ -1,5 +1,6 @@
 import { createDoctorPrescriptionBodySchema } from "@/lib/doctor-service-requests/clinical-schemas";
 import { createPrescriptionForDoctor } from "@/lib/doctor-service-requests/doctor-clinical-service";
+import { guardRequestBody } from "@/lib/contact-guard";
 import { requireDoctorApiActor } from "@/lib/doctor-auth/api-guard";
 import { jsonError, jsonOk } from "@/lib/api-response";
 
@@ -18,6 +19,8 @@ export async function POST(request: Request, context: RouteContext) {
     return jsonError("INVALID_JSON", "Request body must be JSON", 400);
   }
 
+  const blocked = await guardRequestBody(auth.actor.userId, "PRESCRIPTION", { prescription: json }, { entityType: "ServiceRequest", entityId: id });
+  if (blocked) return blocked;
   const parsed = createDoctorPrescriptionBodySchema.safeParse(json);
   if (!parsed.success) {
     return jsonError(

@@ -147,7 +147,7 @@ async function fetchRole(role: PartnerRole, q: ReviewListQuery, take: number) {
     ...userSearch(q.q, true),
     ...(q.id ? { id: q.id } : {}),
     ...(role === 'DOCTOR' && q.petPending
-      ? { tracks: { some: { kind: 'PET', status: ProviderStatus.PENDING_VERIFICATION } } }
+      ? { tracks: { some: { kind: 'PET' as const, status: ProviderStatus.PENDING_VERIFICATION } } }
       : {}),
   };
   const args = { where, orderBy: { createdAt: 'desc' as const }, take };

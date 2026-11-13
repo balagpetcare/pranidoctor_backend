@@ -14,9 +14,9 @@ describe('decideApply', () => {
     expect(decideApply([], 'HEALTH_WORKER')).toEqual({ ok: true, mode: 'create' });
   });
 
-  it('blocks narrower roles already covered by an approved or pending broader role', () => {
-    expect(decideApply([p('DOCTOR', 'ACTIVE')], 'AI_TECHNICIAN').ok).toBe(false);
-    expect(decideApply([p('AI_TECHNICIAN', 'PENDING_VERIFICATION')], 'HEALTH_WORKER').ok).toBe(false);
+  it('lets a doctor add the AI technician and health worker lines separately', () => {
+    expect(decideApply([p('DOCTOR', 'ACTIVE')], 'AI_TECHNICIAN')).toEqual({ ok: true, mode: 'create' });
+    expect(decideApply([p('AI_TECHNICIAN', 'PENDING_VERIFICATION')], 'HEALTH_WORKER')).toEqual({ ok: true, mode: 'create' });
   });
 
   it('allows a narrower role holder to apply for a broader role', () => {

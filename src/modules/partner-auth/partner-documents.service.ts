@@ -106,6 +106,8 @@ const UPLOAD_ERRORS: Record<string, { status: number; message: string }> = {
   FILE_TOO_LARGE: { status: 413, message: 'ফাইল অনেক বড়। ৮ এমবির কম ফাইল দিন।' },
   INVALID_TYPE: { status: 415, message: 'শুধু ছবি (JPG/PNG/WebP) বা PDF দেওয়া যাবে।' },
   DANGEROUS_FILE: { status: 415, message: 'এই ধরনের ফাইল দেওয়া যাবে না।' },
+  STORAGE_AUTH_FAILED: { status: 503, message: 'স্টোরেজে প্রবেশাধিকার ব্যর্থ। প্রশাসককে জানান।' },
+  STORAGE_UNREACHABLE: { status: 503, message: 'স্টোরেজ সার্ভারে পৌঁছানো যাচ্ছে না। কিছুক্ষণ পরে আবার চেষ্টা করুন।' },
   UPLOAD_FAILED: { status: 503, message: 'আপলোড হয়নি। আবার চেষ্টা করুন।' },
 };
 

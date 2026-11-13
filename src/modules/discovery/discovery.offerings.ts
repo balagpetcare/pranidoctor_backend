@@ -15,6 +15,8 @@ import {
   whenRateLimitAvailable,
 } from '../../shared/security/index.js';
 
+import { loadCatalogDefaults } from '../partner-auth/catalog-admin.service.js';
+import { effectiveContent, type DefaultsSource } from '../partner-auth/service-catalog.rules.js';
 import { SPECIES_GROUPS, type ProviderKindName } from './discovery.types.js';
 import { idSchema } from './discovery.validator.js';
 
@@ -52,6 +54,13 @@ export interface OfferingDto {
   durationMinutes: number | null;
   species: string[];
   isActive: boolean;
+  includes: string[];
+  ratingAvg: number;
+  ratingCount: number;
+  /** Cover first; approved images only. Paths are relative to the API base URL. */
+  images: string[];
+  /** Approved short clip (own, or the catalog default); play through /api/mobile/service-videos/:assetId/playback. */
+  video: { assetId: string; durationSec: number | null } | null;
 }
 
 interface OfferingRow {
@@ -63,6 +72,12 @@ interface OfferingRow {
   durationMinutes: number | null;
   species: string[];
   isActive: boolean;
+  includes: string[];
+  ratingAvg: Prisma.Decimal;
+  ratingCount: number;
+  images: { uploadedFileId: string; isCover: boolean }[];
+  catalogId: string | null;
+  video: { mediaAssetId: string; mediaAsset: { durationMs: number | null } } | null;
 }
 
 const select = {
@@ -74,10 +89,43 @@ const select = {
   durationMinutes: true,
   species: true,
   isActive: true,
+  includes: true,
+  ratingAvg: true,
+  ratingCount: true,
+  catalogId: true,
+  video: {
+    where: { approval: 'APPROVED', mediaAsset: { status: 'READY', deletedAt: null } },
+    select: { mediaAssetId: true, mediaAsset: { select: { durationMs: true } } },
+  },
+  images: {
+    where: { approval: 'APPROVED' },
+    // `as const` would make this a readonly tuple, which Prisma's mutable orderBy type rejects.
+    orderBy: [{ isCover: 'desc' as const }, { sortOrder: 'asc' as const }] satisfies Prisma.ProviderServiceImageOrderByWithRelationInput[],
+    select: { uploadedFileId: true, isCover: true },
+  },
 } as const;
 
-function toDto(row: OfferingRow): OfferingDto {
-  return { ...row, priceBdt: Number(row.priceBdt) };
+function toDto(row: OfferingRow, defaults?: Map<string, DefaultsSource>): OfferingDto {
+  const { images, ratingAvg, catalogId, video, ...rest } = row;
+  const own = {
+    description: row.description,
+    includes: row.includes,
+    images: images.map((i) => `/api/mobile/uploads/${i.uploadedFileId}`),
+    video: video
+      ? { assetId: video.mediaAssetId, durationSec: video.mediaAsset.durationMs ? Math.round(video.mediaAsset.durationMs / 1000) : null, ready: true }
+      : null,
+  };
+  // Own content wins; empty fields show the admin's catalog default.
+  const eff = effectiveContent(own, catalogId ? defaults?.get(catalogId) ?? null : null);
+  return {
+    ...rest,
+    description: eff.description,
+    includes: eff.includes,
+    priceBdt: Number(row.priceBdt),
+    ratingAvg: Number(ratingAvg),
+    images: eff.images,
+    video: eff.video?.ready ? { assetId: eff.video.assetId, durationSec: eff.video.durationSec } : null,
+  };
 }
 
 function parse<S extends z.ZodTypeAny>(schema: S, input: unknown): z.infer<S> {
@@ -98,7 +146,8 @@ export async function listPublicOfferings(kind: ProviderKindName, providerId: st
     take: MAX_OFFERINGS_PER_PROVIDER,
     select,
   });
-  return rows.map(toDto);
+  const defaults = await loadCatalogDefaults(rows.map((r) => r.catalogId ?? ''));
+  return rows.map((r) => toDto(r, defaults));
 }
 
 /**

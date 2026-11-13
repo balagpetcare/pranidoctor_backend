@@ -10,12 +10,15 @@ import {
   type DoctorTrackKey,
 } from './doctor-tracks.rules.js';
 import type { ReviewAction, ReviewProviderStatus } from './partner-review.rules.js';
+import { normalizePetSpecies } from './service-modes.rules.js';
 
 export type PetApplication = {
   practiceName: string;
   practiceType: string;
   practiceAddress: string;
   practiceLicenseNo?: string | undefined;
+  /** Pet species the doctor treats: cat | dog | bird | other_pet (at least one). */
+  petSpecies: string[];
   yearsPracticing?: number | undefined;
   monthlyCases?: number | undefined;
 };
@@ -29,6 +32,7 @@ export type TrackView = {
   practiceType: string | null;
   practiceAddress: string | null;
   practiceLicenseNo: string | null;
+  petSpecies: string[];
   yearsPracticing: number | null;
   monthlyCases: number | null;
 };
@@ -49,6 +53,7 @@ export async function tracksOfDoctor(doctorProfileId: string): Promise<TrackView
     practiceType: t.practiceType,
     practiceAddress: t.practiceAddress,
     practiceLicenseNo: t.practiceLicenseNo,
+    petSpecies: t.petSpecies,
     yearsPracticing: t.yearsPracticing,
     monthlyCases: t.monthlyCases,
   }));
@@ -115,6 +120,9 @@ export async function applyPetTrack(userId: string, details: PetApplication): Pr
     where: { doctorProfileId_kind: { doctorProfileId: doctor.id, kind: DoctorTrackKind.PET } },
     select: { status: true, reviewNote: true },
   });
+  if (normalizePetSpecies(details.petSpecies).length === 0) {
+    return { ok: false, httpStatus: 422, message: 'কোন কোন পোষা প্রাণীর চিকিৎসা করেন তা অন্তত একটি বেছে নিন।' };
+  }
   const gate = canApplyPetTrack(doctor.providerStatus as ReviewProviderStatus, current);
   if (!gate.ok) return { ok: false, httpStatus: 409, message: gate.message };
 
@@ -123,6 +131,7 @@ export async function applyPetTrack(userId: string, details: PetApplication): Pr
     practiceType: details.practiceType,
     practiceAddress: details.practiceAddress,
     practiceLicenseNo: details.practiceLicenseNo ?? null,
+    petSpecies: normalizePetSpecies(details.petSpecies),
     yearsPracticing: details.yearsPracticing ?? null,
     monthlyCases: details.monthlyCases ?? null,
     status: ProviderStatus.PENDING_VERIFICATION,

@@ -32,6 +32,8 @@ export const createServiceRequestBodySchema = z
     description: z.string().max(8000).optional().nullable(),
     areaId: z.string().min(1).optional().nullable(),
     villageId: z.string().min(1).optional().nullable(),
+    /** Provider service (gig) the customer booked from a profile; price/title are snapshotted server-side. */
+    offeringId: z.string().min(1).max(64).optional().nullable(),
     locationText: z.string().max(4000).optional().nullable(),
     preferredTime: z.string().max(2000).optional().nullable(),
     scheduledStart: z.string().datetime().optional().nullable(),

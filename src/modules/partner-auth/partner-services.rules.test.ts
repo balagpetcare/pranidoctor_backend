@@ -50,3 +50,19 @@ describe('partner services rules', () => {
     expect(checkFees({}, { visitFeeBdt: 999999 }).ok).toBe(false);
   });
 });
+
+describe('pet services aimed at specific pet species', () => {
+  const catItem = { ...petItem, species: ['pet', 'cat'] };
+  const catDogItem = { ...petItem, species: ['pet', 'cat', 'dog'] };
+  it('needs the doctor approved for every targeted pet species', () => {
+    const catDoctor = allowedSpeciesFor('DOCTOR', ['pet', 'cat']);
+    const dogDoctor = allowedSpeciesFor('DOCTOR', ['pet', 'dog']);
+    expect(catalogUsable(catItem, 'DOCTOR', catDoctor)).toBe(true);
+    expect(catalogUsable(catItem, 'DOCTOR', dogDoctor)).toBe(false);
+    expect(catalogUsable(catDogItem, 'DOCTOR', catDoctor)).toBe(false);
+    expect(catalogUsable(catDogItem, 'DOCTOR', allowedSpeciesFor('DOCTOR', ['pet', 'cat', 'dog']))).toBe(true);
+  });
+  it('keeps general pet services (no species) usable by any pet-track doctor', () => {
+    expect(catalogUsable(petItem, 'DOCTOR', allowedSpeciesFor('DOCTOR', ['pet', 'bird']))).toBe(true);
+  });
+});

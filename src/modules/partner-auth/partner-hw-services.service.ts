@@ -1,0 +1,61 @@
+import { getPrisma } from '../../shared/database/prisma.js';
+import { guardFields, type GuardOutcome } from '../contact-guard/service.js';
+
+import type { AreaResult } from './partner-area.service.js';
+
+export type HwService = { code: string; name: string; feeBdt: number | null; active: boolean };
+/** Input shape tolerant of explicit `undefined` (exactOptionalPropertyTypes). */
+export type HwServiceInput = { [K in keyof HwService]?: HwService[K] | undefined };
+export const MAX_HW_SERVICES = 20;
+
+/** Starter suggestions the app offers as one-tap chips. */
+export const HW_SERVICE_SUGGESTIONS = ['ইনজেকশন', 'স্যালাইন', 'কৃমিনাশক', 'টিকা প্রদান', 'ক্ষত ড্রেসিং', 'প্রাথমিক চিকিৎসা', 'গবাদি পশুর ওজন/স্বাস্থ্য পরীক্ষা'];
+
+const fail = (httpStatus: number, code: string, message: string): AreaResult<never> => ({ ok: false, httpStatus, code, message });
+
+export function normalizeHwServices(list: HwServiceInput[]): { ok: true; value: HwService[] } | { ok: false; message: string } {
+  if (list.length > MAX_HW_SERVICES) return { ok: false, message: `সর্বোচ্চ ${MAX_HW_SERVICES}টি সেবা দেওয়া যাবে।` };
+  const seen = new Set<string>();
+  const out: HwService[] = [];
+  for (const [i, it] of list.entries()) {
+    const name = (it.name ?? '').replace(/\s+/g, ' ').trim().slice(0, 60);
+    if (!name) return { ok: false, message: 'সেবার নাম দিন।' };
+    if (seen.has(name.toLowerCase())) return { ok: false, message: `"${name}" দুইবার দেওয়া হয়েছে।` };
+    seen.add(name.toLowerCase());
+    const fee = it.feeBdt ?? null;
+    if (fee !== null && (!Number.isFinite(fee) || fee < 0 || fee > 100000)) return { ok: false, message: 'ফি সঠিক নয়।' };
+    out.push({ code: (it.code ?? `svc-${i + 1}`).slice(0, 40), name, feeBdt: fee, active: it.active ?? true });
+  }
+  return { ok: true, value: out };
+}
+
+export function readHwServices(json: unknown): HwService[] {
+  const raw = json && typeof json === 'object' ? (json as { services?: unknown }).services : null;
+  if (!Array.isArray(raw)) return [];
+  const out: HwService[] = [];
+  for (const [i, v] of raw.entries()) {
+    if (typeof v === 'string') out.push({ code: `svc-${i + 1}`, name: v, feeBdt: null, active: true });
+    else if (v && typeof v === 'object' && typeof (v as HwService).name === 'string') {
+      const o = v as Partial<HwService>;
+      out.push({ code: o.code ?? `svc-${i + 1}`, name: o.name!, feeBdt: typeof o.feeBdt === 'number' ? o.feeBdt : null, active: o.active !== false });
+    }
+  }
+  return out;
+}
+
+export async function getHwServices(userId: string): Promise<AreaResult<{ services: HwService[]; suggestions: string[]; maxServices: number }>> {
+  const row = await getPrisma().healthWorkerProfile.findUnique({ where: { userId }, select: { servicesJson: true } });
+  if (!row) return fail(409, 'NO_PROFILE', 'প্রাণী স্বাস্থ্যকর্মী হিসেবে আগে আবেদন করুন।');
+  return { ok: true, data: { services: readHwServices(row.servicesJson), suggestions: HW_SERVICE_SUGGESTIONS, maxServices: MAX_HW_SERVICES } };
+}
+
+export async function saveHwServices(userId: string, list: HwServiceInput[]): Promise<{ result: AreaResult<{ services: HwService[]; suggestions: string[]; maxServices: number }> } | { blocked: GuardOutcome }> {
+  const row = await getPrisma().healthWorkerProfile.findUnique({ where: { userId }, select: { id: true } });
+  if (!row) return { result: fail(409, 'NO_PROFILE', 'প্রাণী স্বাস্থ্যকর্মী হিসেবে আগে আবেদন করুন।') };
+  const n = normalizeHwServices(list);
+  if (!n.ok) return { result: fail(422, 'INVALID_SERVICES', n.message) };
+  const blocked = await guardFields(userId, 'PARTNER_SERVICE', { services: n.value.map((s) => s.name) }, { entityType: 'HealthWorkerProfile', entityId: row.id });
+  if (blocked) return { blocked };
+  await getPrisma().healthWorkerProfile.update({ where: { id: row.id }, data: { servicesJson: { services: n.value } } });
+  return { result: await getHwServices(userId) };
+}

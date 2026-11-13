@@ -8,6 +8,7 @@ import { isStrongEnoughPassword, MIN_PASSWORD_LENGTH } from '../../partner-auth/
 import { loginPartnerWithPassword } from '../../partner-auth/partner-login.service.js';
 import { PRACTICE_TYPES } from '../../partner-auth/doctor-tracks.rules.js';
 import { applyPetTrack } from '../../partner-auth/doctor-tracks.service.js';
+import { PET_SPECIES } from '../../partner-auth/service-modes.rules.js';
 import { applyForPartnerRole } from '../../partner-auth/partner-apply.service.js';
 import { registerPartner } from '../../partner-auth/partner-register.service.js';
 import { buildPartnerSummary } from '../../partner-auth/partner-summary.js';
@@ -258,6 +259,7 @@ const petSchema = z
     practiceType: z.enum(PRACTICE_TYPES as unknown as [string, ...string[]]),
     practiceAddress: z.string().trim().min(5).max(300),
     practiceLicenseNo: z.string().trim().max(80).optional(),
+    petSpecies: z.array(z.enum(PET_SPECIES)).min(1).max(PET_SPECIES.length),
     yearsPracticing: z.number().int().min(0).max(70).optional(),
     monthlyCases: z.number().int().min(0).max(100000).optional(),
   })

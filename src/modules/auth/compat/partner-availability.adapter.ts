@@ -30,7 +30,9 @@ const slotSchema = z
   .strict();
 
 const scheduleSchema = z.object({ slots: z.array(slotSchema).max(28) }).strict();
-const onlineSchema = z.object({ online: z.boolean() }).strict();
+const onlineSchema = z
+  .object({ online: z.boolean(), offlineMinutes: z.number().int().min(0).max(1440).optional().nullable() })
+  .strict();
 
 /** GET /api/mobile/partner/availability */
 export async function handleGetAvailability(request: Request): Promise<Response> {
@@ -45,7 +47,7 @@ export async function handlePutOnline(request: Request): Promise<Response> {
   if (!auth.ok) return auth.response;
   const parsed = onlineSchema.safeParse(await readJson(request));
   if (!parsed.success) return jsonError('VALIDATION_ERROR', 'তথ্য সঠিক নয়', 422);
-  return respond(await setOnline(auth.userId, parsed.data.online));
+  return respond(await setOnline(auth.userId, parsed.data.online, parsed.data.offlineMinutes));
 }
 
 /** PUT /api/mobile/partner/availability/schedule  { slots:[{weekday,startMinute,endMinute}] } */

@@ -25,7 +25,7 @@ export type PartnerProfileSummary = {
 };
 
 export type PartnerSummary = {
-  user: { id: string; name: string; phone: string | null; email: string };
+  user: { id: string; name: string; phone: string | null; email: string; photoUrl: string | null };
   primaryRole: PartnerRole | null;
   grantedServiceRoles: PartnerRole[];
   accountState: PartnerAccountState;
@@ -59,8 +59,9 @@ export async function buildPartnerSummary(userId: string): Promise<PartnerSummar
     where: { id: userId },
     include: {
       customerProfile: { select: { displayName: true } },
+      partnerPublicProfile: { select: { photoFileId: true, pendingPhotoFileId: true } },
       doctorProfile: {
-        select: { id: true, providerStatus: true, displayName: true, reviewNote: true, reviewedAt: true },
+        select: { id: true, providerStatus: true, displayName: true, profilePhotoUrl: true, reviewNote: true, reviewedAt: true },
       },
       aiTechnicianProfile: {
         select: {
@@ -73,7 +74,7 @@ export async function buildPartnerSummary(userId: string): Promise<PartnerSummar
         },
       },
       healthWorkerProfile: {
-        select: { providerStatus: true, displayName: true, reviewNote: true, reviewedAt: true },
+        select: { providerStatus: true, displayName: true, profilePhotoUrl: true, reviewNote: true, reviewedAt: true },
       },
     },
   });
@@ -124,8 +125,15 @@ export async function buildPartnerSummary(userId: string): Promise<PartnerSummar
     user.customerProfile?.displayName ??
     '';
 
+  // The owner sees their newest photo at once; customers only get the approved one (see public profile).
+  const ppp = user.partnerPublicProfile;
+  const photoFile = ppp?.pendingPhotoFileId ?? ppp?.photoFileId ?? null;
+  const photoUrl = photoFile
+    ? `/api/mobile/uploads/${photoFile}`
+    : user.doctorProfile?.profilePhotoUrl ?? user.healthWorkerProfile?.profilePhotoUrl ?? null;
+
   return {
-    user: { id: user.id, name, phone: user.phone, email: user.email },
+    user: { id: user.id, name, phone: user.phone, email: user.email, photoUrl },
     primaryRole: primary,
     grantedServiceRoles: primary ? grantedServiceRoles(primary) : [],
     accountState: accountStateFor(primaryProfile?.providerStatus ?? null),

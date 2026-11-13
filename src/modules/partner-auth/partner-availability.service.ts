@@ -2,6 +2,7 @@ import { getPrisma } from '../../shared/database/prisma.js';
 
 import { checkSchedule, dhakaNow, isWithinSchedule, type SlotInput } from './partner-schedule.rules.js';
 import type { PartnerRole } from './partner-roles.js';
+import { getPresence, setToggle } from '../service-flow/presence.service.js';
 
 export type AvailabilityResult<T> =
   | { ok: true; data: T }
@@ -29,6 +30,15 @@ export type AvailabilityView = {
   /** True when "now" (Dhaka) falls inside a scheduled slot. */
   withinSchedule: boolean;
   slots: SlotInput[];
+  /** A timed "offline for N minutes" pause ends at this time. */
+  offlineUntil: string | null;
+  /** Doctor accepts emergency requests. */
+  emergencyEnabled: boolean;
+  canDoEmergency: boolean;
+  busyWithEmergency: boolean;
+  /** Minutes the app may offer when switching OFF (0 = until switched on again). */
+  offlineOptionsMin: number[];
+  heartbeatIntervalSec: number;
 };
 
 export async function getAvailability(userId: string): Promise<AvailabilityResult<AvailabilityView>> {
@@ -52,13 +62,21 @@ export async function getAvailability(userId: string): Promise<AvailabilityResul
         }),
   ]);
   const now = dhakaNow();
+  const pv = active.length > 0 ? await getPresence(userId) : null;
+  const pres = pv && pv.ok ? pv.data : null;
   return {
     ok: true,
     data: {
       profileActive: active.length > 0,
-      online: presence.some((p) => p.isOnline),
+      online: pres ? pres.toggleOn : presence.some((p) => p.isOnline),
       withinSchedule: isWithinSchedule(rows, now.weekday, now.minute),
       slots: rows,
+      offlineUntil: pres?.pausedUntil ?? null,
+      emergencyEnabled: pres?.emergencyEnabled ?? false,
+      canDoEmergency: pres?.canDoEmergency ?? false,
+      busyWithEmergency: pres?.busyWithEmergency ?? false,
+      offlineOptionsMin: pres?.offlineOptionsMin ?? [30, 60, 120, 0],
+      heartbeatIntervalSec: pres?.heartbeatIntervalSec ?? 40,
     },
   };
 }
@@ -82,29 +100,20 @@ export async function saveSchedule(
   return getAvailability(userId);
 }
 
-/** Switches every ACTIVE profile of the user online/offline. */
+/**
+ * Switches every ACTIVE profile of the user online/offline. OFF means no calls, messages or requests;
+ * `offlineMinutes` makes the pause end by itself (0 / absent = until switched on again).
+ */
 export async function setOnline(
   userId: string,
   online: boolean,
+  offlineMinutes?: number | null,
 ): Promise<AvailabilityResult<AvailabilityView>> {
   const profiles = await profilesOf(userId);
   if (profiles.length === 0) {
     return { ok: false, httpStatus: 409, code: 'NO_PROFILE', message: 'আগে সেবাদাতা হিসেবে আবেদন করুন।' };
   }
-  const eligible = profiles.filter((p) => p.active);
-  if (eligible.length === 0) {
-    return { ok: false, httpStatus: 409, code: 'NOT_APPROVED', message: 'অনুমোদন পাওয়ার পর অনলাইন হতে পারবেন।' };
-  }
-  const prisma = getPrisma();
-  const now = new Date();
-  await Promise.all(
-    eligible.map((p) =>
-      prisma.providerPresence.upsert({
-        where: { kind_providerId: { kind: p.kind, providerId: p.id } },
-        create: { kind: p.kind, providerId: p.id, isOnline: online, lastSeenAt: now },
-        update: { isOnline: online, lastSeenAt: now },
-      }),
-    ),
-  );
+  const r = await setToggle(userId, online, offlineMinutes);
+  if (!r.ok) return { ok: false, httpStatus: r.httpStatus, code: r.code, message: r.message };
   return getAvailability(userId);
 }

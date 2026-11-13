@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 import { jsonError, jsonOk } from '../../../legacy/web/lib/api-response.js';
+import { guardRequestBody } from '../../contact-guard/http.js';
 import { requirePartnerUser } from '../../partner-auth/partner-guard.js';
 import {
   getAreaSetup,
@@ -70,5 +71,7 @@ export async function handlePutProfile(request: Request): Promise<Response> {
   if (!auth.ok) return auth.response;
   const parsed = profileSchema.safeParse(await readJson(request));
   if (!parsed.success) return jsonError('VALIDATION_ERROR', 'তথ্য সঠিক নয়', 422);
+  const blocked = await guardRequestBody(auth.userId, 'PROFILE', { displayName: parsed.data.displayName, bio: parsed.data.bio });
+  if (blocked) return blocked;
   return respond(await savePartnerProfile(auth.userId, parsed.data));
 }
