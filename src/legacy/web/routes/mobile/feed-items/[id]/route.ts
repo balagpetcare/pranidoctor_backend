@@ -1,6 +1,6 @@
 import { jsonError, jsonOk } from "@/lib/api-response";
 import { requireMobileCustomer } from "@/lib/mobile-auth/guard";
-import { getFeedController, mapFeedError } from "../../../../../modules/feed/index.js";
+import { getFeedController, mapFeedError } from "../../../../../../modules/feed/index.js";
 
 type RouteContext = { params: Promise<{ id: string }> };
 

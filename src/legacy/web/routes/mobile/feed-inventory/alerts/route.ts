@@ -4,7 +4,7 @@ import {
   feedInventoryLowStockQuerySchema,
   getFeedInventoryController,
   mapFeedInventoryError,
-} from "../../../../../modules/feed-inventory/index.js";
+} from "../../../../../../modules/feed-inventory/index.js";
 
 export async function GET(request: Request) {
   const auth = await requireMobileCustomer(request);

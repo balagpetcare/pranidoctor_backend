@@ -1,0 +1,734 @@
+{
+ "scenarios": [
+  {
+   "name": "dairy",
+   "ingredients": [
+    {
+     "code": "RICE_STRAW",
+     "nameBn": "RICE_STRAW",
+     "klass": "DRY_ROUGHAGE",
+     "dmPercent": 90,
+     "priceTkPerKgAsFed": 10,
+     "composition": {
+      "cp": 3.5,
+      "tdn": 45,
+      "me": 6.5,
+      "ndf": 75,
+      "ca": 0.21,
+      "p": 0.07
+     }
+    },
+    {
+     "code": "NAPIER",
+     "nameBn": "NAPIER",
+     "klass": "GREEN_FODDER",
+     "dmPercent": 22,
+     "priceTkPerKgAsFed": 3,
+     "composition": {
+      "cp": 9,
+      "tdn": 55,
+      "me": 8.5,
+      "ndf": 65,
+      "ca": 0.4,
+      "p": 0.25
+     }
+    },
+    {
+     "code": "MAIZE_SILAGE",
+     "nameBn": "MAIZE_SILAGE",
+     "klass": "SILAGE",
+     "dmPercent": 30,
+     "priceTkPerKgAsFed": 6,
+     "composition": {
+      "cp": 8,
+      "tdn": 65,
+      "me": 9.8,
+      "ndf": 50,
+      "ca": 0.25,
+      "p": 0.22
+     }
+    },
+    {
+     "code": "WHEAT_BRAN",
+     "nameBn": "WHEAT_BRAN",
+     "klass": "ENERGY_CONCENTRATE",
+     "dmPercent": 89,
+     "priceTkPerKgAsFed": 38,
+     "composition": {
+      "cp": 15.5,
+      "tdn": 70,
+      "me": 10.5,
+      "ndf": 42,
+      "ca": 0.12,
+      "p": 1.1
+     }
+    },
+    {
+     "code": "RICE_BRAN",
+     "nameBn": "RICE_BRAN",
+     "klass": "ENERGY_CONCENTRATE",
+     "dmPercent": 90,
+     "priceTkPerKgAsFed": 32,
+     "composition": {
+      "cp": 12,
+      "tdn": 72,
+      "me": 11,
+      "ndf": 30,
+      "ca": 0.1,
+      "p": 1.3
+     }
+    },
+    {
+     "code": "MAIZE",
+     "nameBn": "MAIZE",
+     "klass": "ENERGY_CONCENTRATE",
+     "dmPercent": 88,
+     "priceTkPerKgAsFed": 38,
+     "composition": {
+      "cp": 9,
+      "tdn": 82,
+      "me": 13.2,
+      "ndf": 11,
+      "ca": 0.03,
+      "p": 0.3
+     },
+     "maxPercentDm": 45
+    },
+    {
+     "code": "MUSTARD_CAKE",
+     "nameBn": "MUSTARD_CAKE",
+     "klass": "PROTEIN_CONCENTRATE",
+     "dmPercent": 90,
+     "priceTkPerKgAsFed": 48,
+     "composition": {
+      "cp": 34,
+      "tdn": 75,
+      "me": 12,
+      "ndf": 25,
+      "ca": 0.6,
+      "p": 1.0
+     },
+     "maxPercentDm": 25
+    },
+    {
+     "code": "SOY_MEAL",
+     "nameBn": "SOY_MEAL",
+     "klass": "PROTEIN_CONCENTRATE",
+     "dmPercent": 90,
+     "priceTkPerKgAsFed": 75,
+     "composition": {
+      "cp": 46,
+      "tdn": 80,
+      "me": 13,
+      "ndf": 14,
+      "ca": 0.3,
+      "p": 0.7
+     },
+     "maxPercentDm": 25
+    },
+    {
+     "code": "MOLASSES",
+     "nameBn": "MOLASSES",
+     "klass": "BYPRODUCT",
+     "dmPercent": 75,
+     "priceTkPerKgAsFed": 22,
+     "composition": {
+      "cp": 4,
+      "tdn": 72,
+      "me": 11,
+      "ndf": 0,
+      "ca": 0.8,
+      "p": 0.08
+     },
+     "maxPercentDm": 10
+    }
+   ],
+   "requirement": {
+    "dmIntakeKg": 14,
+    "minimums": {
+     "cp": 15,
+     "tdn": 66,
+     "me": 10
+    },
+    "maximums": {
+     "ndf": 45
+    },
+    "roughageMinPercentDm": 40
+   },
+   "options": {
+    "minimumMargin": 1.0
+   }
+  },
+  {
+   "name": "fattening",
+   "ingredients": [
+    {
+     "code": "RICE_STRAW",
+     "nameBn": "RICE_STRAW",
+     "klass": "DRY_ROUGHAGE",
+     "dmPercent": 90,
+     "priceTkPerKgAsFed": 10,
+     "composition": {
+      "cp": 3.5,
+      "tdn": 45,
+      "me": 6.5,
+      "ndf": 75,
+      "ca": 0.21,
+      "p": 0.07
+     }
+    },
+    {
+     "code": "NAPIER",
+     "nameBn": "NAPIER",
+     "klass": "GREEN_FODDER",
+     "dmPercent": 22,
+     "priceTkPerKgAsFed": 3,
+     "composition": {
+      "cp": 9,
+      "tdn": 55,
+      "me": 8.5,
+      "ndf": 65,
+      "ca": 0.4,
+      "p": 0.25
+     }
+    },
+    {
+     "code": "MAIZE_SILAGE",
+     "nameBn": "MAIZE_SILAGE",
+     "klass": "SILAGE",
+     "dmPercent": 30,
+     "priceTkPerKgAsFed": 6,
+     "composition": {
+      "cp": 8,
+      "tdn": 65,
+      "me": 9.8,
+      "ndf": 50,
+      "ca": 0.25,
+      "p": 0.22
+     }
+    },
+    {
+     "code": "WHEAT_BRAN",
+     "nameBn": "WHEAT_BRAN",
+     "klass": "ENERGY_CONCENTRATE",
+     "dmPercent": 89,
+     "priceTkPerKgAsFed": 38,
+     "composition": {
+      "cp": 15.5,
+      "tdn": 70,
+      "me": 10.5,
+      "ndf": 42,
+      "ca": 0.12,
+      "p": 1.1
+     }
+    },
+    {
+     "code": "RICE_BRAN",
+     "nameBn": "RICE_BRAN",
+     "klass": "ENERGY_CONCENTRATE",
+     "dmPercent": 90,
+     "priceTkPerKgAsFed": 32,
+     "composition": {
+      "cp": 12,
+      "tdn": 72,
+      "me": 11,
+      "ndf": 30,
+      "ca": 0.1,
+      "p": 1.3
+     }
+    },
+    {
+     "code": "MAIZE",
+     "nameBn": "MAIZE",
+     "klass": "ENERGY_CONCENTRATE",
+     "dmPercent": 88,
+     "priceTkPerKgAsFed": 38,
+     "composition": {
+      "cp": 9,
+      "tdn": 82,
+      "me": 13.2,
+      "ndf": 11,
+      "ca": 0.03,
+      "p": 0.3
+     },
+     "maxPercentDm": 45
+    },
+    {
+     "code": "MUSTARD_CAKE",
+     "nameBn": "MUSTARD_CAKE",
+     "klass": "PROTEIN_CONCENTRATE",
+     "dmPercent": 90,
+     "priceTkPerKgAsFed": 48,
+     "composition": {
+      "cp": 34,
+      "tdn": 75,
+      "me": 12,
+      "ndf": 25,
+      "ca": 0.6,
+      "p": 1.0
+     },
+     "maxPercentDm": 25
+    },
+    {
+     "code": "SOY_MEAL",
+     "nameBn": "SOY_MEAL",
+     "klass": "PROTEIN_CONCENTRATE",
+     "dmPercent": 90,
+     "priceTkPerKgAsFed": 75,
+     "composition": {
+      "cp": 46,
+      "tdn": 80,
+      "me": 13,
+      "ndf": 14,
+      "ca": 0.3,
+      "p": 0.7
+     },
+     "maxPercentDm": 25
+    },
+    {
+     "code": "MOLASSES",
+     "nameBn": "MOLASSES",
+     "klass": "BYPRODUCT",
+     "dmPercent": 75,
+     "priceTkPerKgAsFed": 22,
+     "composition": {
+      "cp": 4,
+      "tdn": 72,
+      "me": 11,
+      "ndf": 0,
+      "ca": 0.8,
+      "p": 0.08
+     },
+     "maxPercentDm": 10
+    }
+   ],
+   "requirement": {
+    "dmIntakeKg": 10,
+    "minimums": {
+     "cp": 13,
+     "tdn": 72,
+     "me": 10.8
+    },
+    "maximums": {
+     "ndf": 45
+    },
+    "roughageMinPercentDm": 30
+   },
+   "options": {
+    "minimumMargin": 1.0
+   }
+  },
+  {
+   "name": "dairy_margin",
+   "ingredients": [
+    {
+     "code": "RICE_STRAW",
+     "nameBn": "RICE_STRAW",
+     "klass": "DRY_ROUGHAGE",
+     "dmPercent": 90,
+     "priceTkPerKgAsFed": 10,
+     "composition": {
+      "cp": 3.5,
+      "tdn": 45,
+      "me": 6.5,
+      "ndf": 75,
+      "ca": 0.21,
+      "p": 0.07
+     }
+    },
+    {
+     "code": "NAPIER",
+     "nameBn": "NAPIER",
+     "klass": "GREEN_FODDER",
+     "dmPercent": 22,
+     "priceTkPerKgAsFed": 3,
+     "composition": {
+      "cp": 9,
+      "tdn": 55,
+      "me": 8.5,
+      "ndf": 65,
+      "ca": 0.4,
+      "p": 0.25
+     }
+    },
+    {
+     "code": "MAIZE_SILAGE",
+     "nameBn": "MAIZE_SILAGE",
+     "klass": "SILAGE",
+     "dmPercent": 30,
+     "priceTkPerKgAsFed": 6,
+     "composition": {
+      "cp": 8,
+      "tdn": 65,
+      "me": 9.8,
+      "ndf": 50,
+      "ca": 0.25,
+      "p": 0.22
+     }
+    },
+    {
+     "code": "WHEAT_BRAN",
+     "nameBn": "WHEAT_BRAN",
+     "klass": "ENERGY_CONCENTRATE",
+     "dmPercent": 89,
+     "priceTkPerKgAsFed": 38,
+     "composition": {
+      "cp": 15.5,
+      "tdn": 70,
+      "me": 10.5,
+      "ndf": 42,
+      "ca": 0.12,
+      "p": 1.1
+     }
+    },
+    {
+     "code": "RICE_BRAN",
+     "nameBn": "RICE_BRAN",
+     "klass": "ENERGY_CONCENTRATE",
+     "dmPercent": 90,
+     "priceTkPerKgAsFed": 32,
+     "composition": {
+      "cp": 12,
+      "tdn": 72,
+      "me": 11,
+      "ndf": 30,
+      "ca": 0.1,
+      "p": 1.3
+     }
+    },
+    {
+     "code": "MAIZE",
+     "nameBn": "MAIZE",
+     "klass": "ENERGY_CONCENTRATE",
+     "dmPercent": 88,
+     "priceTkPerKgAsFed": 38,
+     "composition": {
+      "cp": 9,
+      "tdn": 82,
+      "me": 13.2,
+      "ndf": 11,
+      "ca": 0.03,
+      "p": 0.3
+     },
+     "maxPercentDm": 45
+    },
+    {
+     "code": "MUSTARD_CAKE",
+     "nameBn": "MUSTARD_CAKE",
+     "klass": "PROTEIN_CONCENTRATE",
+     "dmPercent": 90,
+     "priceTkPerKgAsFed": 48,
+     "composition": {
+      "cp": 34,
+      "tdn": 75,
+      "me": 12,
+      "ndf": 25,
+      "ca": 0.6,
+      "p": 1.0
+     },
+     "maxPercentDm": 25
+    },
+    {
+     "code": "SOY_MEAL",
+     "nameBn": "SOY_MEAL",
+     "klass": "PROTEIN_CONCENTRATE",
+     "dmPercent": 90,
+     "priceTkPerKgAsFed": 75,
+     "composition": {
+      "cp": 46,
+      "tdn": 80,
+      "me": 13,
+      "ndf": 14,
+      "ca": 0.3,
+      "p": 0.7
+     },
+     "maxPercentDm": 25
+    },
+    {
+     "code": "MOLASSES",
+     "nameBn": "MOLASSES",
+     "klass": "BYPRODUCT",
+     "dmPercent": 75,
+     "priceTkPerKgAsFed": 22,
+     "composition": {
+      "cp": 4,
+      "tdn": 72,
+      "me": 11,
+      "ndf": 0,
+      "ca": 0.8,
+      "p": 0.08
+     },
+     "maxPercentDm": 10
+    }
+   ],
+   "requirement": {
+    "dmIntakeKg": 14,
+    "minimums": {
+     "cp": 15,
+     "tdn": 66,
+     "me": 10
+    },
+    "maximums": {
+     "ndf": 45
+    },
+    "roughageMinPercentDm": 40
+   },
+   "options": {
+    "minimumMargin": 1.05
+   }
+  },
+  {
+   "name": "limited_stock",
+   "ingredients": [
+    {
+     "code": "RICE_STRAW",
+     "nameBn": "RICE_STRAW",
+     "klass": "DRY_ROUGHAGE",
+     "dmPercent": 90,
+     "priceTkPerKgAsFed": 10,
+     "composition": {
+      "cp": 3.5,
+      "tdn": 45,
+      "me": 6.5,
+      "ndf": 75,
+      "ca": 0.21,
+      "p": 0.07
+     }
+    },
+    {
+     "code": "NAPIER",
+     "nameBn": "NAPIER",
+     "klass": "GREEN_FODDER",
+     "dmPercent": 22,
+     "priceTkPerKgAsFed": 3,
+     "composition": {
+      "cp": 9,
+      "tdn": 55,
+      "me": 8.5,
+      "ndf": 65,
+      "ca": 0.4,
+      "p": 0.25
+     },
+     "availableAsFedKg": 20
+    },
+    {
+     "code": "MAIZE_SILAGE",
+     "nameBn": "MAIZE_SILAGE",
+     "klass": "SILAGE",
+     "dmPercent": 30,
+     "priceTkPerKgAsFed": 6,
+     "composition": {
+      "cp": 8,
+      "tdn": 65,
+      "me": 9.8,
+      "ndf": 50,
+      "ca": 0.25,
+      "p": 0.22
+     }
+    },
+    {
+     "code": "WHEAT_BRAN",
+     "nameBn": "WHEAT_BRAN",
+     "klass": "ENERGY_CONCENTRATE",
+     "dmPercent": 89,
+     "priceTkPerKgAsFed": 38,
+     "composition": {
+      "cp": 15.5,
+      "tdn": 70,
+      "me": 10.5,
+      "ndf": 42,
+      "ca": 0.12,
+      "p": 1.1
+     }
+    },
+    {
+     "code": "RICE_BRAN",
+     "nameBn": "RICE_BRAN",
+     "klass": "ENERGY_CONCENTRATE",
+     "dmPercent": 90,
+     "priceTkPerKgAsFed": 32,
+     "composition": {
+      "cp": 12,
+      "tdn": 72,
+      "me": 11,
+      "ndf": 30,
+      "ca": 0.1,
+      "p": 1.3
+     }
+    },
+    {
+     "code": "MAIZE",
+     "nameBn": "MAIZE",
+     "klass": "ENERGY_CONCENTRATE",
+     "dmPercent": 88,
+     "priceTkPerKgAsFed": 38,
+     "composition": {
+      "cp": 9,
+      "tdn": 82,
+      "me": 13.2,
+      "ndf": 11,
+      "ca": 0.03,
+      "p": 0.3
+     },
+     "maxPercentDm": 45
+    },
+    {
+     "code": "MUSTARD_CAKE",
+     "nameBn": "MUSTARD_CAKE",
+     "klass": "PROTEIN_CONCENTRATE",
+     "dmPercent": 90,
+     "priceTkPerKgAsFed": 48,
+     "composition": {
+      "cp": 34,
+      "tdn": 75,
+      "me": 12,
+      "ndf": 25,
+      "ca": 0.6,
+      "p": 1.0
+     },
+     "maxPercentDm": 25
+    },
+    {
+     "code": "SOY_MEAL",
+     "nameBn": "SOY_MEAL",
+     "klass": "PROTEIN_CONCENTRATE",
+     "dmPercent": 90,
+     "priceTkPerKgAsFed": 75,
+     "composition": {
+      "cp": 46,
+      "tdn": 80,
+      "me": 13,
+      "ndf": 14,
+      "ca": 0.3,
+      "p": 0.7
+     },
+     "maxPercentDm": 25
+    },
+    {
+     "code": "MOLASSES",
+     "nameBn": "MOLASSES",
+     "klass": "BYPRODUCT",
+     "dmPercent": 75,
+     "priceTkPerKgAsFed": 22,
+     "composition": {
+      "cp": 4,
+      "tdn": 72,
+      "me": 11,
+      "ndf": 0,
+      "ca": 0.8,
+      "p": 0.08
+     },
+     "maxPercentDm": 10
+    }
+   ],
+   "requirement": {
+    "dmIntakeKg": 14,
+    "minimums": {
+     "cp": 15,
+     "tdn": 66,
+     "me": 10
+    },
+    "maximums": {
+     "ndf": 45
+    },
+    "roughageMinPercentDm": 40
+   },
+   "options": {
+    "minimumMargin": 1.0
+   }
+  },
+  {
+   "name": "no_protein",
+   "ingredients": [
+    {
+     "code": "RICE_STRAW",
+     "nameBn": "RICE_STRAW",
+     "klass": "DRY_ROUGHAGE",
+     "dmPercent": 90,
+     "priceTkPerKgAsFed": 10,
+     "composition": {
+      "cp": 3.5,
+      "tdn": 45,
+      "me": 6.5,
+      "ndf": 75,
+      "ca": 0.21,
+      "p": 0.07
+     }
+    },
+    {
+     "code": "NAPIER",
+     "nameBn": "NAPIER",
+     "klass": "GREEN_FODDER",
+     "dmPercent": 22,
+     "priceTkPerKgAsFed": 3,
+     "composition": {
+      "cp": 9,
+      "tdn": 55,
+      "me": 8.5,
+      "ndf": 65,
+      "ca": 0.4,
+      "p": 0.25
+     }
+    },
+    {
+     "code": "MAIZE",
+     "nameBn": "MAIZE",
+     "klass": "ENERGY_CONCENTRATE",
+     "dmPercent": 88,
+     "priceTkPerKgAsFed": 38,
+     "composition": {
+      "cp": 9,
+      "tdn": 82,
+      "me": 13.2,
+      "ndf": 11,
+      "ca": 0.03,
+      "p": 0.3
+     },
+     "maxPercentDm": 45
+    }
+   ],
+   "requirement": {
+    "dmIntakeKg": 14,
+    "minimums": {
+     "cp": 15,
+     "tdn": 66,
+     "me": 10
+    },
+    "maximums": {
+     "ndf": 45
+    },
+    "roughageMinPercentDm": 40
+   },
+   "options": {
+    "minimumMargin": 1.0
+   }
+  }
+ ],
+ "expected": [
+  {
+   "name": "dairy",
+   "status": "optimal",
+   "cost": 392.81878417776977
+  },
+  {
+   "name": "fattening",
+   "status": "optimal",
+   "cost": 331.0185185185171
+  },
+  {
+   "name": "dairy_margin",
+   "status": "optimal",
+   "cost": 449.53409691206764
+  },
+  {
+   "name": "limited_stock",
+   "status": "optimal",
+   "cost": 392.81878417776954
+  },
+  {
+   "name": "no_protein",
+   "status": "infeasible",
+   "cost": null
+  }
+ ]
+}

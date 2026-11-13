@@ -4,7 +4,7 @@ import {
   getFeedInventoryController,
   mapFeedInventoryError,
   recordFeedPurchaseBodySchema,
-} from "../../../../../modules/feed-inventory/index.js";
+} from "../../../../../../modules/feed-inventory/index.js";
 
 export async function POST(request: Request) {
   const auth = await requireMobileCustomer(request);

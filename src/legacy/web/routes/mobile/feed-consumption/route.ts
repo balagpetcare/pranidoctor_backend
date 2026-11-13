@@ -5,7 +5,7 @@ import {
   feedConsumptionListQuerySchema,
   getFeedConsumptionController,
   mapFeedConsumptionError,
-} from "../../../../modules/feed-consumption/index.js";
+} from "../../../../../modules/feed-consumption/index.js";
 
 export async function GET(request: Request) {
   const auth = await requireMobileCustomer(request);

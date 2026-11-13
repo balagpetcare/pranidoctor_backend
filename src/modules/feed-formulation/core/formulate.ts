@@ -1,0 +1,375 @@
+/**
+ * Least-cost ration formulation for ONE animal, per day, on a dry-matter basis.
+ *
+ *  - variables are fractions of the ration dry matter (sum = 1)
+ *  - prices are per kg AS-FED, converted to cost per kg DM (price / DM fraction)
+ *  - max / min inclusion (% DM), farmer stock limits and budget are real LP constraints
+ *  - never invents a price (ingredients without a valid price are dropped, with a warning)
+ *  - when targets cannot all be met it returns the closest ration + explicit shortfalls
+ *    (never an "equal parts" mixture)
+ *
+ * Pure: no database, no framework, no randomness.
+ */
+import { solveLp, type LpModel, type LpRow } from './simplex.js';
+import {
+  EXCLUDED_CLASSES_DEFAULT,
+  ROUGHAGE_CLASSES,
+  type FormulationIngredient,
+  type FormulationOptions,
+  type FormulationResult,
+  type FormulationWarning,
+  type NutrientKey,
+  type NutrientReport,
+  type RationLine,
+  type RationRequirement,
+  type Shortfall,
+} from './types.js';
+
+const ALL_NUTRIENTS: NutrientKey[] = ['cp', 'tdn', 'me', 'ndf', 'ca', 'p'];
+const DEFAULT_HARD: NutrientKey[] = ['cp', 'tdn', 'me', 'ndf'];
+const TOL = 1e-6;
+
+interface Candidate {
+  ing: FormulationIngredient;
+  /** cost of 1 kg DM, BDT */
+  costPerDmKg: number;
+  lb: number;
+  ub: number;
+  isRoughage: boolean;
+}
+
+function round(v: number, d: number): number {
+  const f = 10 ** d;
+  return Math.round(v * f) / f;
+}
+
+function selectCandidates(
+  ingredients: FormulationIngredient[],
+  req: RationRequirement,
+  hard: NutrientKey[],
+  excluded: readonly string[],
+  warnings: FormulationWarning[],
+): Candidate[] {
+  const out: Candidate[] = [];
+  const dropped: Record<string, string[]> = {};
+  const drop = (code: string, why: string): void => {
+    (dropped[why] ??= []).push(code);
+  };
+  const missingMin: string[] = [];
+
+  for (const ing of ingredients) {
+    if (excluded.includes(ing.klass)) {
+      drop(ing.code, 'EXCLUDED_CLASS');
+      continue;
+    }
+    if (!(ing.dmPercent > 0 && ing.dmPercent <= 100)) {
+      drop(ing.code, 'BAD_DRY_MATTER');
+      continue;
+    }
+    if (!(Number.isFinite(ing.priceTkPerKgAsFed) && ing.priceTkPerKgAsFed > 0)) {
+      drop(ing.code, 'PRICE_MISSING');
+      continue;
+    }
+    // A nutrient with an upper limit must be known, otherwise the limit could be silently broken.
+    const unknownMax = hard.some((k) => req.maximums[k] != null && ing.composition[k] == null);
+    if (unknownMax) {
+      drop(ing.code, 'UNKNOWN_NUTRIENT_FOR_MAX_LIMIT');
+      continue;
+    }
+    if (hard.some((k) => req.minimums[k] != null && ing.composition[k] == null)) missingMin.push(ing.code);
+
+    const dmFrac = ing.dmPercent / 100;
+    const stockCap =
+      ing.availableAsFedKg != null ? (ing.availableAsFedKg * dmFrac) / req.dmIntakeKg : Infinity;
+    let ub = Math.min(1, ing.maxPercentDm != null ? ing.maxPercentDm / 100 : 1, stockCap);
+    let lb = ing.minPercentDm != null ? ing.minPercentDm / 100 : 0;
+    if (lb > ub) {
+      warnings.push({
+        code: 'INCLUSION_BOUNDS_CONFLICT',
+        message: `${ing.code}: ন্যূনতম পরিমাণ সর্বোচ্চ সীমা/মজুতের চেয়ে বেশি; সীমা অনুযায়ী ধরা হয়েছে`,
+        ingredients: [ing.code],
+      });
+      lb = ub;
+    }
+    if (ub < 0) ub = 0;
+    out.push({
+      ing,
+      costPerDmKg: ing.priceTkPerKgAsFed / dmFrac,
+      lb,
+      ub,
+      isRoughage: ROUGHAGE_CLASSES.includes(ing.klass),
+    });
+  }
+
+  for (const [why, codes] of Object.entries(dropped)) {
+    warnings.push({
+      code: why,
+      message:
+        why === 'PRICE_MISSING'
+          ? 'দাম ছাড়া উপাদান বাদ দেওয়া হয়েছে — দাম দিন'
+          : why === 'EXCLUDED_CLASS'
+            ? 'মিনারেল/ভিটামিন/অ্যাডিটিভ এই ইঞ্জিনের বাইরে — বাদ'
+            : why === 'BAD_DRY_MATTER'
+              ? 'শুষ্ক পদার্থের তথ্য ভুল — উপাদান বাদ'
+              : 'উপাদানের পুষ্টি-তথ্য অনুপস্থিত — বাদ',
+      ingredients: codes,
+    });
+  }
+  if (missingMin.length > 0) {
+    warnings.push({
+      code: 'MISSING_NUTRIENT_DATA',
+      message: 'কিছু উপাদানের কিছু পুষ্টি-তথ্য নেই; সেগুলো ০ ধরা হয়েছে (সতর্ক হিসাব)',
+      ingredients: missingMin,
+    });
+  }
+  return out;
+}
+
+interface Build {
+  model: LpModel;
+  nFrac: number;
+  /** deficit/excess slack columns appended after the fractions */
+  slackCount: number;
+}
+
+function buildModel(
+  cands: Candidate[],
+  req: RationRequirement,
+  hard: NutrientKey[],
+  margin: number,
+  budget: number | undefined,
+  elastic: boolean,
+): Build {
+  const n = cands.length;
+  const rows: LpRow[] = [];
+  const slackRows: Array<{ kind: 'min' | 'max' }> = [];
+
+  const zero = (len: number): number[] => new Array(len).fill(0);
+
+  // First pass: how many slack columns do we need?
+  const minTargets = hard
+    .map((k) => ({ k, t: (req.minimums[k] ?? 0) * (k === 'ndf' ? 1 : margin) }))
+    .filter((x) => req.minimums[x.k] != null && x.t > 0);
+  const maxTargets = hard
+    .map((k) => ({ k, u: req.maximums[k] as number }))
+    .filter((x) => req.maximums[x.k] != null && x.u > 0);
+  const slackCount = elastic ? minTargets.length + maxTargets.length : 0;
+  const total = n + slackCount;
+
+  const sumRow = zero(total);
+  for (let i = 0; i < n; i++) sumRow[i] = 1;
+  rows.push({ coeffs: sumRow, rel: 'eq', rhs: 1 });
+
+  let s = 0;
+  for (const { k, t } of minTargets) {
+    const c = zero(total);
+    for (let i = 0; i < n; i++) c[i] = (cands[i]!.ing.composition[k] ?? 0) / t;
+    if (elastic) {
+      c[n + s] = 1;
+      slackRows.push({ kind: 'min' });
+      s++;
+    }
+    rows.push({ coeffs: c, rel: 'ge', rhs: 1 });
+  }
+  for (const { k, u } of maxTargets) {
+    const c = zero(total);
+    for (let i = 0; i < n; i++) c[i] = (cands[i]!.ing.composition[k] ?? 0) / u;
+    if (elastic) {
+      c[n + s] = -1;
+      slackRows.push({ kind: 'max' });
+      s++;
+    }
+    rows.push({ coeffs: c, rel: 'le', rhs: 1 });
+  }
+
+  if (req.roughageMinPercentDm != null) {
+    const c = zero(total);
+    cands.forEach((cd, i) => (c[i] = cd.isRoughage ? 1 : 0));
+    rows.push({ coeffs: c, rel: 'ge', rhs: req.roughageMinPercentDm / 100 });
+  }
+  if (req.roughageMaxPercentDm != null) {
+    const c = zero(total);
+    cands.forEach((cd, i) => (c[i] = cd.isRoughage ? 1 : 0));
+    rows.push({ coeffs: c, rel: 'le', rhs: req.roughageMaxPercentDm / 100 });
+  }
+
+  const costPerFraction = cands.map((cd) => cd.costPerDmKg * req.dmIntakeKg);
+  if (budget != null) {
+    const c = zero(total);
+    for (let i = 0; i < n; i++) c[i] = costPerFraction[i]!;
+    rows.push({ coeffs: c, rel: 'le', rhs: budget });
+  }
+
+  const bigM = 1000 * (Math.max(...costPerFraction, 1) + 1);
+  const cost = zero(total);
+  for (let i = 0; i < n; i++) cost[i] = costPerFraction[i]!;
+  for (let j = 0; j < slackCount; j++) cost[n + j] = bigM;
+
+  const lower = zero(total);
+  const upper = new Array(total).fill(Infinity) as number[];
+  for (let i = 0; i < n; i++) {
+    lower[i] = cands[i]!.lb;
+    upper[i] = cands[i]!.ub;
+  }
+
+  return { model: { cost, lower, upper, rows }, nFrac: n, slackCount };
+}
+
+function achievedOf(cands: Candidate[], f: number[], k: NutrientKey): number {
+  let v = 0;
+  for (let i = 0; i < cands.length; i++) v += f[i]! * (cands[i]!.ing.composition[k] ?? 0);
+  return v;
+}
+
+function assemble(
+  cands: Candidate[],
+  f: number[],
+  req: RationRequirement,
+  hard: NutrientKey[],
+  status: FormulationResult['status'],
+  warnings: FormulationWarning[],
+  minCostTk?: number,
+): FormulationResult {
+  const lines: RationLine[] = [];
+  let dm = 0;
+  let asFed = 0;
+  let cost = 0;
+  let roughage = 0;
+  cands.forEach((cd, i) => {
+    const frac = f[i]!;
+    if (frac < 1e-6) return;
+    const dmKg = frac * req.dmIntakeKg;
+    const asFedKg = dmKg / (cd.ing.dmPercent / 100);
+    const costTk = asFedKg * cd.ing.priceTkPerKgAsFed;
+    dm += dmKg;
+    asFed += asFedKg;
+    cost += costTk;
+    if (cd.isRoughage) roughage += frac;
+    lines.push({
+      code: cd.ing.code,
+      nameBn: cd.ing.nameBn,
+      nameEn: cd.ing.nameEn,
+      klass: cd.ing.klass,
+      dmKg: round(dmKg, 3),
+      asFedKg: round(asFedKg, 3),
+      costTk: round(costTk, 2),
+      percentDm: round(frac * 100, 1),
+    });
+  });
+  lines.sort((a, b) => b.dmKg - a.dmKg);
+
+  const nutrients: NutrientReport[] = [];
+  const shortfalls: Shortfall[] = [];
+  for (const k of ALL_NUTRIENTS) {
+    const min = req.minimums[k];
+    const max = req.maximums[k];
+    if (min == null && max == null) continue;
+    const achieved = achievedOf(cands, f, k);
+    const enforced = hard.includes(k);
+    const belowMin = min != null && achieved < min - Math.max(TOL, min * 1e-4);
+    const aboveMax = max != null && achieved > max + Math.max(TOL, max * 1e-4);
+    nutrients.push({
+      nutrient: k,
+      achieved: round(achieved, 3),
+      min,
+      max,
+      status: belowMin ? 'below_min' : aboveMax ? 'above_max' : enforced ? 'met' : 'info',
+      enforced,
+    });
+    if (enforced && belowMin && min != null)
+      shortfalls.push({ nutrient: k, kind: 'below_min', target: min, achieved: round(achieved, 3) });
+    if (enforced && aboveMax && max != null)
+      shortfalls.push({ nutrient: k, kind: 'above_max', target: max, achieved: round(achieved, 3) });
+  }
+
+  return {
+    status,
+    lines,
+    totals: {
+      dmKg: round(dm, 3),
+      asFedKg: round(asFed, 3),
+      costTk: round(cost, 2),
+      costPerKgDmTk: dm > 0 ? round(cost / dm, 2) : 0,
+    },
+    nutrients,
+    shortfalls,
+    minCostTk: minCostTk != null ? round(minCostTk, 2) : undefined,
+    roughagePercentDm: round(roughage * 100, 1),
+    warnings,
+  };
+}
+
+function emptyResult(status: FormulationResult['status'], warnings: FormulationWarning[]): FormulationResult {
+  return {
+    status,
+    lines: [],
+    totals: { dmKg: 0, asFedKg: 0, costTk: 0, costPerKgDmTk: 0 },
+    nutrients: [],
+    shortfalls: [],
+    roughagePercentDm: 0,
+    warnings,
+  };
+}
+
+export function formulateRation(
+  ingredients: FormulationIngredient[],
+  requirement: RationRequirement,
+  options: FormulationOptions = {},
+): FormulationResult {
+  const warnings: FormulationWarning[] = [];
+  const hard = options.hardNutrients ?? DEFAULT_HARD;
+  const margin = options.minimumMargin ?? 1;
+  const budget = options.budgetTkPerDay;
+  const excluded = options.excludedClasses ?? EXCLUDED_CLASSES_DEFAULT;
+
+  if (!(requirement.dmIntakeKg > 0)) {
+    warnings.push({ code: 'BAD_DM_INTAKE', message: 'দৈনিক শুষ্ক পদার্থের লক্ষ্য শূন্য বা ভুল' });
+    return emptyResult('INFEASIBLE', warnings);
+  }
+
+  const cands = selectCandidates(ingredients, requirement, hard, excluded, warnings);
+  if (cands.length === 0) return emptyResult('NO_INGREDIENTS', warnings);
+
+  if (
+    (requirement.roughageMinPercentDm ?? 0) > 0 &&
+    !cands.some((c) => c.isRoughage)
+  ) {
+    warnings.push({ code: 'NO_ROUGHAGE', message: 'কোনো আঁশজাতীয় খাদ্য (খড়/ঘাস/সাইলেজ) নেই' });
+  }
+
+  // 1) cheapest ration meeting every enforced target (ignoring budget)
+  const strict = buildModel(cands, requirement, hard, margin, undefined, false);
+  const sr = solveLp(strict.model);
+  if (sr.status === 'optimal') {
+    const minCost = sr.objective;
+    if (budget == null || minCost <= budget + 1e-6) {
+      return assemble(cands, sr.x, requirement, hard, 'OPTIMAL', warnings, minCost);
+    }
+    // 2) targets reachable, budget is not: best effort inside the budget
+    const within = solveLp(buildModel(cands, requirement, hard, margin, budget, true).model);
+    if (within.status === 'optimal') {
+      return assemble(
+        cands,
+        within.x.slice(0, cands.length),
+        requirement,
+        hard,
+        'BUDGET_TOO_LOW',
+        warnings,
+        minCost,
+      );
+    }
+    return assemble(cands, sr.x, requirement, hard, 'BUDGET_TOO_LOW', warnings, minCost);
+  }
+
+  // 3) targets cannot all be met: closest ration (smallest relative shortfall, then cheapest)
+  const el = solveLp(buildModel(cands, requirement, hard, margin, budget, true).model);
+  if (el.status === 'optimal') {
+    return assemble(cands, el.x.slice(0, cands.length), requirement, hard, 'RELAXED', warnings);
+  }
+  const el2 = solveLp(buildModel(cands, requirement, hard, margin, undefined, true).model);
+  if (el2.status === 'optimal') {
+    return assemble(cands, el2.x.slice(0, cands.length), requirement, hard, 'RELAXED', warnings);
+  }
+  warnings.push({ code: 'SOLVER_FAILED', message: 'উপাদান ও সীমা মিলিয়ে কোনো রেশন গণনা করা যায়নি' });
+  return emptyResult('INFEASIBLE', warnings);
+}

@@ -4,7 +4,7 @@ import {
   getFeedController,
   listFeedItemsQuerySchema,
   mapFeedError,
-} from "../../../../modules/feed/index.js";
+} from "../../../../../modules/feed/index.js";
 
 export async function GET(request: Request) {
   const auth = await requireMobileCustomer(request);

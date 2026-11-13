@@ -1,0 +1,257 @@
+import { z } from 'zod';
+
+import { requireAdminApiActor } from '../../../legacy/web/lib/admin-auth/api-guard.js';
+import { jsonError, jsonOk } from '../../../legacy/web/lib/api-response.js';
+import { requireMobileCustomer } from '../../../legacy/web/lib/mobile-auth/guard.js';
+import { DRAFT_COEFFICIENTS, type RequirementCoefficients } from '../../feed-formulation/core/index.js';
+import { generateRationOptions, selectRation, type RationRequestInput } from '../../feed-formulation/service/feed-formulation.service.js';
+import {
+  createPrismaFeedStore,
+  createRequirementSet,
+  decidePriceRequest,
+  getActivePlan,
+  getRequirementSet,
+  listMainPriceRows,
+  listMyPriceRequests,
+  listPriceAudit,
+  listPriceRequests,
+  listRequirementSets,
+  moveRequirementSet,
+  proposePrice,
+  saveActivePlan,
+  setMainPrice,
+  updateDraftSet,
+  type RepoResult,
+} from '../../feed-formulation/service/feed-store.prisma.js';
+
+type Ctx = { params: Promise<{ id: string }> };
+
+async function readJson(request: Request): Promise<unknown> {
+  try {
+    return await request.json();
+  } catch {
+    return undefined;
+  }
+}
+const bad = (detail?: unknown) => jsonError('VALIDATION_ERROR', 'তথ্য সঠিক নয়', 422, detail === undefined ? undefined : { detail });
+function respond<T>(r: RepoResult<T>): Response {
+  return r.ok ? jsonOk(r.data) : jsonError(r.code, r.message, r.httpStatus);
+}
+
+// ---------- shared schemas ----------
+
+const animalSchema = z
+  .object({
+    purpose: z.enum(['DAIRY', 'FATTENING', 'GROWING', 'CALF', 'DRY_PREGNANT']),
+    breedGroup: z.enum(['CROSSBRED', 'EXOTIC']),
+    bodyWeightKg: z.number(),
+    ageMonths: z.number().min(0).max(300).optional(),
+    milkKgPerDay: z.number().optional(),
+    milkFatPercent: z.number().optional(),
+    targetAdgKg: z.number().optional(),
+    gestationDay: z.number().optional(),
+  })
+  .strict();
+
+const rationSchema = z
+  .object({
+    livestockId: z.string().min(1).optional(),
+    animal: animalSchema,
+    budgetTkPerDay: z.number().positive().optional(),
+    ingredientCodes: z.array(z.string().min(1).max(96)).min(1).max(40),
+    availableKgPerDay: z.record(z.string(), z.number().min(0)).optional(),
+    farmerPrices: z.record(z.string(), z.number().positive()).optional(),
+    regionKey: z.string().max(64).optional(),
+  })
+  .strict();
+
+function toInput(p: z.infer<typeof rationSchema>): RationRequestInput {
+  return {
+    animal: p.animal,
+    ingredientCodes: p.ingredientCodes,
+    ...(p.budgetTkPerDay !== undefined ? { budgetTkPerDay: p.budgetTkPerDay } : {}),
+    ...(p.availableKgPerDay ? { availableKgPerDay: p.availableKgPerDay } : {}),
+    ...(p.farmerPrices ? { farmerPrices: p.farmerPrices } : {}),
+    ...(p.regionKey !== undefined ? { regionKey: p.regionKey } : {}),
+  };
+}
+
+type Failure = Extract<Awaited<ReturnType<typeof generateRationOptions>>, { ok: false }>;
+function optionsFailure(f: Failure): Response {
+  switch (f.reason) {
+    case 'NO_ACTIVE_REQUIREMENT_SET':
+      return jsonError('NO_ACTIVE_REQUIREMENT_SET', 'রেশন হিসাব এখনও চালু হয়নি। অনুগ্রহ করে পরে চেষ্টা করুন।', 503);
+    case 'INVALID_ACTIVE_REQUIREMENT_SET':
+      return jsonError('REQUIREMENT_SET_INVALID', 'রেশন হিসাব সাময়িকভাবে অনুপলব্ধ।', 503);
+    case 'NO_INGREDIENTS_SELECTED':
+      return jsonError('NO_INGREDIENTS_SELECTED', 'অন্তত একটি খাদ্য উপাদান বাছাই করুন।', 422);
+    default:
+      return jsonError('INVALID_INPUT', 'তথ্য সঠিক নয়', 422, { problems: f.problems });
+  }
+}
+
+// ---------- farmer ----------
+
+/** GET /api/mobile/feed/ingredients?regionKey= — selectable ingredients with the approved main price (if any). */
+export async function handleIngredients(request: Request): Promise<Response> {
+  const auth = await requireMobileCustomer(request);
+  if (!auth.ok) return auth.response;
+  const regionKey = new URL(request.url).searchParams.get('regionKey') ?? '';
+  const store = createPrismaFeedStore();
+  const [records, prices] = await Promise.all([store.listIngredientRecords(), store.listMainPrices(regionKey)]);
+  const byCode = new Map(prices.map((p) => [p.code, p]));
+  return jsonOk({
+    items: records.map((r) => ({
+      code: r.ingredientCode,
+      nameBn: r.nameBn ?? r.ingredientCode,
+      nameEn: r.nameEn ?? null,
+      localNamesBn: r.localNamesBn ?? [],
+      mainPriceBdtPerKg: byCode.get(r.ingredientCode)?.priceTkPerKg ?? null,
+      priceConfirmedAt: byCode.get(r.ingredientCode)?.confirmedAt ?? null,
+    })),
+  });
+}
+
+/** POST /api/mobile/feed/rations — compute the three rations (nothing is saved). */
+export async function handleRations(request: Request): Promise<Response> {
+  const auth = await requireMobileCustomer(request);
+  if (!auth.ok) return auth.response;
+  const p = rationSchema.safeParse(await readJson(request));
+  if (!p.success) return bad(p.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`));
+  const r = await generateRationOptions(createPrismaFeedStore(), toInput(p.data));
+  return r.ok ? jsonOk(r) : optionsFailure(r);
+}
+
+const planSchema = rationSchema.extend({ tier: z.enum(['ECONOMY', 'BALANCED', 'HIGH']) }).strict();
+
+/** POST /api/mobile/feed/plan — recompute on the server (client numbers are never trusted) and save the chosen tier. */
+export async function handleSavePlan(request: Request): Promise<Response> {
+  const auth = await requireMobileCustomer(request);
+  if (!auth.ok) return auth.response;
+  const p = planSchema.safeParse(await readJson(request));
+  if (!p.success) return bad(p.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`));
+  const input = toInput(p.data);
+  const options = await generateRationOptions(createPrismaFeedStore(), input);
+  if (!options.ok) return optionsFailure(options);
+  const sel = selectRation(options, input, p.data.tier);
+  if (!sel.ok) return jsonError(sel.reason, 'এই রেশনটি নির্বাচন করা যায় না — অন্য একটি বেছে নিন।', 422);
+  return respond(await saveActivePlan(auth.ctx.customerProfileId, p.data.livestockId ?? null, sel.plan));
+}
+
+/** GET /api/mobile/feed/plan/:id (id = livestock id) */
+export async function handleGetPlan(request: Request, ctx: Ctx): Promise<Response> {
+  const auth = await requireMobileCustomer(request);
+  if (!auth.ok) return auth.response;
+  return jsonOk({ plan: await getActivePlan(auth.ctx.customerProfileId, (await ctx.params).id) });
+}
+
+const proposeSchema = z
+  .object({ ingredientCode: z.string().min(1).max(96), regionKey: z.string().max(64).optional(), price: z.number(), note: z.string().max(300).optional() })
+  .strict();
+
+/** POST /api/mobile/feed/price-proposals */
+export async function handlePropose(request: Request): Promise<Response> {
+  const auth = await requireMobileCustomer(request);
+  if (!auth.ok) return auth.response;
+  const p = proposeSchema.safeParse(await readJson(request));
+  if (!p.success) return bad();
+  return respond(await proposePrice(auth.ctx.userId, 'FARMER', p.data.ingredientCode, p.data.regionKey ?? '', p.data.price, p.data.note));
+}
+
+/** GET /api/mobile/feed/price-proposals (mine) */
+export async function handleMyProposals(request: Request): Promise<Response> {
+  const auth = await requireMobileCustomer(request);
+  if (!auth.ok) return auth.response;
+  return jsonOk({ items: await listMyPriceRequests(auth.ctx.userId) });
+}
+
+// ---------- admin ----------
+
+/** GET /api/admin/feed-engine/requirement-sets (also returns the draft template for "new set") */
+export async function handleListSets(request: Request): Promise<Response> {
+  const a = await requireAdminApiActor(request);
+  if (!a.ok) return a.response;
+  return jsonOk({ items: await listRequirementSets(), template: DRAFT_COEFFICIENTS });
+}
+
+const coefSchema = z.record(z.string(), z.unknown());
+const createSetSchema = z.object({ coefficients: coefSchema, sourceNote: z.string().max(500).optional() }).strict();
+
+/** POST /api/admin/feed-engine/requirement-sets */
+export async function handleCreateSet(request: Request): Promise<Response> {
+  const a = await requireAdminApiActor(request);
+  if (!a.ok) return a.response;
+  const p = createSetSchema.safeParse(await readJson(request));
+  if (!p.success) return bad();
+  return respond(await createRequirementSet(a.actor.id, p.data.coefficients as unknown as RequirementCoefficients, p.data.sourceNote));
+}
+
+/** GET /api/admin/feed-engine/requirement-sets/:id */
+export async function handleGetSet(request: Request, ctx: Ctx): Promise<Response> {
+  const a = await requireAdminApiActor(request);
+  if (!a.ok) return a.response;
+  return respond(await getRequirementSet((await ctx.params).id));
+}
+
+const patchSetSchema = z.union([
+  z.object({ action: z.literal('move'), to: z.enum(['DRAFT', 'IN_REVIEW', 'ACTIVE', 'SUPERSEDED', 'WITHDRAWN']) }).strict(),
+  z.object({ action: z.literal('update'), coefficients: coefSchema, sourceNote: z.string().max(500).optional() }).strict(),
+]);
+
+/** PATCH /api/admin/feed-engine/requirement-sets/:id */
+export async function handlePatchSet(request: Request, ctx: Ctx): Promise<Response> {
+  const a = await requireAdminApiActor(request);
+  if (!a.ok) return a.response;
+  const p = patchSetSchema.safeParse(await readJson(request));
+  if (!p.success) return bad();
+  const id = (await ctx.params).id;
+  if (p.data.action === 'move') return respond(await moveRequirementSet(id, p.data.to, a.actor.id));
+  return respond(await updateDraftSet(id, p.data.coefficients as unknown as RequirementCoefficients, p.data.sourceNote));
+}
+
+/** GET /api/admin/feed-engine/prices?regionKey= */
+export async function handleListPrices(request: Request): Promise<Response> {
+  const a = await requireAdminApiActor(request);
+  if (!a.ok) return a.response;
+  const rk = new URL(request.url).searchParams.get('regionKey');
+  return jsonOk({ items: await listMainPriceRows(rk ?? undefined) });
+}
+
+const setPriceSchema = z.object({ ingredientCode: z.string().min(1).max(96), regionKey: z.string().max(64).optional(), price: z.number() }).strict();
+
+/** PUT /api/admin/feed-engine/prices */
+export async function handleSetPrice(request: Request): Promise<Response> {
+  const a = await requireAdminApiActor(request);
+  if (!a.ok) return a.response;
+  const p = setPriceSchema.safeParse(await readJson(request));
+  if (!p.success) return bad();
+  return respond(await setMainPrice(a.actor.id, p.data.ingredientCode, p.data.regionKey ?? '', p.data.price));
+}
+
+/** GET /api/admin/feed-engine/price-requests?status= */
+export async function handleListRequests(request: Request): Promise<Response> {
+  const a = await requireAdminApiActor(request);
+  if (!a.ok) return a.response;
+  const s = new URL(request.url).searchParams.get('status');
+  const status = s === 'APPROVED' || s === 'REJECTED' ? s : 'PENDING';
+  return jsonOk({ items: await listPriceRequests(status) });
+}
+
+const decideSchema = z.object({ approve: z.boolean(), note: z.string().max(300).optional() }).strict();
+
+/** PATCH /api/admin/feed-engine/price-requests/:id */
+export async function handleDecideRequest(request: Request, ctx: Ctx): Promise<Response> {
+  const a = await requireAdminApiActor(request);
+  if (!a.ok) return a.response;
+  const p = decideSchema.safeParse(await readJson(request));
+  if (!p.success) return bad();
+  return respond(await decidePriceRequest(a.actor.id, (await ctx.params).id, p.data.approve, p.data.note));
+}
+
+/** GET /api/admin/feed-engine/price-audit?ingredientCode= */
+export async function handlePriceAudit(request: Request): Promise<Response> {
+  const a = await requireAdminApiActor(request);
+  if (!a.ok) return a.response;
+  const code = new URL(request.url).searchParams.get('ingredientCode');
+  return jsonOk({ items: await listPriceAudit(code ?? undefined) });
+}
