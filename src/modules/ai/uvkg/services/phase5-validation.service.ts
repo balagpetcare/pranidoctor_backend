@@ -414,11 +414,12 @@ export class Phase5ValidationService {
   private validateRolloutSteps(): UvkgRolloutStepResult[] {
     const keys = Array.from({ length: 100 }, (_, i) => `req-shadow-${i}`);
     return UVKG_READ_PERCENT_STEPS.map((percent) => {
-      const dist: Record<string, number> = { legacy: 0, uvkg: 0 };
+      const dist = { legacy: 0, uvkg: 0 };
       for (const key of keys) {
         const bucket = uvkgReadCanaryBucket(key);
         const route = bucket < percent;
-        dist[route ? 'uvkg' : 'legacy'] += 1;
+        if (route) dist.uvkg += 1;
+        else dist.legacy += 1;
       }
       const expectedUvkg = percent;
       const actualUvkg = (dist.uvkg / keys.length) * 100;

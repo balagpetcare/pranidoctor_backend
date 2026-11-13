@@ -13,10 +13,10 @@ import {
 } from './tokens/mobile-jwt.js';
 
 export type MobileDeviceHints = {
-  deviceKey?: string;
-  platform?: string;
-  pushToken?: string;
-  appVersion?: string;
+  deviceKey?: string | undefined;
+  platform?: string | undefined;
+  pushToken?: string | undefined;
+  appVersion?: string | undefined;
 };
 
 export type IssuedMobileCredentials = {

@@ -10,7 +10,7 @@ import { getUvkgTraversalService } from './uvkg-traversal.service.js';
 export type UvkgReadRouteResult<T> = {
   value: T;
   source: 'legacy' | 'uvkg' | 'legacy_with_shadow';
-  shadowMismatch?: boolean;
+  shadowMismatch?: boolean | undefined;
 };
 
 /**
@@ -29,7 +29,7 @@ export class UvkgReadRouterService {
     requestKey: string;
     refType: string;
     refId: string;
-    edgeTypes?: string[];
+    edgeTypes?: string[] | undefined;
     legacyRead: () => Promise<UvkgTraversalResult['neighbors']>;
   }): Promise<UvkgReadRouteResult<UvkgTraversalResult['neighbors']>> {
     const config = resolveUvkgConfig();
@@ -60,7 +60,7 @@ export class UvkgReadRouterService {
     params: {
       refType: string;
       refId: string;
-      edgeTypes?: string[];
+      edgeTypes?: string[] | undefined;
     },
     shadow: ReturnType<typeof getShadowReadService>,
   ): Promise<void> {

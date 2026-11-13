@@ -5,7 +5,7 @@ import {
   updateVendorBodySchema,
   mapVendorsError,
   toVendorWithProductsDto,
-} from "../../../../../modules/vendors/index.js";
+} from "../../../../../../modules/vendors/index.js";
 import { jsonError, jsonOk } from "@/lib/api-response";
 
 type Ctx = { params: Promise<{ id: string }> };

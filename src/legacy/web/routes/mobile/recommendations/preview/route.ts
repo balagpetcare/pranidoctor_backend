@@ -4,7 +4,7 @@ import {
   getFeedRecommendationController,
   mapFeedRecommendationError,
   previewRecommendationBodySchema,
-} from "../../../../../modules/feed-recommendation/index.js";
+} from "../../../../../../modules/feed-recommendation/index.js";
 
 export async function POST(request: Request) {
   const auth = await requireMobileCustomer(request);

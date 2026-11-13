@@ -1,6 +1,6 @@
 import { requireAdminApiActor } from "@/lib/admin-auth/api-guard";
 import { jsonError, jsonOk } from "@/lib/api-response";
-import { getKnowledgeVetApprovalWorkflowService } from "../../../../../../modules/ai/knowledge-ingestion/workflow/vet-approval-workflow.service.js";
+import { getKnowledgeVetApprovalWorkflowService } from "../../../../../../../modules/ai/knowledge-ingestion/workflow/vet-approval-workflow.service.js";
 
 export async function GET() {
   const auth = await requireAdminApiActor();

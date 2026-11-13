@@ -4,8 +4,8 @@ import {
   assertAiAdminCan,
   getAiProviderManagementService,
   requireAiSuperAdmin,
-} from '../../../../../../../modules/ai/admin/index.js';
-import { actorContext } from '../../../../../../../modules/ai/admin/ai-admin.guard.js';
+} from '../../../../../../../../modules/ai/admin/index.js';
+import { actorContext } from '../../../../../../../../modules/ai/admin/ai-admin.guard.js';
 
 export async function POST(
   request: Request,

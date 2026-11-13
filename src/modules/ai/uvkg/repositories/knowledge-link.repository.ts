@@ -77,10 +77,10 @@ export class KnowledgeLinkRepository {
   async listNeighbors(params: {
     refType: string;
     refId: string;
-    edgeTypes?: string[];
-    statuses?: string[];
-    edgeClasses?: string[];
-    limit?: number;
+    edgeTypes?: string[] | undefined;
+    statuses?: string[] | undefined;
+    edgeClasses?: string[] | undefined;
+    limit?: number | undefined;
   }): Promise<UvkgLinkView[]> {
     const statusFilter = params.statuses ?? ['PUBLISHED'];
     const rows = await this.prisma.vkKnowledgeLink.findMany({

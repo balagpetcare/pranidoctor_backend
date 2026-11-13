@@ -1,5 +1,6 @@
 import { randomUUID } from 'crypto';
 import {
+  Prisma,
   VkKnowledgeDomain,
   VkReviewStage,
   VkVersionStatus,
@@ -19,23 +20,27 @@ import type {
   RationTemplateInput,
   SeasonalCalendarInput,
 } from './feed-knowledge.types.js';
-import { FEED_KNOWLEDGE_DOMAIN, FEED_ENTITY_TYPES } from './feed-knowledge.constants.js';
+import { FEED_KNOWLEDGE_DOMAIN } from './feed-knowledge.constants.js';
+
+/** Optional JSON column: store the real value, or SQL NULL when absent. */
+const toJson = (v: unknown): Prisma.InputJsonValue | typeof Prisma.JsonNull =>
+  v === undefined || v === null ? Prisma.JsonNull : (v as Prisma.InputJsonValue);
 
 export type CreateFeedEntityInput<T> = T & {
-  createdById?: string;
+  createdById?: string | undefined;
   titleBn: string;
   titleEn: string;
-  summaryBn?: string;
-  summaryEn?: string;
+  summaryBn?: string | undefined;
+  summaryEn?: string | undefined;
   bodyBn: string;
   bodyEn: string;
   species: LivestockSpecies[];
-  audience?: AiKnowledgeAudience;
-  regionScope?: string;
-  keywordsBn?: string[];
-  keywordsEn?: string[];
-  colloquialBn?: string[];
-  clinicalRiskTier?: AiKnowledgeClinicalRiskTier;
+  audience?: AiKnowledgeAudience | undefined;
+  regionScope?: string | undefined;
+  keywordsBn?: string[] | undefined;
+  keywordsEn?: string[] | undefined;
+  colloquialBn?: string[] | undefined;
+  clinicalRiskTier?: AiKnowledgeClinicalRiskTier | undefined;
 };
 
 /**
@@ -69,9 +74,9 @@ export class FeedKnowledgeGovernanceService {
       const entity = await tx.vkKnowledgeEntity.create({
         data: {
           domain: VkKnowledgeDomain.FEED,
-          entityType: FEED_ENTITY_TYPES.FEED_INGREDIENT,
+          entityType: 'FEED_INGREDIENT',
           slug,
-          createdById: input.createdById,
+          createdById: input.createdById ?? null,
         },
       });
 
@@ -83,25 +88,24 @@ export class FeedKnowledgeGovernanceService {
           status: VkVersionStatus.DRAFT,
           titleBn: input.titleBn,
           titleEn: input.titleEn,
-          summaryBn: input.summaryBn,
-          summaryEn: input.summaryEn,
+          summaryBn: input.summaryBn ?? null,
+          summaryEn: input.summaryEn ?? null,
           bodyBn: input.bodyBn,
           bodyEn: input.bodyEn,
           species: input.species,
           audience: input.audience ?? AiKnowledgeAudience.FARMER,
           regionScope: input.regionScope ?? 'BD',
           structuredJson: {
-            entityType: FEED_ENTITY_TYPES.FEED_INGREDIENT,
+            entityType: 'FEED_INGREDIENT',
             ingredientCode: input.ingredientCode,
             composition: input.composition,
-            metadata: input.metadata,
           },
           keywordsBn: input.keywordsBn ?? [],
           keywordsEn: input.keywordsEn ?? [],
           colloquialBn: input.colloquialBn ?? [],
           clinicalRiskTier: input.clinicalRiskTier ?? AiKnowledgeClinicalRiskTier.LOW,
           embeddingStatus: AiKnowledgeEmbeddingStatus.NOT_APPLICABLE,
-          createdById: input.createdById,
+          createdById: input.createdById ?? null,
         },
       });
 
@@ -114,29 +118,29 @@ export class FeedKnowledgeGovernanceService {
           localNamesEn: input.localNamesEn ?? [],
           
           dmPercent: input.composition.dmPercent,
-          cpPercent: input.composition.cpPercent,
-          tdnPercent: input.composition.tdnPercent,
-          ndfPercent: input.composition.ndfPercent,
-          adfPercent: input.composition.adfPercent,
-          meValueMjPerKg: input.composition.meValueMjPerKg,
-          caPercent: input.composition.caPercent,
-          pPercent: input.composition.pPercent,
-          cfPercent: input.composition.cfPercent,
-          eePercent: input.composition.eePercent,
-          ashPercent: input.composition.ashPercent,
+          cpPercent: input.composition.cpPercent ?? null,
+          tdnPercent: input.composition.tdnPercent ?? null,
+          ndfPercent: input.composition.ndfPercent ?? null,
+          adfPercent: input.composition.adfPercent ?? null,
+          meValueMjPerKg: input.composition.meValueMjPerKg ?? null,
+          caPercent: input.composition.caPercent ?? null,
+          pPercent: input.composition.pPercent ?? null,
+          cfPercent: input.composition.cfPercent ?? null,
+          eePercent: input.composition.eePercent ?? null,
+          ashPercent: input.composition.ashPercent ?? null,
 
           bdAvailability: input.bdAvailability,
-          seasonalityJson: input.seasonalAvailability ? JSON.stringify(input.seasonalAvailability) : null,
-          avgPriceBdtPerKg: input.avgPriceBdtPerKg,
-          priceVolatility: input.priceVolatility,
-          lastPriceUpdateAt: input.lastPriceUpdateAt,
+          // JSON columns take real JSON values — never JSON.stringify (that stores a string, not an object).
+          seasonalityJson: toJson(input.seasonality),
+          avgPriceBdtPerKg: input.avgPriceBdtPerKg ?? null,
+          ...(input.priceVolatility ? { priceVolatility: input.priceVolatility } : {}),
 
           speciesRestrictions: input.speciesRestrictions ?? [],
-          antinutrientJson: input.antinutrients ? JSON.stringify(input.antinutrients) : null,
-          maxInclusionJson: input.maxInclusions ? JSON.stringify(input.maxInclusions) : null,
+          antinutrientJson: toJson(input.antinutrients),
+          maxInclusionJson: toJson(input.maxInclusions),
 
-          feedItemId: input.feedItemId,
-          sourceAttributionsJson: input.sourceAttributions ? JSON.stringify(input.sourceAttributions) : null,
+          feedItemId: input.feedItemId ?? null,
+          sourceAttributionsJson: toJson(input.sourceAttributions),
         },
       });
 
@@ -172,9 +176,9 @@ export class FeedKnowledgeGovernanceService {
       const entity = await tx.vkKnowledgeEntity.create({
         data: {
           domain: VkKnowledgeDomain.FEED,
-          entityType: FEED_ENTITY_TYPES.NUTRIENT_REQUIREMENT,
+          entityType: 'NUTRIENT_REQUIREMENT',
           slug,
-          createdById: input.createdById,
+          createdById: input.createdById ?? null,
         },
       });
 
@@ -186,27 +190,36 @@ export class FeedKnowledgeGovernanceService {
           status: VkVersionStatus.DRAFT,
           titleBn: input.titleBn,
           titleEn: input.titleEn,
-          summaryBn: input.summaryBn,
-          summaryEn: input.summaryEn,
+          summaryBn: input.summaryBn ?? null,
+          summaryEn: input.summaryEn ?? null,
           bodyBn: input.bodyBn,
           bodyEn: input.bodyEn,
           species: input.species,
           audience: input.audience ?? AiKnowledgeAudience.FARMER,
           regionScope: input.regionScope ?? 'BD',
           structuredJson: {
-            entityType: FEED_ENTITY_TYPES.NUTRIENT_REQUIREMENT,
+            entityType: 'NUTRIENT_REQUIREMENT',
             species: input.species,
             productionStage: input.productionStage,
             breedCategory: input.breedCategory,
-            requirements: input.requirements,
-            metadata: input.metadata,
+            weightRangeMinKg: input.weightRangeMinKg,
+            weightRangeMaxKg: input.weightRangeMaxKg,
+            dmIntakeKgPerDay: input.dmIntakeKgPerDay,
+            dmIntakePercentBw: input.dmIntakePercentBw,
+            cpPercentMin: input.cpPercentMin,
+            cpPercentMax: input.cpPercentMax,
+            tdnPercentMin: input.tdnPercentMin,
+            meMinMjPerKg: input.meMinMjPerKg,
+            ndfPercentMax: input.ndfPercentMax,
+            caPercentMin: input.caPercentMin,
+            pPercentMin: input.pPercentMin,
           },
           keywordsBn: input.keywordsBn ?? [],
           keywordsEn: input.keywordsEn ?? [],
           colloquialBn: input.colloquialBn ?? [],
           clinicalRiskTier: input.clinicalRiskTier ?? AiKnowledgeClinicalRiskTier.MEDIUM,
           embeddingStatus: AiKnowledgeEmbeddingStatus.NOT_APPLICABLE,
-          createdById: input.createdById,
+          createdById: input.createdById ?? null,
         },
       });
 
@@ -215,25 +228,25 @@ export class FeedKnowledgeGovernanceService {
         data: {
           versionId: version.id,
           species: input.species,
-          breedCategory: input.breedCategory,
+          breedCategory: input.breedCategory ?? null,
           productionStage: input.productionStage,
-          weightRangeMinKg: input.weightRange?.minKg,
-          weightRangeMaxKg: input.weightRange?.maxKg,
+          weightRangeMinKg: input.weightRangeMinKg ?? null,
+          weightRangeMaxKg: input.weightRangeMaxKg ?? null,
 
-          dmIntakeKgPerDay: input.dmIntake?.kgPerDay,
-          dmIntakePercentBw: input.dmIntake?.percentBw,
-          cpPercentMin: input.requirements.cpPercent?.min,
-          cpPercentMax: input.requirements.cpPercent?.max,
-          tdnPercentMin: input.requirements.tdnPercentMin,
-          meMinMjPerKg: input.requirements.meMinMjPerKg,
-          ndfPercentMax: input.requirements.ndfPercentMax,
-          caPercentMin: input.requirements.caPercentMin,
-          pPercentMin: input.requirements.pPercentMin,
+          dmIntakeKgPerDay: input.dmIntakeKgPerDay ?? null,
+          dmIntakePercentBw: input.dmIntakePercentBw ?? null,
+          cpPercentMin: input.cpPercentMin ?? null,
+          cpPercentMax: input.cpPercentMax ?? null,
+          tdnPercentMin: input.tdnPercentMin ?? null,
+          meMinMjPerKg: input.meMinMjPerKg ?? null,
+          ndfPercentMax: input.ndfPercentMax ?? null,
+          caPercentMin: input.caPercentMin ?? null,
+          pPercentMin: input.pPercentMin ?? null,
 
-          milkYieldLiters: input.productionTargets?.milkYieldLiters,
-          adgKg: input.productionTargets?.adgKg,
+          milkYieldLiters: input.milkYieldLiters ?? null,
+          adgKg: input.adgKg ?? null,
 
-          sourceNotes: input.sourceNotes,
+          sourceNotes: input.sourceNotes ?? null,
         },
       });
 
@@ -269,9 +282,9 @@ export class FeedKnowledgeGovernanceService {
       const entity = await tx.vkKnowledgeEntity.create({
         data: {
           domain: VkKnowledgeDomain.FEED,
-          entityType: FEED_ENTITY_TYPES.TOXIC_FEED_ALERT,
+          entityType: 'TOXIC_FEED_ALERT',
           slug,
-          createdById: input.createdById,
+          createdById: input.createdById ?? null,
         },
       });
 
@@ -283,15 +296,15 @@ export class FeedKnowledgeGovernanceService {
           status: VkVersionStatus.DRAFT,
           titleBn: input.titleBn,
           titleEn: input.titleEn,
-          summaryBn: input.summaryBn,
-          summaryEn: input.summaryEn,
+          summaryBn: input.summaryBn ?? null,
+          summaryEn: input.summaryEn ?? null,
           bodyBn: input.bodyBn,
           bodyEn: input.bodyEn,
           species: input.species,
           audience: input.audience ?? AiKnowledgeAudience.FARMER,
           regionScope: input.regionScope ?? 'BD',
           structuredJson: {
-            entityType: FEED_ENTITY_TYPES.TOXIC_FEED_ALERT,
+            entityType: 'TOXIC_FEED_ALERT',
             substance: input.substance,
             speciesAffected: input.speciesAffected,
             toxicThreshold: input.toxicThreshold,
@@ -302,7 +315,7 @@ export class FeedKnowledgeGovernanceService {
           colloquialBn: input.colloquialBn ?? [],
           clinicalRiskTier: AiKnowledgeClinicalRiskTier.HIGH, // Always HIGH for toxic alerts
           embeddingStatus: AiKnowledgeEmbeddingStatus.NOT_APPLICABLE,
-          createdById: input.createdById,
+          createdById: input.createdById ?? null,
         },
       });
 
@@ -316,18 +329,18 @@ export class FeedKnowledgeGovernanceService {
           speciesAffected: input.speciesAffected,
 
           toxicThreshold: input.toxicThreshold,
-          lethalThreshold: input.lethalThreshold,
+          lethalThreshold: input.lethalThreshold ?? null,
 
           clinicalSignsBn: input.clinicalSignsBn,
           clinicalSignsEn: input.clinicalSignsEn ?? [],
-          onsetTime: input.onsetTime,
+          onsetTime: input.onsetTime ?? null,
 
           immediateActionBn: input.immediateActionBn,
           immediateActionEn: input.immediateActionEn,
           vetRequired: input.vetRequired ?? true,
 
           relatedIngredientCodes: input.relatedIngredientCodes ?? [],
-          sourceAttributionsJson: input.sourceAttributions ? JSON.stringify(input.sourceAttributions) : null,
+          sourceAttributionsJson: toJson(input.sourceAttributions),
         },
       });
 
@@ -380,7 +393,7 @@ export class FeedKnowledgeGovernanceService {
               ? 'VET'
               : 'DOMAIN_LEAD',
           reviewerId: submittedBy,
-          comments: reviewNotes,
+          comments: reviewNotes ?? null,
           queueSource: 'FEED_ADMIN',
         },
       });
@@ -449,7 +462,7 @@ export class FeedKnowledgeGovernanceService {
           versionId: publishedVersion.id,
           approverVetId: approvedBy,
           approvalScope: ['FEED'],
-          notes: approvalNotes,
+          notes: approvalNotes ?? null,
         },
       });
 
@@ -515,7 +528,7 @@ export class FeedKnowledgeGovernanceService {
           stage: VkReviewStage.DOMAIN_LEAD,
           decision: approved ? AiKnowledgeReviewDecision.APPROVE : AiKnowledgeReviewDecision.REJECT,
           reviewerId,
-          comments,
+          comments: comments ?? null,
           completedAt: new Date(),
           queueSource: 'FEED_ADMIN',
         },

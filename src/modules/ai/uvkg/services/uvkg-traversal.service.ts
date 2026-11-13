@@ -16,10 +16,10 @@ export class UvkgTraversalService {
   async neighbors(params: {
     refType: string;
     refId: string;
-    edgeTypes?: string[];
-    species?: LivestockSpecies;
-    statuses?: string[];
-    limit?: number;
+    edgeTypes?: string[] | undefined;
+    species?: LivestockSpecies | undefined;
+    statuses?: string[] | undefined;
+    limit?: number | undefined;
   }, options?: { forceRead?: boolean }): Promise<UvkgTraversalResult> {
     const config = resolveUvkgConfig();
     const allowRead = options?.forceRead === true || config.readEnabled;

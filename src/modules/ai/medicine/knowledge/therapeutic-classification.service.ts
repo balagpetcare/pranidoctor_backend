@@ -2,14 +2,43 @@ import type { LivestockSpecies } from '../../../../generated/prisma/index.js';
 import { getPrisma } from '../../../../shared/database/prisma.js';
 import type { MedicineGenericView } from '../medicine.types.js';
 
+/**
+ * Species groups used by the therapeutic tables (they are written per group, e.g. POULTRY, not per Prisma enum value).
+ * `LivestockSpecies` (COW, CHICKEN, …) must be translated with `classSpeciesOf` before comparing — comparing the two
+ * directly never matches, so a cow would always look "not approved".
+ */
+export type ClassSpecies = 'CATTLE' | 'BUFFALO' | 'GOAT' | 'SHEEP' | 'POULTRY' | 'DUCK' | 'HORSE';
+
+/** Table groups that apply to an animal species. Species with no group (pigeon, other, custom) match nothing → "consult a vet". */
+export function classSpeciesOf(species: LivestockSpecies): ClassSpecies[] {
+  switch (species) {
+    case 'COW':
+      return ['CATTLE'];
+    case 'BUFFALO':
+      return ['BUFFALO'];
+    case 'GOAT':
+      return ['GOAT'];
+    case 'SHEEP':
+      return ['SHEEP'];
+    case 'CHICKEN':
+      return ['POULTRY'];
+    case 'DUCK':
+      return ['DUCK', 'POULTRY'];
+    case 'HORSE':
+      return ['HORSE'];
+    default:
+      return [];
+  }
+}
+
 export type TherapeuticClass = {
   classCode: string;
   classNameEn: string;
   classNameBn: string;
   description: string;
-  parentClassCode?: string;
+  parentClassCode?: string | undefined;
   level: number; // 1=primary, 2=secondary, 3=tertiary
-  species: LivestockSpecies[];
+  species: ClassSpecies[];
   commonIndications: string[];
   safetyWarnings: string[];
   contraindicatedWith: string[];
@@ -20,7 +49,7 @@ export type DrugClass = {
   drugClassName: string;
   mechanismOfAction: string;
   therapeuticClasses: string[]; // Related therapeutic class codes
-  species: LivestockSpecies[];
+  species: ClassSpecies[];
   commonSideEffects: string[];
   monitoring: string[];
   interactions: DrugInteraction[];
@@ -38,26 +67,26 @@ export type DrugInteraction = {
 
 export type ContraindicationRule = {
   ruleId: string;
-  genericCode?: string;
-  drugClass?: string;
-  therapeuticClass?: string;
+  genericCode?: string | undefined;
+  drugClass?: string | undefined;
+  therapeuticClass?: string | undefined;
   contraindicationType: 'SPECIES' | 'AGE' | 'PREGNANCY' | 'LACTATION' | 'CONDITION' | 'DRUG_INTERACTION';
   contraindicatedWith: string; // species, age range, condition, or drug
   severity: 'ABSOLUTE' | 'RELATIVE' | 'CAUTION';
   reason: string;
-  alternatives?: string[];
+  alternatives?: string[] | undefined;
 };
 
 export type WithdrawalRule = {
   ruleId: string;
-  genericCode?: string;
-  drugClass?: string;
-  species: LivestockSpecies;
+  genericCode?: string | undefined;
+  drugClass?: string | undefined;
+  species: ClassSpecies;
   withdrawalType: 'MEAT' | 'MILK' | 'EGG';
   withdrawalDays: number;
   doseDependent: boolean;
   routeDependent: boolean;
-  notes?: string;
+  notes?: string | undefined;
   regulatorySource: string; // BSTI, DGHS, etc.
 };
 
@@ -213,8 +242,8 @@ export class TherapeuticClassificationService {
    * Get therapeutic classification for a generic medicine
    */
   async getTherapeuticClassification(genericCode: string): Promise<{
-    therapeuticClass?: TherapeuticClass;
-    drugClass?: DrugClass;
+    therapeuticClass?: TherapeuticClass | undefined;
+    drugClass?: DrugClass | undefined;
     contraindications: ContraindicationRule[];
     withdrawalRules: WithdrawalRule[];
     interactions: DrugInteraction[];
@@ -264,12 +293,12 @@ export class TherapeuticClassificationService {
   async validateMedicineSafety(
     genericCode: string,
     context: {
-      species?: LivestockSpecies;
-      age?: number; // in months
-      isPregnant?: boolean;
-      isLactating?: boolean;
-      concurrentMedications?: string[];
-      medicalConditions?: string[];
+      species?: LivestockSpecies | undefined;
+      age?: number | undefined; // in months
+      isPregnant?: boolean | undefined;
+      isLactating?: boolean | undefined;
+      concurrentMedications?: string[] | undefined;
+      medicalConditions?: string[] | undefined;
     }
   ): Promise<{
     isApproved: boolean;
@@ -277,7 +306,7 @@ export class TherapeuticClassificationService {
       severity: 'HIGH' | 'MEDIUM' | 'LOW';
       type: string;
       message: string;
-      recommendation?: string;
+      recommendation?: string | undefined;
     }>;
     contraindications: Array<{
       type: string;
@@ -294,7 +323,8 @@ export class TherapeuticClassificationService {
 
     // Check species suitability
     if (context.species && classification.therapeuticClass) {
-      if (!classification.therapeuticClass.species.includes(context.species)) {
+      const groups = classSpeciesOf(context.species);
+      if (!groups.some((g) => classification.therapeuticClass?.species.includes(g))) {
         warnings.push({
           severity: 'HIGH',
           type: 'SPECIES_MISMATCH',
@@ -374,7 +404,7 @@ export class TherapeuticClassificationService {
     withdrawalDays: number;
     isRegulated: boolean;
     regulatorySource: string;
-    notes?: string;
+    notes?: string | undefined;
     extendedWithdrawal?: {
       condition: string;
       additionalDays: number;
@@ -383,7 +413,7 @@ export class TherapeuticClassificationService {
     const withdrawalRules = await this.getWithdrawalRules(genericCode, null);
     
     const applicableRule = withdrawalRules.find(
-      rule => rule.species === species && rule.withdrawalType === productType
+      rule => classSpeciesOf(species).includes(rule.species) && rule.withdrawalType === productType
     );
 
     if (applicableRule) {
@@ -484,13 +514,17 @@ export class TherapeuticClassificationService {
 
   private getDefaultWithdrawal(productType: 'MEAT' | 'MILK' | 'EGG', species: LivestockSpecies): number {
     // Conservative default withdrawal periods
-    const defaults = {
-      MEAT: { CATTLE: 28, GOAT: 21, SHEEP: 21, POULTRY: 14, DUCK: 14, FISH: 14 },
+    const defaults: Record<'MEAT' | 'MILK' | 'EGG', Partial<Record<ClassSpecies, number>>> = {
+      MEAT: { CATTLE: 28, GOAT: 21, SHEEP: 21, POULTRY: 14, DUCK: 14 },
       MILK: { CATTLE: 7, GOAT: 5, SHEEP: 5 },
       EGG: { POULTRY: 7, DUCK: 7 },
     };
 
-    return (defaults[productType] as any)[species] || 28;
+    for (const group of classSpeciesOf(species)) {
+      const days = defaults[productType][group];
+      if (days !== undefined) return days;
+    }
+    return 28; // unknown combination: keep the long, conservative default
   }
 }
 

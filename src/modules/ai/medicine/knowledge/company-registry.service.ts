@@ -1,4 +1,4 @@
-import type { Prisma, VetCompany, VetCompanyStatus } from '../../../../generated/prisma/index.js';
+import { Prisma, type VetCompany, type VetCompanyStatus } from '../../../../generated/prisma/index.js';
 import { getPrisma } from '../../../../shared/database/prisma.js';
 import { toInputJson } from '../../../../shared/database/prisma-json.js';
 import type {
@@ -38,11 +38,11 @@ export class CompanyRegistryService {
   readonly name = 'CompanyRegistryService';
 
   async list(params?: {
-    status?: VetCompanyStatus;
-    isVerified?: boolean;
-    search?: string;
-    limit?: number;
-    offset?: number;
+    status?: VetCompanyStatus | undefined;
+    isVerified?: boolean | undefined;
+    search?: string | undefined;
+    limit?: number | undefined;
+    offset?: number | undefined;
   }): Promise<{ items: VetCompanyView[]; total: number }> {
     const prisma = getPrisma();
     const where: Prisma.VetCompanyWhereInput = {};
@@ -114,7 +114,7 @@ export class CompanyRegistryService {
         contactPhone: input.contactPhone ?? null,
         websiteUrl: input.websiteUrl ?? null,
         headOfficeAddress: input.headOfficeAddress ?? null,
-        regionCoverageJson: input.regionCoverageJson ? toInputJson(input.regionCoverageJson) : null,
+        regionCoverageJson: input.regionCoverageJson ? toInputJson(input.regionCoverageJson) : Prisma.JsonNull,
         logoUrl: input.logoUrl ?? null,
         sortOrder: input.sortOrder ?? 0,
       },
@@ -139,7 +139,7 @@ export class CompanyRegistryService {
     if (input.websiteUrl !== undefined) data.websiteUrl = input.websiteUrl ?? null;
     if (input.headOfficeAddress !== undefined) data.headOfficeAddress = input.headOfficeAddress ?? null;
     if (input.regionCoverageJson !== undefined) {
-      data.regionCoverageJson = input.regionCoverageJson ? toInputJson(input.regionCoverageJson) : null;
+      data.regionCoverageJson = input.regionCoverageJson ? toInputJson(input.regionCoverageJson) : Prisma.JsonNull;
     }
     if (input.logoUrl !== undefined) data.logoUrl = input.logoUrl ?? null;
     if (input.sortOrder !== undefined) data.sortOrder = input.sortOrder;

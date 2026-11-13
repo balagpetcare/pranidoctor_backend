@@ -1,6 +1,6 @@
 import { jsonError, jsonOk } from "@/lib/api-response";
 import { requireMobileCustomer } from "@/lib/mobile-auth/guard";
-import { getVendorsService, mapVendorsError } from "../../../../../modules/vendors/index.js";
+import { getVendorsService, mapVendorsError } from "../../../../../../modules/vendors/index.js";
 
 type RouteContext = { params: Promise<{ id: string }> };
 

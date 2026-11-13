@@ -33,10 +33,10 @@ export class UvkgDualWriteService {
     edgeType: string;
     fromEntitySlug: string;
     toEntitySlug: string;
-    weight?: number;
-    labelBn?: string;
-    labelEn?: string;
-    metadata?: Record<string, unknown>;
+    weight?: number | undefined;
+    labelBn?: string | undefined;
+    labelEn?: string | undefined;
+    metadata?: Record<string, unknown> | undefined;
   }): Promise<string | null> {
     if (!resolveUvkgConfig().dualWriteEnabled) return null;
 
@@ -69,10 +69,10 @@ export class UvkgDualWriteService {
     edgeType: string;
     fromEntitySlug: string;
     toEntitySlug: string;
-    weight?: number;
-    labelBn?: string;
-    labelEn?: string;
-    metadata?: Record<string, unknown>;
+    weight?: number | undefined;
+    labelBn?: string | undefined;
+    labelEn?: string | undefined;
+    metadata?: Record<string, unknown> | undefined;
   }): Promise<string | null> {
     if (!resolveUvkgConfig().dualWriteEnabled) return null;
 
@@ -111,11 +111,11 @@ export class UvkgDualWriteService {
     fromRefId: string;
     toNodeKind: string;
     toRefId: string;
-    weight?: number;
-    species?: LivestockSpecies[];
-    evidenceLevel?: string;
-    vkVersionId?: string;
-    legacyStatus?: string;
+    weight?: number | undefined;
+    species?: LivestockSpecies[] | undefined;
+    evidenceLevel?: string | undefined;
+    vkVersionId?: string | undefined;
+    legacyStatus?: string | undefined;
   }): Promise<string | null> {
     if (!resolveUvkgConfig().dualWriteEnabled) return null;
 

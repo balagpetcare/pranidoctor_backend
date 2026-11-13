@@ -1,5 +1,5 @@
+import { Prisma } from '../../../../generated/prisma/index.js';
 import type {
-  Prisma,
   MedicineContract,
   MedicineContractType,
   MedicineContractStatus,
@@ -80,14 +80,14 @@ export class ContractService {
   readonly name = 'ContractService';
 
   async list(params?: {
-    status?: MedicineContractStatus;
-    contractType?: MedicineContractType;
-    sponsorCompanyId?: string;
-    organizationId?: string;
-    search?: string;
-    activeOnly?: boolean;
-    limit?: number;
-    offset?: number;
+    status?: MedicineContractStatus | undefined;
+    contractType?: MedicineContractType | undefined;
+    sponsorCompanyId?: string | undefined;
+    organizationId?: string | undefined;
+    search?: string | undefined;
+    activeOnly?: boolean | undefined;
+    limit?: number | undefined;
+    offset?: number | undefined;
   }): Promise<{ items: MedicineContractView[]; total: number }> {
     const prisma = getPrisma();
     const where: Prisma.MedicineContractWhereInput = {};
@@ -175,8 +175,8 @@ export class ContractService {
         organizationWeight: input.organizationWeight ?? 1.0,
         effectiveFrom: input.effectiveFrom,
         effectiveUntil: input.effectiveUntil ?? null,
-        rulesJson: input.rulesJson ? toInputJson(input.rulesJson) : null,
-        exclusionsJson: input.exclusionsJson ? toInputJson(input.exclusionsJson) : null,
+        rulesJson: input.rulesJson ? toInputJson(input.rulesJson) : Prisma.JsonNull,
+        exclusionsJson: input.exclusionsJson ? toInputJson(input.exclusionsJson) : Prisma.JsonNull,
         budgetBdt: input.budgetBdt ?? null,
         createdById: actorId ?? null,
       },
@@ -208,8 +208,8 @@ export class ContractService {
     if (input.organizationWeight !== undefined) data.organizationWeight = input.organizationWeight;
     if (input.effectiveFrom !== undefined) data.effectiveFrom = input.effectiveFrom;
     if (input.effectiveUntil !== undefined) data.effectiveUntil = input.effectiveUntil ?? null;
-    if (input.rulesJson !== undefined) data.rulesJson = input.rulesJson ? toInputJson(input.rulesJson) : null;
-    if (input.exclusionsJson !== undefined) data.exclusionsJson = input.exclusionsJson ? toInputJson(input.exclusionsJson) : null;
+    if (input.rulesJson !== undefined) data.rulesJson = input.rulesJson ? toInputJson(input.rulesJson) : Prisma.JsonNull;
+    if (input.exclusionsJson !== undefined) data.exclusionsJson = input.exclusionsJson ? toInputJson(input.exclusionsJson) : Prisma.JsonNull;
     if (input.budgetBdt !== undefined) data.budgetBdt = input.budgetBdt ?? null;
 
     const row = await prisma.medicineContract.update({
@@ -371,10 +371,10 @@ export class ContractService {
   }
 
   async getActiveContractsForContext(context: {
-    brandId?: string;
-    companyId?: string;
-    organizationId?: string;
-    region?: string;
+    brandId?: string | undefined;
+    companyId?: string | undefined;
+    organizationId?: string | undefined;
+    region?: string | undefined;
   }): Promise<MedicineContractView[]> {
     const prisma = getPrisma();
     const now = new Date();
@@ -446,8 +446,8 @@ export class ContractService {
         contractId,
         eventType,
         actorId: actorId ?? null,
-        previousStateJson: previousState ? toInputJson(previousState) : null,
-        newStateJson: newState ? toInputJson(newState) : null,
+        previousStateJson: previousState ? toInputJson(previousState) : Prisma.JsonNull,
+        newStateJson: newState ? toInputJson(newState) : Prisma.JsonNull,
         reason: reason ?? null,
       },
     });

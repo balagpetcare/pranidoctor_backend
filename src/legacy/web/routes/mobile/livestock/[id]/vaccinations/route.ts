@@ -5,7 +5,7 @@ import {
   getLivestockHealthService,
   mapLivestockHealthError,
   vaccinationListQuerySchema,
-} from "../../../../../../modules/livestock-health/index.js";
+} from "../../../../../../../modules/livestock-health/index.js";
 
 type RouteContext = { params: Promise<{ id: string }> };
 

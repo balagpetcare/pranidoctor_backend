@@ -16,21 +16,21 @@ export type UvkgLinkUpsertInput = {
   toRefType: VkKnowledgeNodeRefType;
   toRefId: string;
   sourceSystem: VkKnowledgeLinkSourceSystem;
-  sourceEdgeId?: string;
-  fromEntityId?: string;
-  toEntityId?: string;
-  direction?: VkKnowledgeLinkDirection;
-  weight?: number;
-  species?: LivestockSpecies[];
-  regionScope?: string[];
-  evidenceLevel?: string;
-  confidenceScore?: number;
-  clinicalRiskTier?: AiKnowledgeClinicalRiskTier;
-  status?: VkKnowledgeLinkStatus;
-  vkVersionId?: string;
-  labelBn?: string;
-  labelEn?: string;
-  metadata?: Record<string, unknown>;
+  sourceEdgeId?: string | undefined;
+  fromEntityId?: string | undefined;
+  toEntityId?: string | undefined;
+  direction?: VkKnowledgeLinkDirection | undefined;
+  weight?: number | undefined;
+  species?: LivestockSpecies[] | undefined;
+  regionScope?: string[] | undefined;
+  evidenceLevel?: string | undefined;
+  confidenceScore?: number | undefined;
+  clinicalRiskTier?: AiKnowledgeClinicalRiskTier | undefined;
+  status?: VkKnowledgeLinkStatus | undefined;
+  vkVersionId?: string | undefined;
+  labelBn?: string | undefined;
+  labelEn?: string | undefined;
+  metadata?: Record<string, unknown> | undefined;
 };
 
 export type UvkgLinkView = {
@@ -119,7 +119,7 @@ export type UvkgQualityIssue = {
     | 'CONFLICT'
     | 'CIRCULAR_DEPENDENCY';
   severity: 'LOW' | 'MEDIUM' | 'HIGH';
-  linkKey?: string;
+  linkKey?: string | undefined;
   message: string;
   repairSuggestion: string;
 };

@@ -98,9 +98,9 @@ export class RankingEngine {
     brands: MedicineBrandView[],
     context: {
       genericId: string;
-      organizationId?: string;
-      region?: string;
-      customerId?: string;
+      organizationId?: string | undefined;
+      region?: string | undefined;
+      customerId?: string | undefined;
     },
   ): Promise<RankedBrand[]> {
     const rankedBrands: RankedBrand[] = [];

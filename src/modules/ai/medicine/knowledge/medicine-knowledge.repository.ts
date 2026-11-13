@@ -15,10 +15,10 @@ export type MedicineKnowledgeGraphEdgeInput = {
   edgeType: MedicineGraphEdgeType;
   fromEntitySlug: string;
   toEntitySlug: string;
-  weight?: number;
-  labelBn?: string;
-  labelEn?: string;
-  metadata?: Record<string, unknown>;
+  weight?: number | undefined;
+  labelBn?: string | undefined;
+  labelEn?: string | undefined;
+  metadata?: Record<string, unknown> | undefined;
 };
 
 export type MedicineKnowledgeGraphEdge = {
@@ -101,10 +101,10 @@ export class MedicineKnowledgeRepository {
   }
 
   async getGraphEdges(params: {
-    edgeType?: MedicineGraphEdgeType;
-    fromEntitySlug?: string;
-    toEntitySlug?: string;
-    limit?: number;
+    edgeType?: MedicineGraphEdgeType | undefined;
+    fromEntitySlug?: string | undefined;
+    toEntitySlug?: string | undefined;
+    limit?: number | undefined;
   }): Promise<MedicineKnowledgeGraphEdge[]> {
     const where: Prisma.VkMedicineKnowledgeGraphEdgeWhereInput = {};
     if (params.edgeType) where.edgeType = params.edgeType;

@@ -95,8 +95,8 @@ export class MedicineKnowledgeService {
   }
 
   async searchMedicines(query: string, options?: {
-    species?: LivestockSpecies;
-    limit?: number;
+    species?: LivestockSpecies | undefined;
+    limit?: number | undefined;
   }): Promise<{
     generics: MedicineGenericView[];
     brands: MedicineBrandView[];
@@ -124,10 +124,10 @@ export class MedicineKnowledgeService {
   }
 
   async resolveGeneric(params: {
-    genericId?: string;
-    genericCode?: string;
-    query?: string;
-    species?: LivestockSpecies;
+    genericId?: string | undefined;
+    genericCode?: string | undefined;
+    query?: string | undefined;
+    species?: LivestockSpecies | undefined;
   }): Promise<MedicineGenericView | null> {
     if (params.genericId) {
       try {
@@ -155,8 +155,8 @@ export class MedicineKnowledgeService {
   async getEligibleBrandsForGeneric(
     genericId: string,
     options?: {
-      region?: string;
-      organizationId?: string;
+      region?: string | undefined;
+      organizationId?: string | undefined;
     },
   ): Promise<MedicineBrandView[]> {
     const brands = await this.brandRegistry.getBrandsForGeneric(genericId, { isActive: true });

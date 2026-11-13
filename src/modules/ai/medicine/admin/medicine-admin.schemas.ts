@@ -43,16 +43,16 @@ export const bdFeedAvailabilitySchema = z.enum([
 ]);
 
 export const livestockSpeciesSchema = z.enum([
-  'CATTLE',
-  'BUFFALO',
+  'COW',
   'GOAT',
   'SHEEP',
-  'POULTRY_BROILER',
-  'POULTRY_LAYER',
+  'CHICKEN',
   'DUCK',
-  'FISH',
+  'PIGEON',
+  'BUFFALO',
   'HORSE',
-  'PIG',
+  'CUSTOM',
+  'OTHER',
 ]);
 
 export const createCompanySchema = z.object({

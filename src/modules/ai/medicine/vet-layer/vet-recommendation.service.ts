@@ -11,16 +11,16 @@ import type {
 } from '../medicine.types.js';
 
 export type VetRecommendationRequest = {
-  genericId?: string;
-  genericCode?: string;
-  query?: string;
-  species?: LivestockSpecies;
-  region?: string;
-  organizationId?: string;
-  customerId?: string;
-  userId?: string;
-  sessionId?: string;
-  limit?: number;
+  genericId?: string | undefined;
+  genericCode?: string | undefined;
+  query?: string | undefined;
+  species?: LivestockSpecies | undefined;
+  region?: string | undefined;
+  organizationId?: string | undefined;
+  customerId?: string | undefined;
+  userId?: string | undefined;
+  sessionId?: string | undefined;
+  limit?: number | undefined;
 };
 
 export type VetRecommendationResponse = {
@@ -37,7 +37,7 @@ export type SafetyWarning = {
   code: string;
   severity: 'INFO' | 'WARNING' | 'CRITICAL';
   message: string;
-  action?: string;
+  action?: string | undefined;
 };
 
 const VET_RECOMMENDATION_DISCLAIMER = `

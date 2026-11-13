@@ -6,15 +6,15 @@ import { getTherapeuticClassificationService } from '../knowledge/therapeutic-cl
 
 export type MedicineAiRouterContext = {
   taskType: AiDbTaskType;
-  species?: LivestockSpecies;
-  medicineQuery?: string;
-  genericCode?: string;
-  brandCode?: string;
+  species?: LivestockSpecies | undefined;
+  medicineQuery?: string | undefined;
+  genericCode?: string | undefined;
+  brandCode?: string | undefined;
   safetyLevel: 'STANDARD' | 'HIGH' | 'CRITICAL';
   userRole: 'FARMER' | 'VET' | 'TECHNICIAN' | 'ADMIN';
-  organizationId?: string;
-  customerId?: string;
-  sessionId?: string;
+  organizationId?: string | undefined;
+  customerId?: string | undefined;
+  sessionId?: string | undefined;
 };
 
 export type MedicineRoutingDecision = {
@@ -30,9 +30,9 @@ export type MedicineRoutingDecision = {
 };
 
 export type MedicineAiResponse = {
-  medicineRecommendation?: any;
-  knowledgeContext?: any;
-  prescriptionGuidance?: any;
+  medicineRecommendation?: any | undefined;
+  knowledgeContext?: any | undefined;
+  prescriptionGuidance?: any | undefined;
   safetyAssessment: {
     passed: boolean;
     warnings: string[];
@@ -224,12 +224,6 @@ export class MedicineAiRouterService {
         // For general chat about medicines, use knowledge retrieval
         decision.routeToKnowledgeRetrieval = true;
         decision.routingReason = 'MEDICINE_INFORMATION_QUERY';
-        break;
-
-      case 'VET_DECISION_SUPPORT':
-        decision.routeToMedicineIntelligence = true;
-        decision.routeToKnowledgeRetrieval = true;
-        decision.routingReason = 'VET_DECISION_SUPPORT';
         break;
 
       default:

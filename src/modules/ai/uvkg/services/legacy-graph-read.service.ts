@@ -18,15 +18,15 @@ export class LegacyGraphReadService {
 
   async diseaseNeighbors(params: {
     diseaseSlug: string;
-    edgeTypes?: string[];
-    species?: LivestockSpecies;
+    edgeTypes?: string[] | undefined;
+    species?: LivestockSpecies | undefined;
   }): Promise<UvkgNormalizedEdge[]> {
     const repo = getDiseaseIntelligenceRepository();
     const edges = await repo.listGraphNeighbors({
       nodeRef: params.diseaseSlug,
       nodeKind: 'DISEASE',
-      edgeTypes: params.edgeTypes,
-      species: params.species,
+      ...(params.edgeTypes ? { edgeTypes: params.edgeTypes } : {}),
+      ...(params.species ? { species: params.species } : {}),
     });
 
     return edges.map((e) => {
@@ -41,7 +41,7 @@ export class LegacyGraphReadService {
 
   async medicineNeighbors(params: {
     genericSlug: string;
-    edgeTypes?: string[];
+    edgeTypes?: string[] | undefined;
   }): Promise<UvkgNormalizedEdge[]> {
     const repo = getMedicineKnowledgeRepository();
     const legacyTypes = params.edgeTypes?.length
@@ -88,7 +88,7 @@ export class LegacyGraphReadService {
 
   async feedNeighbors(params: {
     ingredientSlug: string;
-    edgeTypes?: string[];
+    edgeTypes?: string[] | undefined;
   }): Promise<UvkgNormalizedEdge[]> {
     const repo = getFeedKnowledgeRepository();
     const legacyTypes = params.edgeTypes?.map((t) => this.uvkgToFeedEdgeType(t));

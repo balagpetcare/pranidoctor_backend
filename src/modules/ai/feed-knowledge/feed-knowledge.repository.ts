@@ -130,11 +130,11 @@ export class FeedKnowledgeRepository {
   }
 
   async listFeedIngredients(params: {
-    status?: VkVersionStatus;
-    bdAvailability?: BdFeedAvailability;
-    species?: LivestockSpecies;
-    limit?: number;
-    offset?: number;
+    status?: VkVersionStatus | undefined;
+    bdAvailability?: BdFeedAvailability | undefined;
+    species?: LivestockSpecies | undefined;
+    limit?: number | undefined;
+    offset?: number | undefined;
   }): Promise<FeedIngredientView[]> {
     const where: Prisma.VkFeedIngredientWhereInput = {};
     if (params.status) {
@@ -176,8 +176,8 @@ export class FeedKnowledgeRepository {
 
   async searchFeedIngredients(params: {
     query: string;
-    status?: VkVersionStatus;
-    limit?: number;
+    status?: VkVersionStatus | undefined;
+    limit?: number | undefined;
   }): Promise<FeedIngredientView[]> {
     const searchTerms = params.query.toLowerCase().split(/\s+/).filter(Boolean);
     const where: Prisma.VkFeedIngredientWhereInput = {
@@ -205,12 +205,12 @@ export class FeedKnowledgeRepository {
   }
 
   async listNutrientRequirements(params: {
-    species?: LivestockSpecies;
-    productionStage?: ProductionStage;
-    breedCategory?: BreedCategory;
-    status?: VkVersionStatus;
-    limit?: number;
-    offset?: number;
+    species?: LivestockSpecies | undefined;
+    productionStage?: ProductionStage | undefined;
+    breedCategory?: BreedCategory | undefined;
+    status?: VkVersionStatus | undefined;
+    limit?: number | undefined;
+    offset?: number | undefined;
   }): Promise<NutrientRequirementView[]> {
     const where: Prisma.VkNutrientRequirementWhereInput = {};
     if (params.species) where.species = params.species;
@@ -232,7 +232,7 @@ export class FeedKnowledgeRepository {
   async getNutrientRequirement(params: {
     species: LivestockSpecies;
     productionStage: ProductionStage;
-    breedCategory?: BreedCategory;
+    breedCategory?: BreedCategory | undefined;
   }): Promise<NutrientRequirementView | null> {
     const row = await this.prisma.vkNutrientRequirement.findFirst({
       where: {
@@ -265,10 +265,10 @@ export class FeedKnowledgeRepository {
   }
 
   async listToxicFeedAlerts(params: {
-    species?: LivestockSpecies;
-    status?: VkVersionStatus;
-    limit?: number;
-    offset?: number;
+    species?: LivestockSpecies | undefined;
+    status?: VkVersionStatus | undefined;
+    limit?: number | undefined;
+    offset?: number | undefined;
   }): Promise<ToxicFeedAlertView[]> {
     const where: Prisma.VkToxicFeedAlertWhereInput = {};
     if (params.species) where.speciesAffected = { has: params.species };
@@ -325,14 +325,14 @@ export class FeedKnowledgeRepository {
         fromEntitySlug: input.fromEntitySlug,
         toEntitySlug: input.toEntitySlug,
         weight: input.weight ?? 1.0,
-        labelBn: input.labelBn,
-        labelEn: input.labelEn,
+        labelBn: input.labelBn ?? null,
+        labelEn: input.labelEn ?? null,
         metadataJson: input.metadata ? JSON.parse(JSON.stringify(input.metadata)) : Prisma.JsonNull,
       },
       update: {
         weight: input.weight ?? 1.0,
-        labelBn: input.labelBn,
-        labelEn: input.labelEn,
+        ...(input.labelBn !== undefined ? { labelBn: input.labelBn } : {}),
+        ...(input.labelEn !== undefined ? { labelEn: input.labelEn } : {}),
         metadataJson: input.metadata ? JSON.parse(JSON.stringify(input.metadata)) : Prisma.JsonNull,
       },
     });
@@ -355,10 +355,10 @@ export class FeedKnowledgeRepository {
   }
 
   async getGraphEdges(params: {
-    edgeType?: FeedGraphEdgeType;
-    fromEntitySlug?: string;
-    toEntitySlug?: string;
-    limit?: number;
+    edgeType?: FeedGraphEdgeType | undefined;
+    fromEntitySlug?: string | undefined;
+    toEntitySlug?: string | undefined;
+    limit?: number | undefined;
   }): Promise<Array<{
     id: string;
     edgeType: string;

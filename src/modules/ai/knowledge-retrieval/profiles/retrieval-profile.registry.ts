@@ -94,7 +94,7 @@ export const RETRIEVAL_PROFILES: Record<string, RetrievalProfile> = {
   'disease-v1': {
     profileId: 'disease-v1',
     taskType: 'DISEASE_ANALYSIS',
-    domainPriority: ['DISEASE', 'CLINICAL_PROTOCOL', 'EMERGENCY'],
+    domainPriority: ['DISEASE', 'EMERGENCY'],
     maxChunks: 10,
     maxEntities: 8,
     maxChunksPerEntity: 2,
@@ -116,7 +116,7 @@ export const RETRIEVAL_PROFILES: Record<string, RetrievalProfile> = {
   'differential-v1': {
     profileId: 'differential-v1',
     taskType: 'DISEASE_ANALYSIS',
-    domainPriority: ['DISEASE', 'CLINICAL_PROTOCOL'],
+    domainPriority: ['DISEASE'],
     maxChunks: 12,
     maxEntities: 10,
     maxChunksPerEntity: 2,

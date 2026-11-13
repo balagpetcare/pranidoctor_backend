@@ -6,15 +6,15 @@ import { getGenericBrandMappingService } from '../mapping/generic-brand-mapping.
 import type { RankedBrand, MedicineGenericView, MedicineBrandView } from '../medicine.types.js';
 
 export type MedicineRecommendationContext = {
-  genericSlug?: string;
-  genericCode?: string;
-  drugSlug?: string;
-  species?: LivestockSpecies;
-  region?: string;
-  organizationId?: string;
-  customerId?: string;
-  userId?: string;
-  sessionId?: string;
+  genericSlug?: string | undefined;
+  genericCode?: string | undefined;
+  drugSlug?: string | undefined;
+  species?: LivestockSpecies | undefined;
+  region?: string | undefined;
+  organizationId?: string | undefined;
+  customerId?: string | undefined;
+  userId?: string | undefined;
+  sessionId?: string | undefined;
 };
 
 export type MedicineRecommendationForPrescription = {

@@ -4,7 +4,7 @@ import {
   adminListFeedItemsQuerySchema,
   createFeedItemBodySchema,
   mapFeedError,
-} from "../../../../modules/feed/index.js";
+} from "../../../../../modules/feed/index.js";
 import { jsonError, jsonOk } from "@/lib/api-response";
 
 export async function GET(request: Request) {

@@ -4,7 +4,7 @@ import {
   assertAiAdminCan,
   getAiFoundationAdminService,
   requireAiSuperAdmin,
-} from '../../../../../../modules/ai/admin/index.js';
+} from '../../../../../../../modules/ai/admin/index.js';
 
 export async function POST() {
   const auth = await requireAiSuperAdmin();

@@ -59,12 +59,12 @@ export async function seedAppointmentsForUser(
     const isEmergency = status === ServiceRequestStatus.PENDING && rng() > 0.85;
     const assignedDoctorId =
       doctorCount > 0 &&
-      [
+      ([
         ServiceRequestStatus.ACCEPTED,
         ServiceRequestStatus.ASSIGNED,
         ServiceRequestStatus.IN_PROGRESS,
         ServiceRequestStatus.COMPLETED,
-      ].includes(status)
+      ] as ServiceRequestStatus[]).includes(status)
         ? ctx.doctorProfileIds[i % doctorCount]!
         : null;
 

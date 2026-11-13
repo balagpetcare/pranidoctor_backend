@@ -1,7 +1,7 @@
 import { requireAdminApiActor } from '@/lib/admin-auth/api-guard';
 import { jsonError, jsonOk } from '@/lib/api-response';
-import { tagBetaDoctor } from '../../../../../../../shared/launch/closed-beta-access.service.js';
-import { tagBetaDoctorBodySchema } from '../../../../../../../shared/launch/closed-beta.schemas.js';
+import { tagBetaDoctor } from '../../../../../../../../shared/launch/closed-beta-access.service.js';
+import { tagBetaDoctorBodySchema } from '../../../../../../../../shared/launch/closed-beta.schemas.js';
 
 export async function POST(
   request: Request,

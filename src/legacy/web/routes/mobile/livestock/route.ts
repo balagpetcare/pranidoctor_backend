@@ -5,7 +5,7 @@ import {
   getLivestockController,
   listLivestockQuerySchema,
   mapLivestockError,
-} from "../../../../modules/livestock/index.js";
+} from "../../../../../modules/livestock/index.js";
 
 export async function GET(request: Request) {
   const auth = await requireMobileCustomer(request);

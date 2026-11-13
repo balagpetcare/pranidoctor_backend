@@ -2,12 +2,12 @@ import type { Prisma } from '../../../../generated/prisma/index.js';
 import { getPrisma } from '../../../../shared/database/prisma.js';
 
 export type FeedAdminAuditInput = {
-  entityId?: string;
-  versionId?: string;
+  entityId?: string | undefined;
+  versionId?: string | undefined;
   eventType: string;
   actorId: string;
-  actorRole?: string;
-  detail?: Record<string, unknown>;
+  actorRole?: string | undefined;
+  detail?: Record<string, unknown> | undefined;
 };
 
 export async function recordFeedAdminAudit(
@@ -17,11 +17,11 @@ export async function recordFeedAdminAudit(
   const db = tx ?? getPrisma();
   await db.vkKnowledgeAuditEvent.create({
     data: {
-      entityId: input.entityId,
-      versionId: input.versionId,
+      entityId: input.entityId ?? null,
+      versionId: input.versionId ?? null,
       eventType: input.eventType,
       actorId: input.actorId,
-      actorRole: input.actorRole,
+      actorRole: input.actorRole ?? null,
       detailJson: (input.detail ?? {}) as Prisma.InputJsonValue,
     },
   });
@@ -29,7 +29,7 @@ export async function recordFeedAdminAudit(
 
 export async function listFeedAdminAudit(params: {
   entityId: string;
-  limit?: number;
+  limit?: number | undefined;
 }): Promise<
   Array<{
     id: string;

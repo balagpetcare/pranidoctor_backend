@@ -22,7 +22,7 @@ export type LivestockContext = {
 export type NutrientTarget = {
   nutrient: string;
   minValue: number;
-  maxValue?: number;
+  maxValue?: number | undefined;
   unit: string;
   priority: 'critical' | 'important' | 'optional';
   source: string;

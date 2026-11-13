@@ -1,4 +1,5 @@
 import type { LivestockSpecies } from '../../../../generated/prisma/index.js';
+import { Prisma } from '../../../../generated/prisma/index.js';
 import { getPrisma } from '../../../../shared/database/prisma.js';
 import { toInputJson } from '../../../../shared/database/prisma-json.js';
 import type { RecommendationResult, RankedBrand } from '../medicine.types.js';
@@ -43,10 +44,10 @@ export class RecommendationAnalyticsService {
   async logRecommendation(
     result: RecommendationResult,
     context: {
-      sessionId?: string;
-      userId?: string;
-      customerId?: string;
-      organizationId?: string;
+      sessionId?: string | undefined;
+      userId?: string | undefined;
+      customerId?: string | undefined;
+      organizationId?: string | undefined;
     },
   ): Promise<string> {
     const prisma = getPrisma();
@@ -106,11 +107,11 @@ export class RecommendationAnalyticsService {
   }
 
   async getRecentLogs(options?: {
-    genericId?: string;
-    customerId?: string;
-    organizationId?: string;
-    limit?: number;
-    offset?: number;
+    genericId?: string | undefined;
+    customerId?: string | undefined;
+    organizationId?: string | undefined;
+    limit?: number | undefined;
+    offset?: number | undefined;
   }): Promise<{ items: RecommendationLogEntry[]; total: number }> {
     const prisma = getPrisma();
     const where: Record<string, unknown> = {};
@@ -156,9 +157,9 @@ export class RecommendationAnalyticsService {
   }
 
   async getSummary(options?: {
-    startDate?: Date;
-    endDate?: Date;
-    organizationId?: string;
+    startDate?: Date | undefined;
+    endDate?: Date | undefined;
+    organizationId?: string | undefined;
   }): Promise<RecommendationAnalyticsSummary> {
     const prisma = getPrisma();
 
@@ -297,12 +298,12 @@ export class RecommendationAnalyticsService {
     originalBrandId: string;
     selectedBrandId: string;
     overrideReason: 'CLINICAL_JUDGMENT' | 'PATIENT_HISTORY' | 'COST_CONCERN' | 'AVAILABILITY' | 'SAFETY_CONCERN' | 'OTHER';
-    overrideNotes?: string;
-    customerId?: string;
-    organizationId?: string;
+    overrideNotes?: string | undefined;
+    customerId?: string | undefined;
+    organizationId?: string | undefined;
     genericCode: string;
-    species?: LivestockSpecies;
-    region?: string;
+    species?: LivestockSpecies | undefined;
+    region?: string | undefined;
   }): Promise<void> {
     const prisma = getPrisma();
 
@@ -311,12 +312,12 @@ export class RecommendationAnalyticsService {
       data: {
         sessionId: data.sessionId,
         userId: data.userId,
-        customerId: data.customerId,
-        organizationId: data.organizationId,
+        customerId: data.customerId ?? null,
+        organizationId: data.organizationId ?? null,
         genericId: '', // We'll store the generic code in query field instead
         query: `VET_OVERRIDE:${data.genericCode}`,
-        species: data.species,
-        region: data.region,
+        species: data.species ?? null,
+        region: data.region ?? null,
         rankedBrandsJson: toInputJson({
           originalBrandId: data.originalBrandId,
           selectedBrandId: data.selectedBrandId,
@@ -324,8 +325,8 @@ export class RecommendationAnalyticsService {
           overrideNotes: data.overrideNotes,
         }),
         winningBrandId: data.selectedBrandId,
-        contractFactorsJson: null,
-        sponsorFactorsJson: null,
+        contractFactorsJson: Prisma.JsonNull,
+        sponsorFactorsJson: Prisma.JsonNull,
         reasonCodesJson: toInputJson([data.overrideReason]),
         totalScore: '0',
         confidence: '0',
@@ -339,8 +340,8 @@ export class RecommendationAnalyticsService {
   async recordRecommendationDecision(data: {
     recommendationLogId: string;
     decision: 'ACCEPTED' | 'REJECTED' | 'DEFERRED';
-    rejectionReason?: 'SAFETY_CONCERN' | 'COST' | 'UNAVAILABLE' | 'PATIENT_UNSUITABLE' | 'OTHER';
-    notes?: string;
+    rejectionReason?: 'SAFETY_CONCERN' | 'COST' | 'UNAVAILABLE' | 'PATIENT_UNSUITABLE' | 'OTHER' | undefined;
+    notes?: string | undefined;
   }): Promise<void> {
     const prisma = getPrisma();
 
@@ -362,19 +363,19 @@ export class RecommendationAnalyticsService {
    * Get vet override analytics
    */
   async getVetOverrideAnalytics(filters: {
-    dateFrom?: Date;
-    dateTo?: Date;
-    userId?: string;
-    organizationId?: string;
-    customerId?: string;
-    species?: LivestockSpecies;
-    region?: string;
+    dateFrom?: Date | undefined;
+    dateTo?: Date | undefined;
+    userId?: string | undefined;
+    organizationId?: string | undefined;
+    customerId?: string | undefined;
+    species?: LivestockSpecies | undefined;
+    region?: string | undefined;
   }): Promise<{
     totalOverrides: number;
     overridesByReason: Record<string, number>;
     overrideRate: number;
     topOverriddenBrands: Array<{ brandId: string; brandName: string; overrideCount: number }>;
-    overridesBySpecies: Record<LivestockSpecies, number>;
+    overridesBySpecies: Partial<Record<LivestockSpecies, number>>;
   }> {
     const prisma = getPrisma();
 
@@ -453,7 +454,7 @@ export class RecommendationAnalyticsService {
       overridesByReason,
       overrideRate,
       topOverriddenBrands,
-      overridesBySpecies: Object.fromEntries(speciesOverrides.entries()),
+      overridesBySpecies: Object.fromEntries(speciesOverrides.entries()) as Partial<Record<LivestockSpecies, number>>,
     };
   }
 
@@ -461,13 +462,13 @@ export class RecommendationAnalyticsService {
    * Get brand performance analytics
    */
   async getBrandPerformanceAnalytics(filters: {
-    dateFrom?: Date;
-    dateTo?: Date;
-    brandId?: string;
-    companyId?: string;
-    organizationId?: string;
-    species?: LivestockSpecies;
-    region?: string;
+    dateFrom?: Date | undefined;
+    dateTo?: Date | undefined;
+    brandId?: string | undefined;
+    companyId?: string | undefined;
+    organizationId?: string | undefined;
+    species?: LivestockSpecies | undefined;
+    region?: string | undefined;
   }): Promise<{
     brandRankings: Array<{
       brandId: string;
@@ -494,9 +495,6 @@ export class RecommendationAnalyticsService {
       where: {
         ...whereClause,
         query: { not: { startsWith: 'VET_OVERRIDE:' } },
-      },
-      include: {
-        // Would join with brand if foreign key existed
       },
     });
 
@@ -584,12 +582,12 @@ export class RecommendationAnalyticsService {
    * Get generic adoption analytics
    */
   async getGenericAdoptionAnalytics(filters: {
-    dateFrom?: Date;
-    dateTo?: Date;
-    therapeuticCategory?: string;
-    organizationId?: string;
-    species?: LivestockSpecies;
-    region?: string;
+    dateFrom?: Date | undefined;
+    dateTo?: Date | undefined;
+    therapeuticCategory?: string | undefined;
+    organizationId?: string | undefined;
+    species?: LivestockSpecies | undefined;
+    region?: string | undefined;
   }): Promise<{
     totalGenericRecommendations: number;
     uniqueGenericsRecommended: number;
@@ -602,7 +600,7 @@ export class RecommendationAnalyticsService {
       adoptionTrend: 'INCREASING' | 'STABLE' | 'DECREASING';
     }>;
     adoptionByTherapeuticCategory: Record<string, number>;
-    adoptionBySpecies: Record<LivestockSpecies, number>;
+    adoptionBySpecies: Partial<Record<LivestockSpecies, number>>;
   }> {
     const prisma = getPrisma();
 
@@ -658,8 +656,8 @@ export class RecommendationAnalyticsService {
           });
 
           const selectionRate = stats.recommendations > 0 ? (stats.selections / stats.recommendations) * 100 : 0;
-          const adoptionTrend = selectionRate > 70 ? 'INCREASING' : 
-                              selectionRate > 40 ? 'STABLE' : 'DECREASING';
+          const adoptionTrend: 'INCREASING' | 'STABLE' | 'DECREASING' =
+            selectionRate > 70 ? 'INCREASING' : selectionRate > 40 ? 'STABLE' : 'DECREASING';
 
           return {
             genericId: stats.genericId,
@@ -684,7 +682,7 @@ export class RecommendationAnalyticsService {
       uniqueGenericsRecommended,
       topGenericsByAdoption,
       adoptionByTherapeuticCategory,
-      adoptionBySpecies: Object.fromEntries(speciesStats.entries()),
+      adoptionBySpecies: Object.fromEntries(speciesStats.entries()) as Partial<Record<LivestockSpecies, number>>,
     };
   }
 }

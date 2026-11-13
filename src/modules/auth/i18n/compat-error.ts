@@ -17,11 +17,11 @@ import {
 } from './index.js';
 
 export type AuthErrorOptions = {
-  messageKey?: AuthMessageKey;
-  message?: string;
+  messageKey?: AuthMessageKey | undefined;
+  message?: string | undefined;
   details?: unknown;
-  profileLocale?: string | null;
-  forceLocale?: AuthLocale;
+  profileLocale?: string | null | undefined;
+  forceLocale?: AuthLocale | undefined;
 };
 
 function mergeDetails(details: unknown | undefined, locale: AuthLocale): unknown {
@@ -84,7 +84,7 @@ export function authJsonOk<T>(
   request: Request,
   data: T,
   init?: ResponseInit,
-  options?: { profileLocale?: string | null },
+  options?: { profileLocale?: string | null | undefined },
 ): Response {
   const okOpts: { profileLocale?: string | null } = {};
   if (options?.profileLocale !== undefined) okOpts.profileLocale = options.profileLocale;

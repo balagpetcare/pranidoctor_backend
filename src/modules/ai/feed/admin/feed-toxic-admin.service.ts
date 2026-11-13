@@ -11,7 +11,7 @@ import type {
 } from './feed-admin.schemas.js';
 import type { z } from 'zod';
 
-const TOXIC_ENTITY_TYPE = FEED_ENTITY_TYPES[3];
+const TOXIC_ENTITY_TYPE = 'TOXIC_FEED_ALERT' as const;
 
 type ListQuery = z.infer<typeof listToxicAlertsQuerySchema>;
 type CreateInput = z.infer<typeof createToxicAlertSchema>;
@@ -271,7 +271,7 @@ export class FeedToxicAdminService {
         versionId: entity.draftVersion.id,
         approverVetId: actorId,
         approvalScope: ['FEED', 'TOXIC'],
-        notes,
+        notes: notes ?? null,
       },
     });
 

@@ -5,10 +5,10 @@ import type { MedicineContractView, ContractFactor, SponsorFactor } from '../med
 export type ContractEvaluationContext = {
   brandId: string;
   companyId: string;
-  genericId?: string;
-  organizationId?: string;
-  region?: string;
-  customerId?: string;
+  genericId?: string | undefined;
+  organizationId?: string | undefined;
+  region?: string | undefined;
+  customerId?: string | undefined;
 };
 
 export type ContractEvaluationResult = {
@@ -113,10 +113,10 @@ export class ContractEvaluationEngine {
   async evaluateForMultipleBrands(
     brands: Array<{ brandId: string; companyId: string }>,
     commonContext: {
-      genericId?: string;
-      organizationId?: string;
-      region?: string;
-      customerId?: string;
+      genericId?: string | undefined;
+      organizationId?: string | undefined;
+      region?: string | undefined;
+      customerId?: string | undefined;
     },
   ): Promise<Map<string, ContractEvaluationResult>> {
     const results = new Map<string, ContractEvaluationResult>();
@@ -173,6 +173,7 @@ export class ContractEvaluationEngine {
       for (let j = i + 1; j < activeContracts.length; j++) {
         const c1 = activeContracts[i];
         const c2 = activeContracts[j];
+        if (!c1 || !c2) continue;
 
         if (c1.contractType === c2.contractType) {
           conflicts.push([c1, c2]);

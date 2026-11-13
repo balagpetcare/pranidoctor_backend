@@ -1,6 +1,6 @@
 import { requireAdminApiActor } from "@/lib/admin-auth/api-guard";
 import { jsonError, jsonOk } from "@/lib/api-response";
-import { getAiAnalyticsService } from "../../../../../../modules/ai/analytics/ai-analytics.service.js";
+import { getAiAnalyticsService } from "../../../../../../../modules/ai/analytics/ai-analytics.service.js";
 
 export async function GET() {
   const auth = await requireAdminApiActor();

@@ -12,14 +12,14 @@ export type ConflictRule = {
   priority: number;
   description: string;
   applies: boolean;
-  data?: unknown;
+  data?: unknown | undefined;
 };
 
 export type ConflictContext = {
   genericId: string;
-  brandId?: string;
-  organizationId?: string;
-  region?: string;
+  brandId?: string | undefined;
+  organizationId?: string | undefined;
+  region?: string | undefined;
   activeContracts: MedicineContractView[];
 };
 
@@ -43,6 +43,15 @@ export class ConflictResolutionEngine {
     }
 
     const winningRule = sortedRules[0];
+    if (!winningRule) {
+      return {
+        winningRuleId: null,
+        winningRuleType: 'NONE',
+        resolutionReason: 'No applicable rules found',
+        auditTrail: [],
+        overriddenRules: [],
+      };
+    }
     const overriddenRules = sortedRules.slice(1).map((r) => r.id);
 
     const auditTrail: ConflictAuditEntry[] = sortedRules.map((rule, index) => ({
@@ -201,7 +210,7 @@ export class ConflictResolutionEngine {
     }
 
     if (sponsorContracts.length === 1) {
-      return { winner: sponsorContracts[0], reason: 'Single sponsor contract' };
+      return { winner: sponsorContracts[0] ?? null, reason: 'Single sponsor contract' };
     }
 
     const sorted = [...sponsorContracts].sort((a, b) => {
@@ -211,9 +220,13 @@ export class ConflictResolutionEngine {
       return new Date(b.effectiveFrom).getTime() - new Date(a.effectiveFrom).getTime();
     });
 
+    const top = sorted[0];
+    if (!top) {
+      return { winner: null, reason: 'No sponsor contracts' };
+    }
     return {
-      winner: sorted[0],
-      reason: `Resolved by priority score (${sorted[0].priorityScore}) and effective date`,
+      winner: top,
+      reason: `Resolved by priority score (${top.priorityScore}) and effective date`,
     };
   }
 

@@ -1,4 +1,5 @@
 import { jsonError, jsonOk } from "@/lib/api-response";
+import { guardRequestBody } from "@/lib/contact-guard";
 import { PRICING_ERROR_MESSAGES_BN } from "@/lib/mobile-ai-technician/ai-service-pricing";
 import { requireMobileAiTechnicianModuleUser } from "@/lib/mobile-ai-technician/mobile-module-guard";
 import { createAiTechnicianServiceBodySchema } from "@/lib/mobile-ai-technician/technician-services-schemas";
@@ -30,6 +31,8 @@ export async function POST(request: Request) {
     return jsonError("INVALID_JSON", "অনুরোধ JSON হতে হবে", 400);
   }
 
+  const blocked = await guardRequestBody(auth.ctx.userId, "AI_SERVICE", { service: json });
+  if (blocked) return blocked;
   const parsed = createAiTechnicianServiceBodySchema.safeParse(json);
   if (!parsed.success) {
     return jsonError(

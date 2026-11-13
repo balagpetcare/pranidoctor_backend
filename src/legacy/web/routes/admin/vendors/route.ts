@@ -4,7 +4,7 @@ import {
   createVendorBodySchema,
   adminVendorListQuerySchema,
   mapVendorsError,
-} from "../../../../modules/vendors/index.js";
+} from "../../../../../modules/vendors/index.js";
 import { jsonError, jsonOk } from "@/lib/api-response";
 
 export async function GET(request: Request) {

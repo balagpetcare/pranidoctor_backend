@@ -1,6 +1,6 @@
 import { jsonError, jsonOk } from '@/lib/api-response';
-import { adminErrorMessage, requireAiAdminCapability } from '../../../../../../../../modules/ai/admin/index.js';
-import { listPromptVersionsAdmin } from '../../../../../../../../modules/ai/admin/ai-prompt-admin.service.js';
+import { adminErrorMessage, requireAiAdminCapability } from '../../../../../../../../../modules/ai/admin/index.js';
+import { listPromptVersionsAdmin } from '../../../../../../../../../modules/ai/admin/ai-prompt-admin.service.js';
 
 export async function GET(
   _request: Request,

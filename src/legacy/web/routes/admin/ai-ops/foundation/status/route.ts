@@ -5,8 +5,8 @@ import {
   getAiFoundationAdminService,
   requireAiAdminActor,
   settingsScopeQuerySchema,
-} from '../../../../../../modules/ai/admin/index.js';
-import { PLATFORM_SCOPE_KEY } from '../../../../../../modules/ai/prompts/management/prompt-management.types.js';
+} from '../../../../../../../modules/ai/admin/index.js';
+import { PLATFORM_SCOPE_KEY } from '../../../../../../../modules/ai/prompts/management/prompt-management.types.js';
 
 export async function GET(request: Request) {
   const auth = await requireAiAdminActor();

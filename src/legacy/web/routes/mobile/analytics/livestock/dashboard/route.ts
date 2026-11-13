@@ -3,7 +3,7 @@ import { requireMobileCustomer } from "@/lib/mobile-auth/guard";
 import {
   feedAnalyticsRangeQuerySchema,
   getFeedAnalyticsService,
-} from "../../../../../modules/feed-analytics/index.js";
+} from "../../../../../../../modules/feed-analytics/index.js";
 
 export async function GET(request: Request) {
   const auth = await requireMobileCustomer(request);

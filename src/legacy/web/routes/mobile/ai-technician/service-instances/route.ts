@@ -1,5 +1,6 @@
 import { jsonError, jsonOk } from "@/lib/api-response";
 import { requireMobileAiTechnicianActor } from "@/lib/mobile-ai-technician/mobile-module-guard";
+import { guardRequestBody } from "@/lib/contact-guard";
 import {
   createServiceInstanceBodySchema,
   listMyServiceInstancesQuerySchema,
@@ -42,6 +43,8 @@ export async function POST(request: Request) {
   } catch {
     return jsonError("INVALID_JSON", "JSON প্রয়োজন", 400);
   }
+  const blocked = await guardRequestBody(auth.ctx.userId, "SERVICE_INSTANCE", { instance: json });
+  if (blocked) return blocked;
   const parsed = createServiceInstanceBodySchema.safeParse(json);
   if (!parsed.success) {
     return jsonError("VALIDATION_ERROR", "তথ্য সঠিক নয়", 422, parsed.error.flatten());

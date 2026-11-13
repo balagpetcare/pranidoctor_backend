@@ -82,6 +82,17 @@ export class DiseaseReasoningOrchestratorService {
           tier: 'INSUFFICIENT',
           failClosed: true,
         },
+        // Fail closed: no automated triage while the service is off, so send the farmer to a human.
+        riskAssessment: aiCase.riskAssessment ?? {
+          urgencyTier: 'MEDIUM',
+          triageBucket: 'MEDIUM',
+          urgencyLevel: 2,
+          redFlags: [],
+          recommendationBn: 'অনুগ্রহ করে একজন ভেটেরিনারিয়ানের সাথে যোগাযোগ করুন।',
+          recommendationEn: 'Please contact a veterinarian.',
+          escalationRequired: true,
+          emergency: false,
+        },
         humanRedirect: true,
         escalationRecommended: true,
         disclaimer:

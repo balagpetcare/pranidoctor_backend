@@ -1,6 +1,6 @@
 import { jsonError, jsonOk } from '@/lib/api-response';
-import { adminErrorMessage, requireAiAdminCapability } from '../../../../../../../modules/ai/admin/index.js';
-import { getAiUsageService } from '../../../../../../../modules/ai/usage/ai-usage.service.js';
+import { adminErrorMessage, requireAiAdminCapability } from '../../../../../../../../modules/ai/admin/index.js';
+import { getAiUsageService } from '../../../../../../../../modules/ai/usage/ai-usage.service.js';
 
 export async function GET(
   request: Request,

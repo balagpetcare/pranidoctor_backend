@@ -4,7 +4,7 @@ import {
   getLivestockController,
   mapLivestockError,
   updateLivestockSchema,
-} from "../../../../../modules/livestock/index.js";
+} from "../../../../../../modules/livestock/index.js";
 
 type RouteContext = { params: Promise<{ id: string }> };
 

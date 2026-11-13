@@ -5,7 +5,7 @@ import {
   getAiProviderManagementService,
   parseJsonBody,
   requireAiAdminCapability,
-} from '../../../../../../modules/ai/admin/index.js';
+} from '../../../../../../../modules/ai/admin/index.js';
 
 export async function PUT(request: Request) {
   const auth = await requireAiAdminCapability('ai.registry.manage');

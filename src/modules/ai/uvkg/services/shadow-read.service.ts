@@ -30,7 +30,7 @@ export class ShadowReadService {
   async compareDiseaseTraversal(params: {
     feature: string;
     diseaseSlug: string;
-    edgeTypes?: string[];
+    edgeTypes?: string[] | undefined;
   }): Promise<UvkgShadowCompareResult> {
     const legacySvc = getLegacyGraphReadService();
     const traversal = getUvkgTraversalService();
@@ -76,7 +76,7 @@ export class ShadowReadService {
   async compareMedicineTraversal(params: {
     feature: string;
     genericSlug: string;
-    edgeTypes?: string[];
+    edgeTypes?: string[] | undefined;
   }): Promise<UvkgShadowCompareResult> {
     const legacySvc = getLegacyGraphReadService();
     const traversal = getUvkgTraversalService();
@@ -126,7 +126,7 @@ export class ShadowReadService {
   async compareFeedTraversal(params: {
     feature: string;
     ingredientSlug: string;
-    edgeTypes?: string[];
+    edgeTypes?: string[] | undefined;
   }): Promise<UvkgShadowCompareResult> {
     const legacySvc = getLegacyGraphReadService();
     const traversal = getUvkgTraversalService();

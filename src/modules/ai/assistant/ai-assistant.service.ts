@@ -10,6 +10,7 @@ import { getAiFoundationService } from '../foundation/ai-foundation.service.js';
 import { resolveAiResponseDisclaimer } from '../disclaimer/ai-disclaimer.resolver.js';
 import { getAiAuditService } from '../audit/ai-audit.service.js';
 import { getAiRepository } from '../ai.repository.js';
+import { maskContacts } from '../../contact-guard/detect.js';
 import { getAiVeterinaryCoreService } from '../../ai-veterinary-core/ai-veterinary-core.service.js';
 import { getAiVeterinaryRepository } from '../../ai-veterinary-core/repository/ai-veterinary.repository.js';
 import type { AiChatRequest, AiChatResponse } from '../../ai-veterinary-core/ai-veterinary-core.types.js';
@@ -122,7 +123,8 @@ export class AiAssistantService {
       },
     });
 
-    return { ...coreResponse, content: finalContent };
+    // Contact Guard: never let the assistant emit personal phone/email/messenger details.
+    return { ...coreResponse, content: maskContacts(finalContent) };
   }
 
   private async respondBlocked(

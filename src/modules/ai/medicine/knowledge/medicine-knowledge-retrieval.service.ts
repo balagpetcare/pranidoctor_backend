@@ -10,24 +10,24 @@ import { getGenericBrandMappingService } from '../mapping/generic-brand-mapping.
 import type { MedicineGenericView, MedicineBrandView } from '../medicine.types.js';
 
 export type MedicineKnowledgeRetrievalContext = {
-  genericCode?: string;
-  brandCode?: string;
-  companyCode?: string;
-  species?: LivestockSpecies;
-  indicationType?: string;
-  contraindicationType?: string;
-  interactionCheck?: boolean;
-  withdrawalInfo?: boolean;
+  genericCode?: string | undefined;
+  brandCode?: string | undefined;
+  companyCode?: string | undefined;
+  species?: LivestockSpecies | undefined;
+  indicationType?: string | undefined;
+  contraindicationType?: string | undefined;
+  interactionCheck?: boolean | undefined;
+  withdrawalInfo?: boolean | undefined;
 };
 
 export type EnrichedMedicineKnowledge = {
   knowledgeContext: KnowledgeContextPack;
   medicineContext?: {
-    generic?: MedicineGenericView;
-    brands?: MedicineBrandView[];
-    relatedGenerics?: MedicineGenericView[];
-    safetyWarnings?: string[];
-    clinicalNotes?: string[];
+    generic?: MedicineGenericView | undefined;
+    brands?: MedicineBrandView[] | undefined;
+    relatedGenerics?: MedicineGenericView[] | undefined;
+    safetyWarnings?: string[] | undefined;
+    clinicalNotes?: string[] | undefined;
   };
   retrievalMetadata: {
     medicineEntitiesFound: number;
@@ -56,9 +56,8 @@ export class MedicineKnowledgeRetrievalService {
     const retrievalRequest: RetrievalRequest = {
       query,
       profileId: 'prescription-v1', // Use medicine-focused profile
-      sessionId: sessionId || `medicine-${Date.now()}`,
       taskType: 'PRESCRIPTION_ANALYSIS',
-      species: context.species,
+      ...(context.species ? { species: context.species } : {}),
       locale: 'en',
     };
 
@@ -107,9 +106,8 @@ export class MedicineKnowledgeRetrievalService {
       const retrievalRequest: RetrievalRequest = {
         query: `${generic.genericNameEn} ${generic.drugClass || ''} ${context.species || ''}`.trim(),
         profileId: 'prescription-v1',
-        sessionId: `generic-lookup-${Date.now()}`,
         taskType: 'PRESCRIPTION_ANALYSIS',
-        species: context.species,
+        ...(context.species ? { species: context.species } : {}),
         locale: 'en',
       };
 
@@ -129,10 +127,10 @@ export class MedicineKnowledgeRetrievalService {
   async searchMedicineKnowledge(
     query: string,
     options: {
-      species?: LivestockSpecies;
-      preferGeneric?: boolean;
-      includeAlternatives?: boolean;
-      limit?: number;
+      species?: LivestockSpecies | undefined;
+      preferGeneric?: boolean | undefined;
+      includeAlternatives?: boolean | undefined;
+      limit?: number | undefined;
     }
   ): Promise<{
     matches: Array<{
@@ -148,9 +146,8 @@ export class MedicineKnowledgeRetrievalService {
     const retrievalRequest: RetrievalRequest = {
       query,
       profileId: 'prescription-v1',
-      sessionId: `medicine-search-${Date.now()}`,
       taskType: 'PRESCRIPTION_ANALYSIS',
-      species: options.species,
+      ...(options.species ? { species: options.species } : {}),
       locale: 'en',
     };
 
@@ -163,28 +160,20 @@ export class MedicineKnowledgeRetrievalService {
     });
 
     // Enhance with confidence scoring based on knowledge context
-    const enhancedMatches = await Promise.all(
-      genericMatches.items.map(async (match) => {
-        const confidence = this.calculateMedicineMatchConfidence(match, knowledgeContext, query);
-        const reasonCode = this.determineMedicineMatchReason(match, knowledgeContext);
-
-        if (match.type === 'generic') {
-          return {
-            type: 'generic' as const,
-            entity: match.generic,
-            confidence,
-            reasonCode,
-          };
-        } else {
-          return {
-            type: 'brand' as const,
-            entity: match.brand,
-            confidence,
-            reasonCode,
-          };
-        }
-      })
-    );
+    const enhancedMatches: Array<{
+      type: 'generic' | 'brand';
+      entity: MedicineGenericView | MedicineBrandView;
+      confidence: number;
+      reasonCode: string;
+    }> = [
+      ...genericMatches.generics.map((entity) => ({ type: 'generic' as const, entity })),
+      ...genericMatches.brands.map((entity) => ({ type: 'brand' as const, entity })),
+    ].map(({ type, entity }) => ({
+      type,
+      entity,
+      confidence: this.calculateMedicineMatchConfidence(entity, knowledgeContext, query),
+      reasonCode: this.determineMedicineMatchReason(entity, knowledgeContext),
+    }));
 
     // Generate suggestions for refinement
     const suggestions = this.generateSearchSuggestions(query, enhancedMatches, options);
@@ -237,7 +226,12 @@ export class MedicineKnowledgeRetrievalService {
     medicineContext: any,
     requestContext: MedicineKnowledgeRetrievalContext
   ) {
-    const metadata = {
+    const metadata: {
+      medicineEntitiesFound: number;
+      brandMappingsFound: number;
+      safetyFlagsTriggered: string[];
+      knowledgeGapsDetected: string[];
+    } = {
       medicineEntitiesFound: 0,
       brandMappingsFound: 0,
       safetyFlagsTriggered: [],
@@ -278,7 +272,7 @@ export class MedicineKnowledgeRetrievalService {
 
   private generateSafetyWarnings(
     generic: MedicineGenericView, 
-    context: { species?: LivestockSpecies; [key: string]: any }
+    context: { species?: LivestockSpecies | undefined; [key: string]: any }
   ): string[] {
     const warnings: string[] = [];
 

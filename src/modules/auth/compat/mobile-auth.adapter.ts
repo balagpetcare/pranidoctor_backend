@@ -38,7 +38,12 @@ const otpVerifySchema = z
   .strict();
 
 function deviceHintsFromBody(
-  body: { deviceKey?: string; platform?: string; pushToken?: string; appVersion?: string },
+  body: {
+    deviceKey?: string | undefined;
+    platform?: string | undefined;
+    pushToken?: string | undefined;
+    appVersion?: string | undefined;
+  },
 ): MobileDeviceHints | undefined {
   if (!body.deviceKey?.trim()) return undefined;
   return {

@@ -32,7 +32,7 @@ export type IngredientSearchParams = {
 export type NutrientRequirementLookupParams = {
   species: LivestockSpecies;
   productionStage: ProductionStage;
-  breedCategory?: BreedCategory;
+  breedCategory?: BreedCategory | undefined;
 };
 
 export type ToxicCheckResult = {

@@ -94,9 +94,9 @@ export function resolveUserSeedCounts(countArg?: number): UserSeedCounts {
 }
 
 export function parseCliArgs(argv: string[]): {
-  phone?: string;
-  userId?: string;
-  count?: number;
+  phone?: string | undefined;
+  userId?: string | undefined;
+  count?: number | undefined;
   dryRun: boolean;
   clear: boolean;
 } {

@@ -1,5 +1,5 @@
+import { Prisma } from '../../../../generated/prisma/index.js';
 import type {
-  Prisma,
   MedicineBrand,
   MedicineForm,
   BdFeedAvailability,
@@ -57,14 +57,14 @@ export class BrandRegistryService {
   readonly name = 'BrandRegistryService';
 
   async list(params?: {
-    isActive?: boolean;
-    genericId?: string;
-    companyId?: string;
-    form?: MedicineForm;
-    bdAvailability?: BdFeedAvailability;
-    search?: string;
-    limit?: number;
-    offset?: number;
+    isActive?: boolean | undefined;
+    genericId?: string | undefined;
+    companyId?: string | undefined;
+    form?: MedicineForm | undefined;
+    bdAvailability?: BdFeedAvailability | undefined;
+    search?: string | undefined;
+    limit?: number | undefined;
+    offset?: number | undefined;
   }): Promise<{ items: MedicineBrandView[]; total: number }> {
     const prisma = getPrisma();
     const where: Prisma.MedicineBrandWhereInput = {};
@@ -165,7 +165,7 @@ export class BrandRegistryService {
         mrpBdt: input.mrpBdt ?? null,
         wholesaleBdt: input.wholesaleBdt ?? null,
         bdAvailability: input.bdAvailability ?? 'WIDELY_AVAILABLE',
-        regionAvailabilityJson: input.regionAvailabilityJson ? toInputJson(input.regionAvailabilityJson) : null,
+        regionAvailabilityJson: input.regionAvailabilityJson ? toInputJson(input.regionAvailabilityJson) : Prisma.JsonNull,
         registrationNumber: input.registrationNumber ?? null,
         registrationExpiry: input.registrationExpiry ?? null,
         sortOrder: input.sortOrder ?? 0,
@@ -206,7 +206,7 @@ export class BrandRegistryService {
     if (input.wholesaleBdt !== undefined) data.wholesaleBdt = input.wholesaleBdt ?? null;
     if (input.bdAvailability !== undefined) data.bdAvailability = input.bdAvailability;
     if (input.regionAvailabilityJson !== undefined) {
-      data.regionAvailabilityJson = input.regionAvailabilityJson ? toInputJson(input.regionAvailabilityJson) : null;
+      data.regionAvailabilityJson = input.regionAvailabilityJson ? toInputJson(input.regionAvailabilityJson) : Prisma.JsonNull;
     }
     if (input.registrationNumber !== undefined) data.registrationNumber = input.registrationNumber ?? null;
     if (input.registrationExpiry !== undefined) data.registrationExpiry = input.registrationExpiry ?? null;
@@ -242,8 +242,8 @@ export class BrandRegistryService {
   }
 
   async getBrandsForGeneric(genericId: string, options?: {
-    isActive?: boolean;
-    limit?: number;
+    isActive?: boolean | undefined;
+    limit?: number | undefined;
   }): Promise<MedicineBrandView[]> {
     const result = await this.list({
       genericId,
@@ -254,8 +254,8 @@ export class BrandRegistryService {
   }
 
   async getBrandsForCompany(companyId: string, options?: {
-    isActive?: boolean;
-    limit?: number;
+    isActive?: boolean | undefined;
+    limit?: number | undefined;
   }): Promise<MedicineBrandView[]> {
     const result = await this.list({
       companyId,
@@ -266,8 +266,8 @@ export class BrandRegistryService {
   }
 
   async searchByName(query: string, options?: {
-    isActive?: boolean;
-    limit?: number;
+    isActive?: boolean | undefined;
+    limit?: number | undefined;
   }): Promise<MedicineBrandView[]> {
     const result = await this.list({
       search: query,

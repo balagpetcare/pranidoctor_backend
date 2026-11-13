@@ -27,30 +27,30 @@ export type FeedGraphEdgeType =
 
 export type FeedIngredientComposition = {
   dmPercent: number;
-  cpPercent?: number;
-  tdnPercent?: number;
-  ndfPercent?: number;
-  adfPercent?: number;
-  meValueMjPerKg?: number;
-  caPercent?: number;
-  pPercent?: number;
-  cfPercent?: number;
-  eePercent?: number;
-  ashPercent?: number;
+  cpPercent?: number | undefined;
+  tdnPercent?: number | undefined;
+  ndfPercent?: number | undefined;
+  adfPercent?: number | undefined;
+  meValueMjPerKg?: number | undefined;
+  caPercent?: number | undefined;
+  pPercent?: number | undefined;
+  cfPercent?: number | undefined;
+  eePercent?: number | undefined;
+  ashPercent?: number | undefined;
 };
 
 export type IngredientMaxInclusion = {
   species: LivestockSpecies;
   productionStage: ProductionStage;
   maxPercentDm: number;
-  reason?: string;
+  reason?: string | undefined;
 };
 
 export type AntinutrientInfo = {
   compound: string;
   threshold: string;
   effect: string;
-  mitigation?: string;
+  mitigation?: string | undefined;
 };
 
 export type SeasonalAvailability = {
@@ -62,60 +62,60 @@ export type SeasonalAvailability = {
 export type FeedIngredientInput = {
   ingredientCode: string;
   localNamesBn: string[];
-  localNamesEn?: string[];
+  localNamesEn?: string[] | undefined;
   composition: FeedIngredientComposition;
   bdAvailability: BdFeedAvailability;
-  seasonality?: SeasonalAvailability[];
-  avgPriceBdtPerKg?: number;
-  priceVolatility?: FeedPriceVolatility;
-  speciesRestrictions?: LivestockSpecies[];
-  antinutrients?: AntinutrientInfo[];
-  maxInclusions?: IngredientMaxInclusion[];
-  feedItemId?: string;
-  sourceAttributions?: string[];
+  seasonality?: SeasonalAvailability[] | undefined;
+  avgPriceBdtPerKg?: number | undefined;
+  priceVolatility?: FeedPriceVolatility | undefined;
+  speciesRestrictions?: LivestockSpecies[] | undefined;
+  antinutrients?: AntinutrientInfo[] | undefined;
+  maxInclusions?: IngredientMaxInclusion[] | undefined;
+  feedItemId?: string | undefined;
+  sourceAttributions?: string[] | undefined;
 };
 
 export type NutrientRequirementInput = {
   species: LivestockSpecies;
   productionStage: ProductionStage;
-  breedCategory?: BreedCategory;
-  weightRangeMinKg?: number;
-  weightRangeMaxKg?: number;
-  dmIntakeKgPerDay?: number;
-  dmIntakePercentBw?: number;
-  cpPercentMin?: number;
-  cpPercentMax?: number;
-  tdnPercentMin?: number;
-  meMinMjPerKg?: number;
-  ndfPercentMax?: number;
-  caPercentMin?: number;
-  pPercentMin?: number;
-  milkYieldLiters?: number;
-  adgKg?: number;
-  sourceNotes?: string;
+  breedCategory?: BreedCategory | undefined;
+  weightRangeMinKg?: number | undefined;
+  weightRangeMaxKg?: number | undefined;
+  dmIntakeKgPerDay?: number | undefined;
+  dmIntakePercentBw?: number | undefined;
+  cpPercentMin?: number | undefined;
+  cpPercentMax?: number | undefined;
+  tdnPercentMin?: number | undefined;
+  meMinMjPerKg?: number | undefined;
+  ndfPercentMax?: number | undefined;
+  caPercentMin?: number | undefined;
+  pPercentMin?: number | undefined;
+  milkYieldLiters?: number | undefined;
+  adgKg?: number | undefined;
+  sourceNotes?: string | undefined;
 };
 
 export type ToxicFeedAlertInput = {
   substance: string;
   commonNamesBn: string[];
-  commonNamesEn?: string[];
+  commonNamesEn?: string[] | undefined;
   speciesAffected: LivestockSpecies[];
   toxicThreshold: string;
-  lethalThreshold?: string;
+  lethalThreshold?: string | undefined;
   clinicalSignsBn: string[];
-  clinicalSignsEn?: string[];
-  onsetTime?: string;
+  clinicalSignsEn?: string[] | undefined;
+  onsetTime?: string | undefined;
   immediateActionBn: string;
   immediateActionEn: string;
-  vetRequired?: boolean;
-  relatedIngredientCodes?: string[];
-  sourceAttributions?: string[];
+  vetRequired?: boolean | undefined;
+  relatedIngredientCodes?: string[] | undefined;
+  sourceAttributions?: string[] | undefined;
 };
 
 export type RationIngredient = {
   ingredientCode: string;
   percentDm: number;
-  percentAsFed?: number;
+  percentAsFed?: number | undefined;
 };
 
 export type RationTemplateInput = {
@@ -124,35 +124,35 @@ export type RationTemplateInput = {
   templateNameEn: string;
   species: LivestockSpecies;
   productionStage: ProductionStage;
-  targetProduction?: string;
+  targetProduction?: string | undefined;
   ingredients: RationIngredient[];
-  concentrateRatio?: number;
-  roughageRatio?: number;
-  suitabilityNotesBn?: string;
-  suitabilityNotesEn?: string;
-  sourceAttributions?: string[];
+  concentrateRatio?: number | undefined;
+  roughageRatio?: number | undefined;
+  suitabilityNotesBn?: string | undefined;
+  suitabilityNotesEn?: string | undefined;
+  sourceAttributions?: string[] | undefined;
 };
 
 export type SeasonalCalendarInput = {
   month: number;
-  regionCode?: string;
+  regionCode?: string | undefined;
   availableIngredientCodes: string[];
-  peakIngredientCodes?: string[];
-  scarcityIngredientCodes?: string[];
-  priceIndex?: Record<string, number>;
-  guidelinesBn?: string;
-  guidelinesEn?: string;
-  sourceAttributions?: string[];
+  peakIngredientCodes?: string[] | undefined;
+  scarcityIngredientCodes?: string[] | undefined;
+  priceIndex?: Record<string, number> | undefined;
+  guidelinesBn?: string | undefined;
+  guidelinesEn?: string | undefined;
+  sourceAttributions?: string[] | undefined;
 };
 
 export type FeedKnowledgeGraphEdgeInput = {
   edgeType: FeedGraphEdgeType;
   fromEntitySlug: string;
   toEntitySlug: string;
-  weight?: number;
-  labelBn?: string;
-  labelEn?: string;
-  metadata?: Record<string, unknown>;
+  weight?: number | undefined;
+  labelBn?: string | undefined;
+  labelEn?: string | undefined;
+  metadata?: Record<string, unknown> | undefined;
 };
 
 export type FeedIngredientView = {
@@ -215,11 +215,11 @@ export type ToxicFeedAlertView = {
 export type FeedStructuredFact = {
   factId: string;
   factType: FeedStructuredFactType;
-  species?: LivestockSpecies;
-  productionStage?: ProductionStage;
-  ingredientCode?: string;
+  species?: LivestockSpecies | undefined;
+  productionStage?: ProductionStage | undefined;
+  ingredientCode?: string | undefined;
   value: number | string | boolean;
-  unit?: string;
+  unit?: string | undefined;
   evidenceLevel: string;
   confidenceScore: number;
   sourceCitation: string;

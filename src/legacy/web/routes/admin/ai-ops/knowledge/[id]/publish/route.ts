@@ -1,6 +1,6 @@
 import { requireAdminApiActor } from "@/lib/admin-auth/api-guard";
 import { jsonError, jsonOk } from "@/lib/api-response";
-import { getAiKnowledgeService } from "../../../../../../../modules/ai/knowledge/ai-knowledge.service.js";
+import { getAiKnowledgeService } from "../../../../../../../../modules/ai/knowledge/ai-knowledge.service.js";
 
 export async function POST(
   _request: Request,

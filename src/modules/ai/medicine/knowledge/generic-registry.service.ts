@@ -1,5 +1,5 @@
+import { Prisma } from '../../../../generated/prisma/index.js';
 import type {
-  Prisma,
   MedicineGeneric,
   LivestockSpecies,
 } from '../../../../generated/prisma/index.js';
@@ -43,15 +43,15 @@ export class GenericRegistryService {
   readonly name = 'GenericRegistryService';
 
   async list(params?: {
-    isActive?: boolean;
-    species?: LivestockSpecies;
-    drugClass?: string;
-    therapeuticCategory?: string;
-    search?: string;
-    bannedSubstance?: boolean;
-    controlledSubstance?: boolean;
-    limit?: number;
-    offset?: number;
+    isActive?: boolean | undefined;
+    species?: LivestockSpecies | undefined;
+    drugClass?: string | undefined;
+    therapeuticCategory?: string | undefined;
+    search?: string | undefined;
+    bannedSubstance?: boolean | undefined;
+    controlledSubstance?: boolean | undefined;
+    limit?: number | undefined;
+    offset?: number | undefined;
   }): Promise<{ items: MedicineGenericView[]; total: number }> {
     const prisma = getPrisma();
     const where: Prisma.MedicineGenericWhereInput = {};
@@ -136,15 +136,15 @@ export class GenericRegistryService {
         antimicrobialClass: input.antimicrobialClass ?? null,
         therapeuticCategory: input.therapeuticCategory ?? null,
         species: input.species ?? [],
-        indicationsJson: input.indicationsJson ? toInputJson(input.indicationsJson) : null,
-        contraindicationsJson: input.contraindicationsJson ? toInputJson(input.contraindicationsJson) : null,
+        indicationsJson: input.indicationsJson ? toInputJson(input.indicationsJson) : Prisma.JsonNull,
+        contraindicationsJson: input.contraindicationsJson ? toInputJson(input.contraindicationsJson) : Prisma.JsonNull,
         prescriptionRequired: input.prescriptionRequired ?? true,
         bannedSubstance: input.bannedSubstance ?? false,
         controlledSubstance: input.controlledSubstance ?? false,
         defaultWithdrawalMeatDays: input.defaultWithdrawalMeatDays ?? null,
         defaultWithdrawalMilkDays: input.defaultWithdrawalMilkDays ?? null,
         knowledgeEntryId: input.knowledgeEntryId ?? null,
-        sourceAttributionsJson: input.sourceAttributionsJson ? toInputJson(input.sourceAttributionsJson) : null,
+        sourceAttributionsJson: input.sourceAttributionsJson ? toInputJson(input.sourceAttributionsJson) : Prisma.JsonNull,
       },
       include: { _count: { select: { brands: true } } },
     });
@@ -164,10 +164,10 @@ export class GenericRegistryService {
     if (input.therapeuticCategory !== undefined) data.therapeuticCategory = input.therapeuticCategory ?? null;
     if (input.species !== undefined) data.species = input.species;
     if (input.indicationsJson !== undefined) {
-      data.indicationsJson = input.indicationsJson ? toInputJson(input.indicationsJson) : null;
+      data.indicationsJson = input.indicationsJson ? toInputJson(input.indicationsJson) : Prisma.JsonNull;
     }
     if (input.contraindicationsJson !== undefined) {
-      data.contraindicationsJson = input.contraindicationsJson ? toInputJson(input.contraindicationsJson) : null;
+      data.contraindicationsJson = input.contraindicationsJson ? toInputJson(input.contraindicationsJson) : Prisma.JsonNull;
     }
     if (input.prescriptionRequired !== undefined) data.prescriptionRequired = input.prescriptionRequired;
     if (input.bannedSubstance !== undefined) data.bannedSubstance = input.bannedSubstance;
@@ -180,7 +180,7 @@ export class GenericRegistryService {
     }
     if (input.knowledgeEntryId !== undefined) data.knowledgeEntryId = input.knowledgeEntryId ?? null;
     if (input.sourceAttributionsJson !== undefined) {
-      data.sourceAttributionsJson = input.sourceAttributionsJson ? toInputJson(input.sourceAttributionsJson) : null;
+      data.sourceAttributionsJson = input.sourceAttributionsJson ? toInputJson(input.sourceAttributionsJson) : Prisma.JsonNull;
     }
 
     const row = await prisma.medicineGeneric.update({
@@ -206,8 +206,8 @@ export class GenericRegistryService {
   }
 
   async getActiveGenerics(params?: {
-    species?: LivestockSpecies;
-    limit?: number;
+    species?: LivestockSpecies | undefined;
+    limit?: number | undefined;
   }): Promise<MedicineGenericView[]> {
     const result = await this.list({
       isActive: true,
@@ -219,8 +219,8 @@ export class GenericRegistryService {
   }
 
   async searchByName(query: string, options?: {
-    species?: LivestockSpecies;
-    limit?: number;
+    species?: LivestockSpecies | undefined;
+    limit?: number | undefined;
   }): Promise<MedicineGenericView[]> {
     const result = await this.list({
       search: query,

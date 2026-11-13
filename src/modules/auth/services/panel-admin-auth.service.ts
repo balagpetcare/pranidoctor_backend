@@ -268,7 +268,7 @@ export class PanelAdminAuthService {
           email: user.email,
           displayName,
           name: displayName ?? user.email,
-          role: user.role,
+          role: sessionRole,
         },
       },
     };

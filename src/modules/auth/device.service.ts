@@ -10,9 +10,9 @@ import { getRefreshTokenService } from './refresh-token.service.js';
 export type RegisterDeviceInput = {
   userId: string;
   deviceKey: string;
-  platform?: string;
-  pushToken?: string;
-  appVersion?: string;
+  platform?: string | undefined;
+  pushToken?: string | undefined;
+  appVersion?: string | undefined;
 };
 
 export type DeviceListItem = {

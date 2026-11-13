@@ -7,10 +7,10 @@ import {
 } from '../../../../generated/prisma/index.js';
 
 export type FeedEntityListFilters = {
-  search?: string;
-  status?: 'DRAFT' | 'IN_REVIEW' | 'PUBLISHED' | 'DEPRECATED' | 'ALL' | string;
-  bdAvailability?: BdFeedAvailability;
-  species?: LivestockSpecies;
+  search?: string | undefined;
+  status?: 'DRAFT' | 'IN_REVIEW' | 'PUBLISHED' | 'DEPRECATED' | 'ALL' | string | undefined;
+  bdAvailability?: BdFeedAvailability | undefined;
+  species?: LivestockSpecies | undefined;
 };
 
 type FeedListEntityType = 'FEED_INGREDIENT' | 'TOXIC_FEED_ALERT';

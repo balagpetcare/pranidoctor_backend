@@ -34,11 +34,11 @@ export class MedicineAdminService {
   readonly name = 'MedicineAdminService';
 
   async listCompanies(params: {
-    status?: VetCompanyStatus;
-    isVerified?: boolean;
-    search?: string;
-    limit?: number;
-    offset?: number;
+    status?: VetCompanyStatus | undefined;
+    isVerified?: boolean | undefined;
+    search?: string | undefined;
+    limit?: number | undefined;
+    offset?: number | undefined;
   }): Promise<{ items: VetCompanyView[]; total: number }> {
     return getCompanyRegistryService().list(params);
   }
@@ -97,15 +97,15 @@ export class MedicineAdminService {
   }
 
   async listGenerics(params: {
-    isActive?: boolean;
-    species?: LivestockSpecies;
-    drugClass?: string;
-    therapeuticCategory?: string;
-    search?: string;
-    bannedSubstance?: boolean;
-    controlledSubstance?: boolean;
-    limit?: number;
-    offset?: number;
+    isActive?: boolean | undefined;
+    species?: LivestockSpecies | undefined;
+    drugClass?: string | undefined;
+    therapeuticCategory?: string | undefined;
+    search?: string | undefined;
+    bannedSubstance?: boolean | undefined;
+    controlledSubstance?: boolean | undefined;
+    limit?: number | undefined;
+    offset?: number | undefined;
   }): Promise<{ items: MedicineGenericView[]; total: number }> {
     return getGenericRegistryService().list(params);
   }
@@ -163,14 +163,14 @@ export class MedicineAdminService {
   }
 
   async listBrands(params: {
-    isActive?: boolean;
-    genericId?: string;
-    companyId?: string;
-    form?: MedicineForm;
-    bdAvailability?: BdFeedAvailability;
-    search?: string;
-    limit?: number;
-    offset?: number;
+    isActive?: boolean | undefined;
+    genericId?: string | undefined;
+    companyId?: string | undefined;
+    form?: MedicineForm | undefined;
+    bdAvailability?: BdFeedAvailability | undefined;
+    search?: string | undefined;
+    limit?: number | undefined;
+    offset?: number | undefined;
   }): Promise<{ items: MedicineBrandView[]; total: number }> {
     return getBrandRegistryService().list(params);
   }
@@ -237,8 +237,8 @@ export class MedicineAdminService {
   }
 
   async searchMedicines(query: string, options?: {
-    species?: LivestockSpecies;
-    limit?: number;
+    species?: LivestockSpecies | undefined;
+    limit?: number | undefined;
   }) {
     return getMedicineKnowledgeService().searchMedicines(query, options);
   }

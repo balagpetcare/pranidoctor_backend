@@ -1,6 +1,6 @@
 import { requireAdminApiActor } from "@/lib/admin-auth/api-guard";
 import { jsonError, jsonOk } from "@/lib/api-response";
-import { getKnowledgeImportPipelineService } from "../../../../../../modules/ai/knowledge-ingestion/pipeline/import-pipeline.service.js";
+import { getKnowledgeImportPipelineService } from "../../../../../../../modules/ai/knowledge-ingestion/pipeline/import-pipeline.service.js";
 
 export async function GET(request: Request) {
   const auth = await requireAdminApiActor();

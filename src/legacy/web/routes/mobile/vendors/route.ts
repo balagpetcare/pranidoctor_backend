@@ -4,7 +4,7 @@ import {
   getVendorsService,
   mapVendorsError,
   mobileVendorListQuerySchema,
-} from "../../../../modules/vendors/index.js";
+} from "../../../../../modules/vendors/index.js";
 
 export async function GET(request: Request) {
   const auth = await requireMobileCustomer(request);

@@ -3,7 +3,7 @@ import {
   adminErrorMessage,
   getAiModelRegistryService,
   requireAiAdminCapability,
-} from '../../../../../../../../modules/ai/admin/index.js';
+} from '../../../../../../../../../modules/ai/admin/index.js';
 
 export async function GET(
   _request: Request,

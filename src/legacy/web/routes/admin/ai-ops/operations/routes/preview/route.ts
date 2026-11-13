@@ -1,5 +1,5 @@
 import { jsonError, jsonOk } from '@/lib/api-response';
-import { adminErrorMessage, getAiOperationsService, requireAiAdminCapability } from '../../../../../../../modules/ai/admin/index.js';
+import { adminErrorMessage, getAiOperationsService, requireAiAdminCapability } from '../../../../../../../../modules/ai/admin/index.js';
 
 export async function GET(request: Request) {
   const auth = await requireAiAdminCapability('ai.ops.view');

@@ -5,20 +5,20 @@ import { getBrandRegistryService } from '../knowledge/brand-registry.service.js'
 
 export type SafetyContext = {
   species: LivestockSpecies;
-  age?: number; // in months
-  weight?: number; // in kg
-  sex?: 'MALE' | 'FEMALE' | 'CASTRATED';
-  isPregnant?: boolean;
-  isLactating?: boolean;
-  gestationStage?: number; // in weeks
-  lactationStage?: number; // in weeks
-  previousMedications?: string[]; // generic codes
-  currentMedications?: string[]; // generic codes
-  medicalConditions?: string[];
-  allergies?: string[];
-  productionPurpose?: 'MEAT' | 'MILK' | 'EGG' | 'BREEDING' | 'WORK';
-  slaughterDate?: Date;
-  lastMilkingDate?: Date;
+  age?: number | undefined; // in months
+  weight?: number | undefined; // in kg
+  sex?: 'MALE' | 'FEMALE' | 'CASTRATED' | undefined;
+  isPregnant?: boolean | undefined;
+  isLactating?: boolean | undefined;
+  gestationStage?: number | undefined; // in weeks
+  lactationStage?: number | undefined; // in weeks
+  previousMedications?: string[] | undefined; // generic codes
+  currentMedications?: string[] | undefined; // generic codes
+  medicalConditions?: string[] | undefined;
+  allergies?: string[] | undefined;
+  productionPurpose?: 'MEAT' | 'MILK' | 'EGG' | 'BREEDING' | 'WORK' | undefined;
+  slaughterDate?: Date | undefined;
+  lastMilkingDate?: Date | undefined;
 };
 
 export type SafetyViolation = {
@@ -28,8 +28,8 @@ export type SafetyViolation = {
   message: string;
   details: string;
   recommendation: string;
-  regulatoryBasis?: string;
-  alternatives?: string[];
+  regulatoryBasis?: string | undefined;
+  alternatives?: string[] | undefined;
 };
 
 export type SafetyAssessmentResult = {
@@ -497,7 +497,7 @@ export class ComprehensiveSafetyEngine {
       requirements.milk = { days: milkWithdrawal.withdrawalDays, notes: milkWithdrawal.notes };
     }
 
-    if (context.species === 'POULTRY' || context.species === 'DUCK') {
+    if (context.species === 'CHICKEN' || context.species === 'DUCK') {
       const eggWithdrawal = await this.therapeuticClassification.getWithdrawalInformation(
         generic.genericCode,
         context.species,
@@ -587,9 +587,9 @@ export class ComprehensiveSafetyEngine {
 
   private getMaxDailyDose(drugClass: string, species: LivestockSpecies, weight: number): number {
     // Simplified dosing guidelines - in production this would be comprehensive
-    const guidelines: Record<string, Record<LivestockSpecies, number>> = {
-      'PENICILLIN': { CATTLE: 20, GOAT: 25, SHEEP: 25, POULTRY: 30, DUCK: 30, FISH: 10 },
-      'TETRACYCLINE': { CATTLE: 15, GOAT: 20, SHEEP: 20, POULTRY: 25, DUCK: 25, FISH: 8 },
+    const guidelines: Record<string, Partial<Record<LivestockSpecies, number>>> = {
+      'PENICILLIN': { COW: 20, BUFFALO: 20, GOAT: 25, SHEEP: 25, CHICKEN: 30, DUCK: 30 },
+      'TETRACYCLINE': { COW: 15, BUFFALO: 15, GOAT: 20, SHEEP: 20, CHICKEN: 25, DUCK: 25 },
     };
 
     return (guidelines[drugClass]?.[species] || 10) * weight; // mg/kg/day * weight
@@ -600,9 +600,19 @@ export class ComprehensiveSafetyEngine {
     return ['Consult veterinarian for species-appropriate alternatives'];
   }
 
-  private async checkMultipleDrugInteractions(genericCodes: string[]) {
-    // This would check all pairwise interactions
-    return []; // Simplified for now
+  // TODO(safety): pairwise interaction checking is not implemented yet — returns no interactions.
+  private async checkMultipleDrugInteractions(_genericCodes: string[]): Promise<
+    Array<{
+      medicine1: string;
+      medicine2: string;
+      interactionType: 'UNKNOWN' | 'TOXIC' | 'SYNERGISTIC' | 'ANTAGONISTIC';
+      severity: 'LOW' | 'HIGH' | 'MEDIUM' | 'CRITICAL';
+      mechanism: string;
+      clinicalEffect: string;
+      management: string;
+    }>
+  > {
+    return [];
   }
 
   private async assessCumulativeEffects(genericCodes: string[]): Promise<string[]> {

@@ -29,9 +29,8 @@ export class SimplexSolver {
 
     const c: number[] = new Array(numVars).fill(0);
     for (let i = 0; i < numVars; i++) {
-      c[i] = problem.objective === 'minimize'
-        ? problem.variables[i].coefficient
-        : -problem.variables[i].coefficient;
+      const coef = problem.variables[i]!.coefficient;
+      c[i] = problem.objective === 'minimize' ? coef : -coef;
     }
 
     const A: number[][] = [];
@@ -40,7 +39,7 @@ export class SimplexSolver {
     const artificialVarsNeeded: number[] = [];
 
     for (let i = 0; i < numConstraints; i++) {
-      const constraint = problem.constraints[i];
+      const constraint = problem.constraints[i]!;
       const row = new Array(numVars).fill(0);
 
       for (const v of constraint.variables) {
@@ -68,8 +67,9 @@ export class SimplexSolver {
     const totalCols = numVars + totalSlack + totalArtificial;
 
     for (let i = 0; i < numConstraints; i++) {
-      while (A[i].length < totalCols) {
-        A[i].push(0);
+      const rowI = A[i]!;
+      while (rowI.length < totalCols) {
+        rowI.push(0);
       }
     }
 
@@ -81,22 +81,22 @@ export class SimplexSolver {
     for (const s of slackVarsNeeded) {
       const constraintIdx = s >= 0 ? s : -(s + 1);
       const sign = s >= 0 ? 1 : -1;
-      A[constraintIdx][slackIdx] = sign;
+      A[constraintIdx]![slackIdx] = sign;
       slackIdx++;
     }
 
     let artIdx = numVars + totalSlack;
     for (const a of artificialVarsNeeded) {
-      A[a][artIdx] = 1;
+      A[a]![artIdx] = 1;
       c[artIdx] = 1e6;
       artIdx++;
     }
 
     for (let i = 0; i < numVars; i++) {
-      const v = problem.variables[i];
+      const v = problem.variables[i]!;
       if (v.lowerBound > 0) {
         for (let j = 0; j < numConstraints; j++) {
-          b[j] -= A[j][i] * v.lowerBound;
+          b[j] = b[j]! - A[j]![i]! * v.lowerBound;
         }
       }
     }
@@ -115,11 +115,11 @@ export class SimplexSolver {
   private runSimplex(sf: StandardFormProblem): SimplexResult {
     const { A, b, c } = sf;
     const numRows = A.length;
-    const numCols = A[0].length;
+    const numCols = A[0]!.length;
 
     const tableau: number[][] = [];
     for (let i = 0; i < numRows; i++) {
-      tableau.push([...A[i], b[i]]);
+      tableau.push([...A[i]!, b[i]!]);
     }
     tableau.push([...c, 0]);
 
@@ -130,14 +130,14 @@ export class SimplexSolver {
 
       let foundBasic = -1;
       for (let j = artStart; j < numCols; j++) {
-        if (A[i][j] === 1 && this.columnHasOnlyOneOne(A, j, numRows)) {
+        if (A[i]![j] === 1 && this.columnHasOnlyOneOne(A, j, numRows)) {
           foundBasic = j;
           break;
         }
       }
       if (foundBasic < 0) {
         for (let j = slackStart; j < artStart; j++) {
-          if (A[i][j] === 1 && this.columnHasOnlyOneOne(A, j, numRows)) {
+          if (A[i]![j] === 1 && this.columnHasOnlyOneOne(A, j, numRows)) {
             foundBasic = j;
             break;
           }
@@ -149,9 +149,11 @@ export class SimplexSolver {
     for (let iter = 0; iter < this.maxIterations; iter++) {
       let pivotCol = -1;
       let minC = -this.epsilon;
+      const objRow = tableau[numRows]!;
       for (let j = 0; j < numCols; j++) {
-        if (tableau[numRows][j] < minC) {
-          minC = tableau[numRows][j];
+        const cj = objRow[j]!;
+        if (cj < minC) {
+          minC = cj;
           pivotCol = j;
         }
       }
@@ -159,7 +161,7 @@ export class SimplexSolver {
       if (pivotCol < 0) {
         const artStart = sf.numOriginalVars + sf.numSlackVars;
         for (let i = 0; i < numRows; i++) {
-          if (basicVars[i] >= artStart && tableau[i][numCols] > this.epsilon) {
+          if (basicVars[i]! >= artStart && tableau[i]![numCols]! > this.epsilon) {
             return { status: 'infeasible', values: new Map(), objectiveValue: Infinity };
           }
         }
@@ -169,8 +171,9 @@ export class SimplexSolver {
       let pivotRow = -1;
       let minRatio = Infinity;
       for (let i = 0; i < numRows; i++) {
-        if (tableau[i][pivotCol] > this.epsilon) {
-          const ratio = tableau[i][numCols] / tableau[i][pivotCol];
+        const colVal = tableau[i]![pivotCol]!;
+        if (colVal > this.epsilon) {
+          const ratio = tableau[i]![numCols]! / colVal;
           if (ratio >= 0 && ratio < minRatio) {
             minRatio = ratio;
             pivotRow = i;
@@ -183,16 +186,18 @@ export class SimplexSolver {
       }
 
       basicVars[pivotRow] = pivotCol;
-      const pivotVal = tableau[pivotRow][pivotCol];
+      const pivotRowArr = tableau[pivotRow]!;
+      const pivotVal = pivotRowArr[pivotCol]!;
       for (let j = 0; j <= numCols; j++) {
-        tableau[pivotRow][j] /= pivotVal;
+        pivotRowArr[j] = pivotRowArr[j]! / pivotVal;
       }
 
       for (let i = 0; i <= numRows; i++) {
         if (i !== pivotRow) {
-          const factor = tableau[i][pivotCol];
+          const rowArr = tableau[i]!;
+          const factor = rowArr[pivotCol]!;
           for (let j = 0; j <= numCols; j++) {
-            tableau[i][j] -= factor * tableau[pivotRow][j];
+            rowArr[j] = rowArr[j]! - factor * pivotRowArr[j]!;
           }
         }
       }
@@ -200,7 +205,7 @@ export class SimplexSolver {
 
     const values = new Map<number, number>();
     for (let i = 0; i < numRows; i++) {
-      values.set(basicVars[i], tableau[i][numCols]);
+      values.set(basicVars[i]!, tableau[i]![numCols]!);
     }
 
     const artStart = sf.numOriginalVars + sf.numSlackVars;
@@ -211,7 +216,7 @@ export class SimplexSolver {
       }
     }
 
-    const objectiveValue = -tableau[numRows][numCols];
+    const objectiveValue = -tableau[numRows]![numCols]!;
 
     return { status: 'optimal', values, objectiveValue };
   }
@@ -219,8 +224,9 @@ export class SimplexSolver {
   private columnHasOnlyOneOne(A: number[][], col: number, numRows: number): boolean {
     let countOnes = 0;
     for (let i = 0; i < numRows; i++) {
-      if (Math.abs(A[i][col]) > this.epsilon) {
-        if (Math.abs(A[i][col] - 1) < this.epsilon) {
+      const cell = A[i]![col]!;
+      if (Math.abs(cell) > this.epsilon) {
+        if (Math.abs(cell - 1) < this.epsilon) {
           countOnes++;
         } else {
           return false;
@@ -241,7 +247,7 @@ export class SimplexSolver {
 
     const variables = new Map<string, number>();
     for (let i = 0; i < problem.variables.length; i++) {
-      const v = problem.variables[i];
+      const v = problem.variables[i]!;
       let val = result.values.get(i) ?? 0;
       val += v.lowerBound;
       val = Math.max(v.lowerBound, Math.min(v.upperBound, val));

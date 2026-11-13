@@ -4,7 +4,7 @@ import { requireMobileCustomer } from "@/lib/mobile-auth/guard";
 import {
   getLivestockController,
   mapLivestockError,
-} from "../../../../../../modules/livestock/index.js";
+} from "../../../../../../../modules/livestock/index.js";
 
 type RouteContext = { params: Promise<{ id: string }> };
 

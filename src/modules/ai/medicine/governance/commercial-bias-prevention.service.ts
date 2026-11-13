@@ -88,9 +88,9 @@ export class CommercialBiasPreventionService {
     rankedBrands: RankedBrand[],
     context: {
       genericCode: string;
-      species?: LivestockSpecies;
-      isEmergency?: boolean;
-      userType?: 'FARMER' | 'VET' | 'TECHNICIAN';
+      species?: LivestockSpecies | undefined;
+      isEmergency?: boolean | undefined;
+      userType?: 'FARMER' | 'VET' | 'TECHNICIAN' | undefined;
     }
   ): Promise<GovernanceResult> {
     const originalRanking = [...rankedBrands];
@@ -137,7 +137,7 @@ export class CommercialBiasPreventionService {
    */
   private async assessBrandSafety(
     brand: RankedBrand,
-    context: { genericCode: string; species?: LivestockSpecies; isEmergency?: boolean }
+    context: { genericCode: string; species?: LivestockSpecies | undefined; isEmergency?: boolean | undefined }
   ): Promise<SafetyAssessment> {
     // Get therapeutic classification and safety info
     const classification = await this.therapeuticClassification.getTherapeuticClassification(context.genericCode);
@@ -300,9 +300,12 @@ export class CommercialBiasPreventionService {
     const governanceActions: GovernanceResult['governanceActions'] = [];
 
     for (let i = 0; i < brands.length; i++) {
-      const brand = { ...brands[i] };
+      const source = brands[i];
       const safetyAssessment = safetyAssessments[i];
       const biasAssessment = biasAssessments[i];
+      // Fail closed: a brand without both a safety and a bias assessment is never ranked.
+      if (!source || !safetyAssessment || !biasAssessment) continue;
+      const brand = { ...source };
       const originalScore = brand.totalScore;
 
       // SAFETY FIRST: Block unsafe medicines
