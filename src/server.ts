@@ -235,6 +235,25 @@ async function bootstrap(): Promise<void> {
       node: process.version,
     });
     startEscalationMonitoring();
+    // Refunds for unanswered paid requests must not depend on a separate worker process being up.
+    // Every sweep step is a conditional update, so running here and in the worker together is safe.
+    if (process.env['SERVICE_SWEEPER'] !== 'off') {
+      void import('./modules/service-flow/sweeper.js').then((m) =>
+        m.startSweeper(30_000, (e) => logInfo('service sweeper failed', { error: e instanceof Error ? e.message : String(e) })),
+      );
+    }
+    // Vaccination reminders are claimed with a conditional update, so server + worker can both run this.
+    if (process.env['VACCINATION_SWEEPER'] !== 'off') {
+      void import('./modules/vaccination/reminder.service.js').then((m) =>
+        m.startVaccinationSweeper(5 * 60_000, (e) => logInfo('vaccination sweeper failed', { error: e instanceof Error ? e.message : String(e) })),
+      );
+    }
+    // Deworming reminders use the same conditional-claim pattern.
+    if (process.env['DEWORMING_SWEEPER'] !== 'off') {
+      void import('./modules/deworming/reminder.service.js').then((m) =>
+        m.startDewormSweeper(5 * 60_000, (e) => logInfo('deworming sweeper failed', { error: e instanceof Error ? e.message : String(e) })),
+      );
+    }
   });
 
   server.keepAliveTimeout = 65000;

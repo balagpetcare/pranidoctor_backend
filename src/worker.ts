@@ -90,6 +90,38 @@ async function bootstrap(): Promise<void> {
     process.exit(1);
   }
 
+  try {
+    const { bootstrapMediaVideoWorker } = await import('./modules/media/video/media.worker.bootstrap.js');
+    await bootstrapMediaVideoWorker(config);
+  } catch (error) {
+    logger.error({ msg: 'Failed to start media video worker', error });
+    process.exit(1);
+  }
+
+  try {
+    const { startSweeper } = await import('./modules/service-flow/sweeper.js');
+    startSweeper(30_000, (error) => logger.error({ msg: 'Service sweeper failed', error }));
+    logger.info({ msg: 'Service sweeper started (unanswered-request refunds, unpaid holds, location trail cleanup)' });
+  } catch (error) {
+    logger.error({ msg: 'Failed to start service sweeper', error });
+  }
+
+  try {
+    const { startVaccinationSweeper } = await import('./modules/vaccination/reminder.service.js');
+    startVaccinationSweeper(5 * 60_000, (error) => logger.error({ msg: 'Vaccination sweeper failed', error }));
+    logger.info({ msg: 'Vaccination reminder sweeper started' });
+  } catch (error) {
+    logger.error({ msg: 'Failed to start vaccination sweeper', error });
+  }
+
+  try {
+    const { startDewormSweeper } = await import('./modules/deworming/reminder.service.js');
+    startDewormSweeper(5 * 60_000, (error) => logger.error({ msg: 'Deworming sweeper failed', error }));
+    logger.info({ msg: 'Deworming reminder sweeper started' });
+  } catch (error) {
+    logger.error({ msg: 'Failed to start deworming sweeper', error });
+  }
+
   logger.info({ msg: 'Worker ready' });
 
   const shutdown = async (signal: string): Promise<void> => {
