@@ -22,6 +22,7 @@ import {
   type NutrientReport,
   type RationLine,
   type RationRequirement,
+  type RationSource,
   type Shortfall,
 } from './types.js';
 
@@ -31,12 +32,24 @@ const TOL = 1e-6;
 
 interface Candidate {
   ing: FormulationIngredient;
-  /** cost of 1 kg DM, BDT */
+  source: RationSource;
+  /** cash cost of 1 kg DM, BDT (0 for own stock) — drives the budget constraint */
   costPerDmKg: number;
+  /** objective weight per kg DM (cash + a tiny own-stock value, minus preference discount) */
+  objPerDmKg: number;
+  /** cash price per kg as-fed (0 for own stock) */
+  cashPriceAsFed: number;
+  /** market price per kg as-fed, when known */
+  marketPriceAsFed: number;
   lb: number;
   ub: number;
+  /** true when the same ingredient also appears as another candidate (OWN + PURCHASED) */
+  split: boolean;
   isRoughage: boolean;
 }
+
+const OWN_TIE_BREAK = 1e-3; // own stock is nearly free but not exactly, so the LP stays deterministic
+const PREFERRED_DISCOUNT = 0.9;
 
 function round(v: number, d: number): number {
   const f = 10 ** d;
@@ -66,7 +79,8 @@ function selectCandidates(
       drop(ing.code, 'BAD_DRY_MATTER');
       continue;
     }
-    if (!(Number.isFinite(ing.priceTkPerKgAsFed) && ing.priceTkPerKgAsFed > 0)) {
+    // Farm-supply ingredients may be own-stock only (no price needed); that case is handled below.
+    if (!ing.farm && !(Number.isFinite(ing.priceTkPerKgAsFed) && ing.priceTkPerKgAsFed > 0)) {
       drop(ing.code, 'PRICE_MISSING');
       continue;
     }
@@ -79,26 +93,94 @@ function selectCandidates(
     if (hard.some((k) => req.minimums[k] != null && ing.composition[k] == null)) missingMin.push(ing.code);
 
     const dmFrac = ing.dmPercent / 100;
-    const stockCap =
-      ing.availableAsFedKg != null ? (ing.availableAsFedKg * dmFrac) / req.dmIntakeKg : Infinity;
-    let ub = Math.min(1, ing.maxPercentDm != null ? ing.maxPercentDm / 100 : 1, stockCap);
-    let lb = ing.minPercentDm != null ? ing.minPercentDm / 100 : 0;
-    if (lb > ub) {
-      warnings.push({
-        code: 'INCLUSION_BOUNDS_CONFLICT',
-        message: `${ing.code}: ন্যূনতম পরিমাণ সর্বোচ্চ সীমা/মজুতের চেয়ে বেশি; সীমা অনুযায়ী ধরা হয়েছে`,
-        ingredients: [ing.code],
-      });
-      lb = ub;
+    const priceOk = Number.isFinite(ing.priceTkPerKgAsFed) && ing.priceTkPerKgAsFed > 0;
+    const toFrac = (kgAsFed: number): number => (kgAsFed * dmFrac) / req.dmIntakeKg;
+    const maxFrac = ing.maxPercentDm != null ? ing.maxPercentDm / 100 : 1;
+    const minFrac = ing.minPercentDm != null ? ing.minPercentDm / 100 : 0;
+
+    interface Variant {
+      source: RationSource;
+      cap: number;
+      cash: number;
+      market: number;
     }
-    if (ub < 0) ub = 0;
-    out.push({
-      ing,
-      costPerDmKg: ing.priceTkPerKgAsFed / dmFrac,
-      lb,
-      ub,
-      isRoughage: ROUGHAGE_CLASSES.includes(ing.klass),
-    });
+    const variants: Variant[] = [];
+    const farm = ing.farm;
+    if (!farm) {
+      if (!priceOk) {
+        drop(ing.code, 'PRICE_MISSING');
+        continue;
+      }
+      variants.push({
+        source: 'PURCHASED',
+        cap: ing.availableAsFedKg != null ? toFrac(ing.availableAsFedKg) : Infinity,
+        cash: ing.priceTkPerKgAsFed,
+        market: ing.priceTkPerKgAsFed,
+      });
+    } else {
+      const own = farm.ownStockKgPerDay ?? 0;
+      if (own > 0) {
+        variants.push({
+          source: 'OWN',
+          cap: toFrac(own),
+          cash: 0,
+          market: farm.ownValueTkPerKgAsFed ?? (priceOk ? ing.priceTkPerKgAsFed : 0),
+        });
+      }
+      const buyable = farm.canPurchase !== false && (farm.purchaseMaxKgPerDay == null || farm.purchaseMaxKgPerDay > 0);
+      if (buyable) {
+        if (priceOk) {
+          variants.push({
+            source: 'PURCHASED',
+            cap: farm.purchaseMaxKgPerDay != null ? toFrac(farm.purchaseMaxKgPerDay) : Infinity,
+            cash: ing.priceTkPerKgAsFed,
+            market: ing.priceTkPerKgAsFed,
+          });
+        } else if (own > 0) {
+          warnings.push({
+            code: 'PURCHASE_PRICE_MISSING',
+            message: `${ing.code}: কেনার দাম নেই — শুধু নিজের মজুত ব্যবহার হবে`,
+            ingredients: [ing.code],
+          });
+        } else {
+          drop(ing.code, 'PRICE_MISSING');
+          continue;
+        }
+      }
+      if (variants.length === 0) {
+        drop(ing.code, 'NOT_AVAILABLE');
+        continue;
+      }
+    }
+
+    const split = variants.length > 1;
+    for (const v of variants) {
+      let ub = Math.min(1, maxFrac, v.cap);
+      let lb = split ? 0 : minFrac;
+      if (lb > ub) {
+        warnings.push({
+          code: 'INCLUSION_BOUNDS_CONFLICT',
+          message: `${ing.code}: ন্যূনতম পরিমাণ সর্বোচ্চ সীমা/মজুতের চেয়ে বেশি; সীমা অনুযায়ী ধরা হয়েছে`,
+          ingredients: [ing.code],
+        });
+        lb = ub;
+      }
+      if (ub < 0) ub = 0;
+      const cashPerDm = v.cash / dmFrac;
+      const baseObj = v.source === 'OWN' ? (Math.max(v.market * OWN_TIE_BREAK, 0) + 1e-6) / dmFrac : cashPerDm;
+      out.push({
+        ing,
+        source: v.source,
+        costPerDmKg: cashPerDm,
+        objPerDmKg: ing.preferred ? baseObj * PREFERRED_DISCOUNT : baseObj,
+        cashPriceAsFed: v.cash,
+        marketPriceAsFed: v.market,
+        lb,
+        ub,
+        split,
+        isRoughage: ROUGHAGE_CLASSES.includes(ing.klass),
+      });
+    }
   }
 
   for (const [why, codes] of Object.entries(dropped)) {
@@ -109,6 +191,8 @@ function selectCandidates(
           ? 'দাম ছাড়া উপাদান বাদ দেওয়া হয়েছে — দাম দিন'
           : why === 'EXCLUDED_CLASS'
             ? 'মিনারেল/ভিটামিন/অ্যাডিটিভ এই ইঞ্জিনের বাইরে — বাদ'
+            : why === 'NOT_AVAILABLE'
+              ? 'নিজের মজুত নেই এবং কেনা যাবে না — উপাদান বাদ'
             : why === 'BAD_DRY_MATTER'
               ? 'শুষ্ক পদার্থের তথ্য ভুল — উপাদান বাদ'
               : 'উপাদানের পুষ্টি-তথ্য অনুপস্থিত — বাদ',
@@ -193,10 +277,33 @@ function buildModel(
     rows.push({ coeffs: c, rel: 'le', rhs: req.roughageMaxPercentDm / 100 });
   }
 
-  const costPerFraction = cands.map((cd) => cd.costPerDmKg * req.dmIntakeKg);
+  // Inclusion limits of an ingredient that is split into OWN + PURCHASED apply to the two together.
+  const groups = new Map<string, number[]>();
+  cands.forEach((cd, i) => {
+    if (cd.split) groups.set(cd.ing.code, [...(groups.get(cd.ing.code) ?? []), i]);
+  });
+  for (const idx of groups.values()) {
+    const ing = cands[idx[0]!]!.ing;
+    const members = idx.map((i) => cands[i]!);
+    if (ing.maxPercentDm != null) {
+      const c = zero(total);
+      idx.forEach((i) => (c[i] = 1));
+      rows.push({ coeffs: c, rel: 'le', rhs: ing.maxPercentDm / 100 });
+    }
+    if (ing.minPercentDm != null && ing.minPercentDm > 0) {
+      const c = zero(total);
+      idx.forEach((i) => (c[i] = 1));
+      const reachable = members.reduce((a, m) => a + m.ub, 0);
+      rows.push({ coeffs: c, rel: 'ge', rhs: Math.min(ing.minPercentDm / 100, reachable) });
+    }
+  }
+
+  // Budget is a CASH budget: own stock has cash cost 0.
+  const cashPerFraction = cands.map((cd) => cd.costPerDmKg * req.dmIntakeKg);
+  const costPerFraction = cands.map((cd) => cd.objPerDmKg * req.dmIntakeKg);
   if (budget != null) {
     const c = zero(total);
-    for (let i = 0; i < n; i++) c[i] = costPerFraction[i]!;
+    for (let i = 0; i < n; i++) c[i] = cashPerFraction[i]!;
     rows.push({ coeffs: c, rel: 'le', rhs: budget });
   }
 
@@ -221,6 +328,12 @@ function achievedOf(cands: Candidate[], f: number[], k: NutrientKey): number {
   return v;
 }
 
+function cashOf(cands: Candidate[], f: number[], dmIntakeKg: number): number {
+  let c = 0;
+  for (let i = 0; i < cands.length; i++) c += f[i]! * dmIntakeKg * cands[i]!.costPerDmKg;
+  return c;
+}
+
 function assemble(
   cands: Candidate[],
   f: number[],
@@ -234,16 +347,19 @@ function assemble(
   let dm = 0;
   let asFed = 0;
   let cost = 0;
+  let market = 0;
   let roughage = 0;
   cands.forEach((cd, i) => {
     const frac = f[i]!;
     if (frac < 1e-6) return;
     const dmKg = frac * req.dmIntakeKg;
     const asFedKg = dmKg / (cd.ing.dmPercent / 100);
-    const costTk = asFedKg * cd.ing.priceTkPerKgAsFed;
+    const costTk = asFedKg * cd.cashPriceAsFed;
+    const valueTk = asFedKg * cd.marketPriceAsFed;
     dm += dmKg;
     asFed += asFedKg;
     cost += costTk;
+    market += valueTk;
     if (cd.isRoughage) roughage += frac;
     lines.push({
       code: cd.ing.code,
@@ -253,10 +369,15 @@ function assemble(
       dmKg: round(dmKg, 3),
       asFedKg: round(asFedKg, 3),
       costTk: round(costTk, 2),
+      marketValueTk: round(valueTk, 2),
+      source: cd.source,
       percentDm: round(frac * 100, 1),
     });
   });
   lines.sort((a, b) => b.dmKg - a.dmKg);
+  const purchases = lines
+    .filter((l) => l.source === 'PURCHASED')
+    .map((l) => ({ code: l.code, nameBn: l.nameBn, asFedKg: l.asFedKg, costTk: l.costTk }));
 
   const nutrients: NutrientReport[] = [];
   const shortfalls: Shortfall[] = [];
@@ -289,8 +410,10 @@ function assemble(
       dmKg: round(dm, 3),
       asFedKg: round(asFed, 3),
       costTk: round(cost, 2),
+      marketValueTk: round(market, 2),
       costPerKgDmTk: dm > 0 ? round(cost / dm, 2) : 0,
     },
+    purchases,
     nutrients,
     shortfalls,
     minCostTk: minCostTk != null ? round(minCostTk, 2) : undefined,
@@ -303,7 +426,8 @@ function emptyResult(status: FormulationResult['status'], warnings: FormulationW
   return {
     status,
     lines: [],
-    totals: { dmKg: 0, asFedKg: 0, costTk: 0, costPerKgDmTk: 0 },
+    totals: { dmKg: 0, asFedKg: 0, costTk: 0, marketValueTk: 0, costPerKgDmTk: 0 },
+    purchases: [],
     nutrients: [],
     shortfalls: [],
     roughagePercentDm: 0,
@@ -341,7 +465,7 @@ export function formulateRation(
   const strict = buildModel(cands, requirement, hard, margin, undefined, false);
   const sr = solveLp(strict.model);
   if (sr.status === 'optimal') {
-    const minCost = sr.objective;
+    const minCost = cashOf(cands, sr.x, requirement.dmIntakeKg);
     if (budget == null || minCost <= budget + 1e-6) {
       return assemble(cands, sr.x, requirement, hard, 'OPTIMAL', warnings, minCost);
     }

@@ -16,6 +16,7 @@ import type {
   ProductionStage,
 } from '../../../src/generated/prisma/index.js';
 import { disconnectPrisma, prisma } from '../../../src/lib/prisma.js';
+import { applyVerifiedComposition, VERIFIED_NEW_INGREDIENTS } from './bd-feed-verified-composition.js';
 
 type FeedIngredientSeed = {
   ingredientCode: string;
@@ -40,7 +41,8 @@ type FeedIngredientSeed = {
   speciesRestrictions?: LivestockSpecies[];
   maxInclusions?: Array<{
     species: LivestockSpecies;
-    productionStage: ProductionStage;
+    /** A ProductionStage, or ALL = applies to every purpose. */
+    productionStage: ProductionStage | 'ALL';
     maxPercentDm: number;
     reason?: string;
   }>;
@@ -550,7 +552,7 @@ const BD_FEED_INGREDIENTS: FeedIngredientSeed[] = [
     priceVolatility: 'STABLE',
     avgPriceBdtPerKg: 1,
     maxInclusions: [
-      { species: 'COW', productionStage: 'MAINTENANCE', maxPercentDm: 30, reason: 'Very high moisture' },
+      { species: 'COW', productionStage: 'ALL', maxPercentDm: 15, reason: 'Very high moisture; may carry heavy metals from polluted water' },
       { species: 'DUCK', productionStage: 'GROWING', maxPercentDm: 25, reason: 'Good for ducks' },
     ],
     antinutrients: [
@@ -845,10 +847,16 @@ async function seedFeedIngredient(ingredient: FeedIngredientSeed): Promise<void>
   });
 }
 
+/** Original entries with Feedipedia-verified composition applied (others are marked EVIDENCE:UNVERIFIED), plus new verified ones. */
+const SEED_LIST: FeedIngredientSeed[] = [
+  ...BD_FEED_INGREDIENTS.map((i) => applyVerifiedComposition(i)),
+  ...(VERIFIED_NEW_INGREDIENTS as unknown as FeedIngredientSeed[]),
+];
+
 export async function seedBdFeedIngredients(): Promise<{ seeded: number }> {
   let seeded = 0;
 
-  for (const ingredient of BD_FEED_INGREDIENTS) {
+  for (const ingredient of SEED_LIST) {
     try {
       await seedFeedIngredient(ingredient);
       seeded += 1;
@@ -863,11 +871,11 @@ export async function seedBdFeedIngredients(): Promise<{ seeded: number }> {
 
 async function runCli(): Promise<void> {
   console.log(`[feed-seed] Starting Bangladesh Feed Ingredient Database seed...`);
-  console.log(`[feed-seed] Total ingredients: ${BD_FEED_INGREDIENTS.length}`);
+  console.log(`[feed-seed] Total ingredients: ${SEED_LIST.length}`);
 
   const result = await seedBdFeedIngredients();
 
-  console.log(`[feed-seed] Completed. Seeded: ${result.seeded}/${BD_FEED_INGREDIENTS.length}`);
+  console.log(`[feed-seed] Completed. Seeded: ${result.seeded}/${SEED_LIST.length}`);
 }
 
 const isDirectRun =

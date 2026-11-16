@@ -5,5 +5,6 @@ export type { LpModel, LpRow, LpResult, LpStatus, LpRelation } from './simplex.j
 export * from './requirement.js';
 export * from './adapter.js';
 export * from './rations.js';
+export * from './preweaning.js';
 export * from './price.js';
 export * from './icar-reference.js';

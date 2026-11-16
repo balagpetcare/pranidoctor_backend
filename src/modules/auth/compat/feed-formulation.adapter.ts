@@ -3,8 +3,9 @@ import { z } from 'zod';
 import { requireAdminApiActor } from '../../../legacy/web/lib/admin-auth/api-guard.js';
 import { jsonError, jsonOk } from '../../../legacy/web/lib/api-response.js';
 import { requireMobileCustomer } from '../../../legacy/web/lib/mobile-auth/guard.js';
+import { classifyIngredient } from '../../feed-formulation/core/adapter.js';
 import { DRAFT_COEFFICIENTS, type RequirementCoefficients } from '../../feed-formulation/core/index.js';
-import { generateRationOptions, selectRation, type RationRequestInput } from '../../feed-formulation/service/feed-formulation.service.js';
+import { generatePreWeaningPlan, generateRationOptions, selectRation, type PreWeaningRequestInput, type RationRequestInput } from '../../feed-formulation/service/feed-formulation.service.js';
 import {
   createPrismaFeedStore,
   createRequirementSet,
@@ -42,7 +43,7 @@ function respond<T>(r: RepoResult<T>): Response {
 
 const animalSchema = z
   .object({
-    purpose: z.enum(['DAIRY', 'FATTENING', 'GROWING', 'CALF', 'DRY_PREGNANT']),
+    purpose: z.enum(['DAIRY', 'FATTENING', 'GROWING', 'CALF', 'DRY_PREGNANT', 'DRY_OPEN', 'HEIFER']),
     breedGroup: z.enum(['CROSSBRED', 'EXOTIC']),
     bodyWeightKg: z.number(),
     ageMonths: z.number().min(0).max(300).optional(),
@@ -53,12 +54,45 @@ const animalSchema = z
   })
   .strict();
 
+const supplySchema = z
+  .object({
+    ownStockKg: z.number().min(0).optional(),
+    ownKgPerDay: z.number().min(0).optional(),
+    ownValueTkPerKg: z.number().min(0).optional(),
+    canPurchase: z.boolean().optional(),
+    maxPurchaseKgPerMonth: z.number().min(0).optional(),
+    maxPurchaseKgPerDay: z.number().min(0).optional(),
+  })
+  .strict();
+
+const customIngredientSchema = z
+  .object({
+    code: z.string().regex(/^CUSTOM_[A-Za-z0-9_]{1,60}$/),
+    nameBn: z.string().min(1).max(80),
+    kind: z.enum(['COMMERCIAL', 'OTHER']),
+    dmPercent: z.number(),
+    cpPercent: z.number(),
+    tdnPercent: z.number().optional(),
+    meMjPerKgDm: z.number().optional(),
+    ndfPercent: z.number().optional(),
+    caPercent: z.number().optional(),
+    pPercent: z.number().optional(),
+    priceTkPerKg: z.number().optional(),
+  })
+  .strict();
+
 const rationSchema = z
   .object({
     livestockId: z.string().min(1).optional(),
     animal: animalSchema,
     budgetTkPerDay: z.number().positive().optional(),
-    ingredientCodes: z.array(z.string().min(1).max(96)).min(1).max(40),
+    budgetTkPerMonth: z.number().positive().optional(),
+    planningDays: z.number().min(1).max(366).optional(),
+    supply: z.record(z.string().min(1).max(96), supplySchema).optional(),
+    preferredCodes: z.array(z.string().min(1).max(96)).max(40).optional(),
+    excludedCodes: z.array(z.string().min(1).max(96)).max(40).optional(),
+    ingredientCodes: z.array(z.string().min(1).max(96)).max(40).default([]),
+    customIngredients: z.array(customIngredientSchema).max(10).optional(),
     availableKgPerDay: z.record(z.string(), z.number().min(0)).optional(),
     farmerPrices: z.record(z.string(), z.number().positive()).optional(),
     regionKey: z.string().max(64).optional(),
@@ -69,7 +103,13 @@ function toInput(p: z.infer<typeof rationSchema>): RationRequestInput {
   return {
     animal: p.animal,
     ingredientCodes: p.ingredientCodes,
+    ...(p.customIngredients ? { customIngredients: p.customIngredients } : {}),
     ...(p.budgetTkPerDay !== undefined ? { budgetTkPerDay: p.budgetTkPerDay } : {}),
+    ...(p.budgetTkPerMonth !== undefined ? { budgetTkPerMonth: p.budgetTkPerMonth } : {}),
+    ...(p.planningDays !== undefined ? { planningDays: p.planningDays } : {}),
+    ...(p.supply ? { supply: p.supply } : {}),
+    ...(p.preferredCodes ? { preferredCodes: p.preferredCodes } : {}),
+    ...(p.excludedCodes ? { excludedCodes: p.excludedCodes } : {}),
     ...(p.availableKgPerDay ? { availableKgPerDay: p.availableKgPerDay } : {}),
     ...(p.farmerPrices ? { farmerPrices: p.farmerPrices } : {}),
     ...(p.regionKey !== undefined ? { regionKey: p.regionKey } : {}),
@@ -106,6 +146,10 @@ export async function handleIngredients(request: Request): Promise<Response> {
       nameBn: r.nameBn ?? r.ingredientCode,
       nameEn: r.nameEn ?? null,
       localNamesBn: r.localNamesBn ?? [],
+      group: r.klass ?? classifyIngredient(r.ingredientCode, r.dmPercent, r.cpPercent, r.ndfPercent),
+      dmPercent: r.dmPercent,
+      cpPercent: r.cpPercent ?? null,
+      tdnPercent: r.tdnPercent ?? null,
       mainPriceBdtPerKg: byCode.get(r.ingredientCode)?.priceTkPerKg ?? null,
       priceConfirmedAt: byCode.get(r.ingredientCode)?.confirmedAt ?? null,
     })),
@@ -120,6 +164,52 @@ export async function handleRations(request: Request): Promise<Response> {
   if (!p.success) return bad(p.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`));
   const r = await generateRationOptions(createPrismaFeedStore(), toInput(p.data));
   return r.ok ? jsonOk(r) : optionsFailure(r);
+}
+
+const preWeaningSchema = z
+  .object({
+    ageDays: z.number().min(0).max(180),
+    bodyWeightKg: z.number().min(10).max(150),
+    ingredientCodes: z.array(z.string().min(1).max(96)).max(40).optional(),
+    customIngredients: z.array(customIngredientSchema).max(10).optional(),
+    supply: z.record(z.string().min(1).max(96), supplySchema).optional(),
+    farmerPrices: z.record(z.string(), z.number().positive()).optional(),
+    preferredCodes: z.array(z.string().min(1).max(96)).max(40).optional(),
+    excludedCodes: z.array(z.string().min(1).max(96)).max(40).optional(),
+    milkPriceTkPerLiter: z.number().min(0).max(500).optional(),
+    regionKey: z.string().max(64).optional(),
+  })
+  .strict();
+
+/** POST /api/mobile/feed/pre-weaning — newborn..3-month calf schedule (+ starter mix when ingredients are given). */
+export async function handlePreWeaning(request: Request): Promise<Response> {
+  const auth = await requireMobileCustomer(request);
+  if (!auth.ok) return auth.response;
+  const p = preWeaningSchema.safeParse(await readJson(request));
+  if (!p.success) return bad(p.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`));
+  const d = p.data;
+  const input: PreWeaningRequestInput = {
+    ageDays: d.ageDays,
+    bodyWeightKg: d.bodyWeightKg,
+    ...(d.ingredientCodes ? { ingredientCodes: d.ingredientCodes } : {}),
+    ...(d.customIngredients ? { customIngredients: d.customIngredients } : {}),
+    ...(d.supply ? { supply: d.supply } : {}),
+    ...(d.farmerPrices ? { farmerPrices: d.farmerPrices } : {}),
+    ...(d.preferredCodes ? { preferredCodes: d.preferredCodes } : {}),
+    ...(d.excludedCodes ? { excludedCodes: d.excludedCodes } : {}),
+    ...(d.milkPriceTkPerLiter !== undefined ? { milkPriceTkPerLiter: d.milkPriceTkPerLiter } : {}),
+    ...(d.regionKey !== undefined ? { regionKey: d.regionKey } : {}),
+  };
+  const r = await generatePreWeaningPlan(createPrismaFeedStore(), input);
+  if (r.ok) return jsonOk(r);
+  switch (r.reason) {
+    case 'NO_ACTIVE_REQUIREMENT_SET':
+      return jsonError('NO_ACTIVE_REQUIREMENT_SET', 'রেশন হিসাব এখনও চালু হয়নি। অনুগ্রহ করে পরে চেষ্টা করুন।', 503);
+    case 'INVALID_ACTIVE_REQUIREMENT_SET':
+      return jsonError('REQUIREMENT_SET_INVALID', 'রেশন হিসাব সাময়িকভাবে অনুপলব্ধ।', 503);
+    default:
+      return jsonError('INVALID_INPUT', 'তথ্য সঠিক নয়', 422, { problems: r.problems });
+  }
 }
 
 const planSchema = rationSchema.extend({ tier: z.enum(['ECONOMY', 'BALANCED', 'HIGH']) }).strict();

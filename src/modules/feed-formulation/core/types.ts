@@ -33,9 +33,26 @@ export interface FormulationIngredient {
   /** Limits as % of the ration's dry matter. */
   minPercentDm?: number;
   maxPercentDm?: number;
-  /** Farmer's stock limit per day, kg as-fed. */
+  /** Legacy: a single daily stock cap, kg as-fed (priced at `priceTkPerKgAsFed`). Ignored when `farm` is set. */
   availableAsFedKg?: number;
+  /** Farm-specific supply: own stock (no cash cost) vs. purchasable (priced, optionally capped). */
+  farm?: FarmSupply;
+  /** Farmer's preference: a mild objective discount (never overrides nutrition, safety or budget). */
+  preferred?: boolean;
 }
+
+export interface FarmSupply {
+  /** Own stock usable per day for ONE animal, kg as-fed. Cash cost 0. */
+  ownStockKgPerDay?: number;
+  /** Opportunity value of own stock per kg as-fed (BDT). Default 0 → own stock is used first. */
+  ownValueTkPerKgAsFed?: number;
+  /** false = the farmer cannot / will not buy this ingredient. Default true. */
+  canPurchase?: boolean;
+  /** Most the farmer can buy per day for ONE animal, kg as-fed. Unset = no cap. */
+  purchaseMaxKgPerDay?: number;
+}
+
+export type RationSource = 'OWN' | 'PURCHASED';
 
 export interface RationRequirement {
   /** Daily dry-matter intake target for ONE animal, kg DM. */
@@ -47,7 +64,7 @@ export interface RationRequirement {
 }
 
 export interface FormulationOptions {
-  /** Daily budget for ONE animal, BDT. */
+  /** Daily CASH budget for ONE animal, BDT (own stock costs no cash and does not count against it). */
   budgetTkPerDay?: number;
   /** Multiplies minimum targets of the hard nutrients (1 = exactly the requirement). */
   minimumMargin?: number;
@@ -63,7 +80,12 @@ export interface RationLine {
   klass: IngredientClass;
   dmKg: number;
   asFedKg: number;
+  /** Cash cost, BDT/day. 0 for own stock. */
   costTk: number;
+  /** Market value of this quantity, BDT/day (own stock valued at the market price when known). */
+  marketValueTk: number;
+  /** Own stock or bought. */
+  source: RationSource;
   percentDm: number;
 }
 
@@ -101,7 +123,10 @@ export interface FormulationWarning {
 export interface FormulationResult {
   status: FormulationStatus;
   lines: RationLine[];
-  totals: { dmKg: number; asFedKg: number; costTk: number; costPerKgDmTk: number };
+  /** costTk = cash to be spent per day; marketValueTk = value of everything fed, own stock included. */
+  totals: { dmKg: number; asFedKg: number; costTk: number; marketValueTk: number; costPerKgDmTk: number };
+  /** What has to be bought per day (PURCHASED lines only). */
+  purchases: { code: string; nameBn: string; asFedKg: number; costTk: number }[];
   nutrients: NutrientReport[];
   shortfalls: Shortfall[];
   /** Cheapest cost (BDT/day) that meets all enforced targets, when known. */

@@ -33,3 +33,12 @@ export function pickRegionalPrices<T extends { ingredientCode: string; regionKey
   }
   return [...best.values()];
 }
+
+/**
+ * An ingredient is offered by the engine only when its composition is not marked `EVIDENCE:UNVERIFIED`
+ * in `sourceAttributionsJson` (set by scripts/knowledge/feed/bd-feed-verified-composition.ts).
+ */
+export function isEngineUsableIngredient(sourceAttributionsJson: unknown): boolean {
+  if (!Array.isArray(sourceAttributionsJson)) return true;
+  return !sourceAttributionsJson.some((s) => s === 'EVIDENCE:UNVERIFIED');
+}

@@ -52,12 +52,18 @@ export function buildRationSet(
     const cost = r.result.totals.costTk;
     if (r.result.status === 'OPTIMAL') {
       r.pros.push(`সব পুষ্টির চাহিদা পূরণ হয় (নিরাপত্তা মার্জিন ${Math.round((r.margin - 1) * 100)}%)`);
-      if (r.tier === 'ECONOMY') r.pros.push('সবচেয়ে কম খরচ');
+      if (r.tier === 'ECONOMY') r.pros.push('সবচেয়ে কম নগদ খরচ');
+      if (r.result.lines.some((l) => l.source === 'OWN')) r.pros.push('নিজের মজুত আগে ব্যবহার হয়েছে');
       else if (cost > ecoCost) r.cons.push(`সাশ্রয়ী রেশনের চেয়ে দৈনিক ${(cost - ecoCost).toFixed(1)} টাকা বেশি`);
       if (r.tier === 'ECONOMY') r.cons.push('চাহিদার সীমায় — খাবারের মান কমলে ঘাটতি হতে পারে');
       if (r.tier === 'HIGH') r.pros.push('উৎপাদন/ওজন বৃদ্ধির বাড়তি নিরাপত্তা');
     } else if (r.result.status === 'BUDGET_TOO_LOW') {
-      r.cons.push(`বাজেটে হচ্ছে না; ন্যূনতম খরচ ${r.result.minCostTk?.toFixed(1) ?? '?'} টাকা`);
+      const min = r.result.minCostTk;
+      r.cons.push(
+        min !== undefined && budgetTkPerDay !== undefined
+          ? `নগদ বাজেটে হচ্ছে না; সব চাহিদা পূরণে ন্যূনতম নগদ খরচ ${min.toFixed(1)} টাকা, বাজেট ${budgetTkPerDay.toFixed(1)} টাকা — ঘাটতি ${(min - budgetTkPerDay).toFixed(1)} টাকা/দিন`
+          : `নগদ বাজেটে হচ্ছে না; ন্যূনতম খরচ ${min?.toFixed(1) ?? '?'} টাকা`,
+      );
     } else if (r.result.status === 'RELAXED') {
       r.cons.push('সব চাহিদা পূরণ করা যায়নি — ঘাটতির তালিকা দেখুন');
     } else {
@@ -74,7 +80,7 @@ export function buildRationSet(
   const byTier = (t: RationTier): TierRation => rations.find((r) => r.tier === t)!;
   let rec: RationTier | null = null;
 
-  const preferHigh = purpose === 'DAIRY' || purpose === 'DRY_PREGNANT' || purpose === 'CALF';
+  const preferHigh = purpose === 'DAIRY' || purpose === 'DRY_PREGNANT' || purpose === 'CALF' || purpose === 'HEIFER';
   const order: RationTier[] = preferHigh ? ['BALANCED', 'ECONOMY'] : ['BALANCED', 'ECONOMY'];
   for (const t of order) {
     if (ok(byTier(t))) { rec = t; break; }

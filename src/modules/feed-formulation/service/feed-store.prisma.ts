@@ -12,7 +12,7 @@ import {
 } from '../core/index.js';
 
 import type { FeedStore, RationPlanDraft } from './feed-formulation.service.js';
-import { canMoveSet, checkPriceProposal, pickRegionalPrices, type RequirementSetStatus } from './feed-workflow.rules.js';
+import { canMoveSet, checkPriceProposal, isEngineUsableIngredient, pickRegionalPrices, type RequirementSetStatus } from './feed-workflow.rules.js';
 
 export type RepoResult<T> = { ok: true; data: T } | { ok: false; httpStatus: number; code: string; message: string };
 const fail = (httpStatus: number, code: string, message: string): RepoResult<never> => ({ ok: false, httpStatus, code, message });
@@ -30,7 +30,7 @@ export function createPrismaFeedStore(): FeedStore {
     },
     async listIngredientRecords(): Promise<FeedIngredientRecord[]> {
       const rows = await prisma.vkFeedIngredient.findMany({ where: { version: { status: 'PUBLISHED' } } });
-      return rows.map((r) => ({
+      return rows.filter((r) => isEngineUsableIngredient(r.sourceAttributionsJson)).map((r) => ({
         ingredientCode: r.ingredientCode,
         localNamesBn: r.localNamesBn,
         localNamesEn: r.localNamesEn,
@@ -287,11 +287,11 @@ export async function decidePriceRequest(adminUserId: string, id: string, approv
 // ---------- plans ----------
 
 const planView = (p: {
-  id: string; livestockId: string | null; selectedTier: string; recommendedTier: string | null; costBdtPerDay: Prisma.Decimal;
+  id: string; animalId: string | null; selectedTier: string; recommendedTier: string | null; costBdtPerDay: Prisma.Decimal;
   ration: Prisma.JsonValue; requirement: Prisma.JsonValue; input: Prisma.JsonValue; validFrom: Date; status: string; requirementSetId: string;
 }) => ({
   id: p.id,
-  livestockId: p.livestockId,
+  livestockId: p.animalId,
   selectedTier: p.selectedTier,
   recommendedTier: p.recommendedTier,
   costBdtPerDay: num(p.costBdtPerDay),
@@ -308,10 +308,10 @@ export async function saveActivePlan(customerId: string, livestockId: string | n
   return prisma.$transaction(async (tx) => {
     if (livestockId) {
       await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${livestockId}))`;
-      const own = await tx.livestock.findFirst({ where: { id: livestockId, customerId }, select: { id: true } });
+      const own = await tx.animal.findFirst({ where: { id: livestockId, ownerId: customerId, deletedAt: null }, select: { id: true } });
       if (!own) return fail(404, 'LIVESTOCK_NOT_FOUND', 'প্রাণী পাওয়া যায়নি।');
       await tx.feedRationPlan.updateMany({
-        where: { livestockId, status: 'ACTIVE' },
+        where: { animalId: livestockId, status: 'ACTIVE' },
         data: { status: 'SUPERSEDED', validUntil: new Date() },
       });
     }
@@ -320,7 +320,7 @@ export async function saveActivePlan(customerId: string, livestockId: string | n
     const row = await tx.feedRationPlan.create({
       data: {
         customerId,
-        livestockId,
+        animalId: livestockId,
         requirementSetId: set.id,
         input: draft.input as unknown as Prisma.InputJsonValue,
         requirement: draft.requirement as unknown as Prisma.InputJsonValue,
@@ -335,7 +335,7 @@ export async function saveActivePlan(customerId: string, livestockId: string | n
 }
 
 export async function getActivePlan(customerId: string, livestockId: string) {
-  const row = await getPrisma().feedRationPlan.findFirst({ where: { customerId, livestockId, status: 'ACTIVE' } });
+  const row = await getPrisma().feedRationPlan.findFirst({ where: { customerId, animalId: livestockId, status: 'ACTIVE' } });
   return row ? planView(row) : null;
 }
 

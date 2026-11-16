@@ -1,5 +1,5 @@
 /** Maps knowledge-base feed ingredient rows (VkFeedIngredient) to the pure formulation input. */
-import type { FormulationIngredient, IngredientClass, NutrientKey } from './types.js';
+import type { FarmSupply, FormulationIngredient, IngredientClass, NutrientKey } from './types.js';
 import type { FeedingPurpose } from './requirement.js';
 
 type Num = number | string | { toNumber(): number } | null | undefined;
@@ -20,14 +20,20 @@ export interface FeedIngredientRecord {
   avgPriceBdtPerKg?: Num;
   speciesRestrictions?: string[] | null;
   maxInclusionJson?: unknown;
+  /** Overrides the built-in class map (used for the farmer's own / company feeds). */
+  klass?: IngredientClass;
 }
 
 export interface AdapterContext {
   purpose: FeedingPurpose;
   /** code → price per kg as-fed, from the farmer / local vendor; wins over the catalogue average. */
   priceOverrides?: Record<string, number>;
-  /** code → kg as-fed available per day for this animal. */
+  /** code → kg as-fed available per day for this animal (legacy single cap). */
   availableAsFedKg?: Record<string, number>;
+  /** code → farm supply (own stock vs purchasable). Takes precedence over `availableAsFedKg`. */
+  farmSupply?: Record<string, FarmSupply>;
+  /** codes the farmer prefers (mild objective discount). */
+  preferredCodes?: string[];
 }
 
 /** Class of the 24 seeded Bangladeshi ingredients (VkFeedIngredient has no category column yet). */
@@ -37,6 +43,21 @@ export const SEED_CLASS_MAP: Record<string, IngredientClass> = {
   BD_NAPIER_GRASS: 'GREEN_FODDER',
   BD_GERMAN_GRASS: 'GREEN_FODDER',
   BD_BANANA_STEM: 'GREEN_FODDER',
+  BD_PARA_GRASS: 'GREEN_FODDER',
+  BD_SORGHUM_GREEN: 'GREEN_FODDER',
+  BD_MAIZE_GREEN: 'GREEN_FODDER',
+  BD_BERMUDA_GRASS: 'GREEN_FODDER',
+  BD_WHEAT_GRAIN: 'ENERGY_CONCENTRATE',
+  BD_BROKEN_RICE: 'ENERGY_CONCENTRATE',
+  BD_MAIZE_BRAN: 'BYPRODUCT',
+  BD_DDGS: 'PROTEIN_CONCENTRATE',
+  BD_RICE_POLISH: 'BYPRODUCT',
+  BD_CHICKPEA_HUSK: 'DRY_ROUGHAGE',
+  BD_FEED_ACI_CATTLE: 'COMPOUND_FEED',
+  BD_FEED_PROVITA_CATTLE: 'COMPOUND_FEED',
+  BD_FEED_LALTEER_CATTLE: 'COMPOUND_FEED',
+  BD_FEED_FRESH_CATTLE: 'COMPOUND_FEED',
+  BD_FEED_INDEX_CATTLE: 'COMPOUND_FEED',
   BD_WATER_HYACINTH: 'GREEN_FODDER',
   BD_SUGARCANE_TOPS: 'GREEN_FODDER',
   BD_MAIZE_SILAGE: 'SILAGE',
@@ -59,6 +80,12 @@ export const SEED_CLASS_MAP: Record<string, IngredientClass> = {
 };
 
 /** Fallback when the code is unknown: judge by composition. */
+/** Public helper: the ingredient group used by the app's picker (same rule the engine uses). */
+export function classifyIngredient(code: string, dm: number | string, cp?: number | string | null, ndf?: number | string | null): IngredientClass {
+  const n = (v: number | string | null | undefined) => (v === null || v === undefined || v === '' || Number.isNaN(Number(v)) ? undefined : Number(v));
+  return SEED_CLASS_MAP[code] ?? guessClass(Number(dm), n(cp), n(ndf));
+}
+
 function guessClass(dm: number, cp: number | undefined, ndf: number | undefined): IngredientClass {
   if (dm < 40) return 'GREEN_FODDER';
   if (ndf !== undefined && ndf >= 60) return 'DRY_ROUGHAGE';
@@ -70,8 +97,10 @@ const STAGES: Record<FeedingPurpose, string[]> = {
   DAIRY: ['EARLY_LACTATION', 'MID_LACTATION', 'LATE_LACTATION', 'LACTATING', 'LACTATION'],
   FATTENING: ['FATTENING'],
   GROWING: ['GROWING', 'HEIFER'],
-  CALF: ['CALF', 'GROWING'],
-  DRY_PREGNANT: ['DRY', 'DRY_PERIOD', 'PREGNANT', 'LATE_PREGNANCY', 'TRANSITION'],
+  CALF: ['CALF', 'CALF_POST_WEANING', 'CALF_PRE_WEANING', 'GROWING'],
+  DRY_PREGNANT: ['DRY', 'DRY_COW', 'DRY_PERIOD', 'PREGNANT', 'LATE_PREGNANT', 'LATE_PREGNANCY', 'TRANSITION'],
+  DRY_OPEN: ['DRY', 'DRY_COW', 'DRY_PERIOD', 'MAINTENANCE'],
+  HEIFER: ['HEIFER', 'GROWING', 'BREEDING'],
 };
 
 const toNum = (v: Num): number | undefined => {
@@ -127,10 +156,18 @@ export function toFormulationIngredients(records: FeedIngredientRecord[], ctx: A
       }
     }
     if (Array.isArray(maxIncl)) {
-      for (const e of maxIncl as { species?: string; productionStage?: string; maxPercentDm?: number }[]) {
-        if (e?.species === 'COW' && e.productionStage && STAGES[ctx.purpose].includes(e.productionStage) && typeof e.maxPercentDm === 'number') {
-          maxPercentDm = maxPercentDm === undefined ? e.maxPercentDm : Math.min(maxPercentDm, e.maxPercentDm);
+      const cow = (maxIncl as { species?: string; productionStage?: string; maxPercentDm?: number }[]).filter(
+        (e) => e?.species === 'COW' && !!e.productionStage && typeof e.maxPercentDm === 'number',
+      );
+      for (const e of cow) {
+        if (e.productionStage === 'ALL' || STAGES[ctx.purpose].includes(e.productionStage as string)) {
+          maxPercentDm = maxPercentDm === undefined ? e.maxPercentDm : Math.min(maxPercentDm, e.maxPercentDm as number);
         }
+      }
+      // Safety: a cap that exists only for other stages must not leave this purpose unlimited —
+      // fall back to the most conservative COW cap for the ingredient.
+      if (maxPercentDm === undefined && cow.length > 0) {
+        maxPercentDm = Math.min(...cow.map((e) => e.maxPercentDm as number));
       }
     }
 
@@ -138,12 +175,17 @@ export function toFormulationIngredients(records: FeedIngredientRecord[], ctx: A
       code,
       nameBn: r.nameBn ?? r.localNamesBn?.[0] ?? code,
       ...(r.nameEn ?? r.localNamesEn?.[0] ? { nameEn: (r.nameEn ?? r.localNamesEn?.[0])! } : {}),
-      klass: SEED_CLASS_MAP[code] ?? guessClass(dm, composition.cp, composition.ndf),
+      klass: r.klass ?? SEED_CLASS_MAP[code] ?? guessClass(dm, composition.cp, composition.ndf),
       dmPercent: dm,
       priceTkPerKgAsFed: price ?? Number.NaN, // NaN → core drops it with PRICE_MISSING (never invent a price)
       composition,
       ...(maxPercentDm !== undefined ? { maxPercentDm } : {}),
-      ...(ctx.availableAsFedKg?.[code] !== undefined ? { availableAsFedKg: ctx.availableAsFedKg[code]! } : {}),
+      ...(ctx.farmSupply?.[code] !== undefined
+        ? { farm: ctx.farmSupply[code]! }
+        : ctx.availableAsFedKg?.[code] !== undefined
+          ? { availableAsFedKg: ctx.availableAsFedKg[code]! }
+          : {}),
+      ...(ctx.preferredCodes?.includes(code) ? { preferred: true } : {}),
     });
   }
   return { ingredients, skipped };
