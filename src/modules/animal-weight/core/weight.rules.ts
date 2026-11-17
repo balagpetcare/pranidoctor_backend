@@ -277,3 +277,11 @@ export function planRecord(
   }
   return { ok: true, record };
 }
+
+// ---------- projected weight ----------
+
+/** A client may ask a ration to be built for a PROJECTED weight (not lower than the confirmed weight, at most x1.8) — e.g. the average weight over a feeding period. Anything else is ignored. */
+export function projectedWeight(requestedKg: number | undefined, confirmedKg: number): number {
+  if (requestedKg !== undefined && Number.isFinite(requestedKg) && requestedKg >= confirmedKg && requestedKg <= confirmedKg * 1.8) return requestedKg;
+  return confirmedKg;
+}

@@ -10,6 +10,7 @@ import {
   estimateFromTape,
   mergeWeightConfig,
   planRecord,
+  projectedWeight,
   tapeFormulaFor,
   validateTape,
   validateWeightConfig,
@@ -160,5 +161,19 @@ describe('planRecord', () => {
     if (!first.ok) expect(first.failure.code).toBe('WEIGHT_JUMP');
     const second = planRecord(tape(289, { acknowledgeJump: true }), 'COW', prev, NOW, C);
     expect(second.ok).toBe(true);
+  });
+});
+
+describe('projectedWeight', () => {
+  it('honours a projected (higher) weight within x1.8', () => expect(projectedWeight(360, 300)).toBe(360));
+  it('ignores a lower or absurd weight', () => {
+    expect(projectedWeight(200, 300)).toBe(300);
+    expect(projectedWeight(900, 300)).toBe(300);
+    expect(projectedWeight(Number.NaN, 300)).toBe(300);
+  });
+  it('no request → confirmed weight', () => expect(projectedWeight(undefined, 300)).toBe(300));
+  it('exact bounds are allowed', () => {
+    expect(projectedWeight(300, 300)).toBe(300);
+    expect(projectedWeight(540, 300)).toBe(540);
   });
 });

@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { requireAdminApiActor } from '../../../legacy/web/lib/admin-auth/api-guard.js';
 import { jsonError, jsonOk } from '../../../legacy/web/lib/api-response.js';
 import { requireMobileCustomer } from '../../../legacy/web/lib/mobile-auth/guard.js';
-import { createPrismaWeightStore, gateWeight, type ServiceFailure, type WeightPurpose } from '../../animal-weight/index.js';
+import { createPrismaWeightStore, gateWeight, projectedWeight, type ServiceFailure, type WeightPurpose } from '../../animal-weight/index.js';
 import { classifyIngredient } from '../../feed-formulation/core/adapter.js';
 import { DRAFT_COEFFICIENTS, type RequirementCoefficients } from '../../feed-formulation/core/index.js';
 import { describeCampaign, generateQurbaniPackages } from '../../feed-formulation/service/qurbani.service.js';
@@ -49,7 +49,7 @@ const animalSchema = z
   .object({
     purpose: z.enum(['DAIRY', 'FATTENING', 'GROWING', 'CALF', 'DRY_PREGNANT', 'DRY_OPEN', 'HEIFER']),
     breedGroup: z.enum(['CROSSBRED', 'EXOTIC']),
-    /** Ignored: the server uses the animal's confirmed weight. Kept optional so older clients do not break. */
+    /** Only a projected weight (>= the confirmed weight, <= x1.8) is honoured; otherwise the server uses the confirmed weight. */
     bodyWeightKg: z.number().optional(),
     ageMonths: z.number().min(0).max(300).optional(),
     milkKgPerDay: z.number().optional(),
@@ -174,7 +174,7 @@ export async function handleRations(request: Request): Promise<Response> {
   if (!p.success) return bad(p.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`));
   const gate = await gateWeight(createPrismaWeightStore(), auth.ctx.customerProfileId, p.data.livestockId, rationPurpose(p.data.animal.purpose), new Date());
   if (!gate.ok) return weightFailure(gate);
-  const r = await generateRationOptions(createPrismaFeedStore(), toInput(p.data, gate.weight.kg));
+  const r = await generateRationOptions(createPrismaFeedStore(), toInput(p.data, projectedWeight(p.data.animal.bodyWeightKg, gate.weight.kg)));
   return r.ok ? jsonOk({ ...r, weight: gate.weight }) : optionsFailure(r);
 }
 
@@ -236,7 +236,7 @@ export async function handleSavePlan(request: Request): Promise<Response> {
   if (!p.success) return bad(p.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`));
   const gate = await gateWeight(createPrismaWeightStore(), auth.ctx.customerProfileId, p.data.livestockId, rationPurpose(p.data.animal.purpose), new Date());
   if (!gate.ok) return weightFailure(gate);
-  const input = toInput(p.data, gate.weight.kg);
+  const input = toInput(p.data, projectedWeight(p.data.animal.bodyWeightKg, gate.weight.kg));
   const options = await generateRationOptions(createPrismaFeedStore(), input);
   if (!options.ok) return optionsFailure(options);
   const sel = selectRation(options, input, p.data.tier);
