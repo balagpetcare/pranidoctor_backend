@@ -181,3 +181,24 @@ export async function requireCurrentWeight(store: WeightStore, animalId: string,
   }
   return { ok: true, kg: c.kg, source: c.source, measuredAt: c.measuredAt, ageDays: c.ageDays, daysLeft: c.daysLeft, validDays: validityDaysFor(purpose, cfg) };
 }
+
+export interface GatedWeight {
+  kg: number;
+  source: WeightSource;
+  measuredAt: Date;
+  ageDays: number;
+  daysLeft: number;
+  validDays: number;
+}
+
+/**
+ * For customer-facing engines: the animal must be the customer's, and its weight must be confirmed and still valid for the purpose.
+ * Failures carry an HTTP status (404 unknown animal, 409 weight needed / too old) and Bengali text the app shows as-is.
+ */
+export async function gateWeight(store: WeightStore, customerId: string, animalId: string, purpose: WeightPurpose, now: Date): Promise<{ ok: true; weight: GatedWeight } | ServiceFailure> {
+  const animal = await store.getOwnedAnimal(customerId, animalId);
+  if (!animal) return NOT_FOUND;
+  const w = await requireCurrentWeight(store, animalId, purpose, now);
+  if (w.ok) return { ok: true, weight: { kg: w.kg, source: w.source, measuredAt: w.measuredAt, ageDays: w.ageDays, daysLeft: w.daysLeft, validDays: w.validDays } };
+  return fail(409, w.code, w.messageBn, { animalId: w.animalId, validDays: w.validDays, lastKg: w.lastKg, ageDays: w.ageDays });
+}

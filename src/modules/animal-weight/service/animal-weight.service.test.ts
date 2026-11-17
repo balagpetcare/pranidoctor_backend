@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { DEFAULT_WEIGHT_CONFIG, type WeightPoint } from '../core/index';
-import { getWeightView, previewTape, recordWeight, requireCurrentWeight, type NewWeightRow, type WeightStore } from './animal-weight.service';
+import { gateWeight, getWeightView, previewTape, recordWeight, requireCurrentWeight, type NewWeightRow, type WeightStore } from './animal-weight.service';
 
 const NOW = new Date('2026-11-17T08:00:00Z');
 const ago = (n: number): Date => new Date(NOW.getTime() - n * 86_400_000);
@@ -126,5 +126,29 @@ describe('getWeightView / previewTape', () => {
     const r = await previewTape(memStore(), 'c1', 'a1', 165, 265);
     expect(r.ok).toBe(false);
     if (!r.ok) expect(r.messageBn).toContain('70–240');
+  });
+});
+
+describe('gateWeight', () => {
+  it('unknown animal → 404', async () => {
+    const r = await gateWeight(memStore(), 'other', 'a1', 'FEED', NOW);
+    expect(r.ok === false && r.httpStatus).toBe(404);
+  });
+  it('no weight → 409 WEIGHT_REQUIRED with the animal id', async () => {
+    const r = await gateWeight(memStore(), 'c1', 'a1', 'FEED', NOW);
+    expect(r.ok).toBe(false);
+    if (!r.ok) {
+      expect(r.httpStatus).toBe(409);
+      expect(r.code).toBe('WEIGHT_REQUIRED');
+      expect(r.extra).toMatchObject({ animalId: 'a1', validDays: 30 });
+    }
+  });
+  it('old weight → 409 WEIGHT_STALE', async () => {
+    const r = await gateWeight(memStore({ points: [p('x', 280, 20)] }), 'c1', 'a1', 'FATTENING', NOW);
+    expect(r.ok === false && r.code).toBe('WEIGHT_STALE');
+  });
+  it('valid weight passes', async () => {
+    const r = await gateWeight(memStore({ points: [p('x', 280, 3)] }), 'c1', 'a1', 'FATTENING', NOW);
+    expect(r.ok && r.weight.kg).toBe(280);
   });
 });

@@ -3,9 +3,10 @@ import { z } from 'zod';
 import { requireAdminApiActor } from '../../../legacy/web/lib/admin-auth/api-guard.js';
 import { jsonError, jsonOk } from '../../../legacy/web/lib/api-response.js';
 import { requireMobileCustomer } from '../../../legacy/web/lib/mobile-auth/guard.js';
+import { createPrismaWeightStore, gateWeight, type ServiceFailure, type WeightPurpose } from '../../animal-weight/index.js';
 import { classifyIngredient } from '../../feed-formulation/core/adapter.js';
 import { DRAFT_COEFFICIENTS, type RequirementCoefficients } from '../../feed-formulation/core/index.js';
-import { describeCampaign, generateQurbaniPackages, tapeWeight } from '../../feed-formulation/service/qurbani.service.js';
+import { describeCampaign, generateQurbaniPackages } from '../../feed-formulation/service/qurbani.service.js';
 import { generatePreWeaningPlan, generateRationOptions, selectRation, type PreWeaningRequestInput, type RationRequestInput } from '../../feed-formulation/service/feed-formulation.service.js';
 import {
   createPrismaFeedStore,
@@ -48,7 +49,8 @@ const animalSchema = z
   .object({
     purpose: z.enum(['DAIRY', 'FATTENING', 'GROWING', 'CALF', 'DRY_PREGNANT', 'DRY_OPEN', 'HEIFER']),
     breedGroup: z.enum(['CROSSBRED', 'EXOTIC']),
-    bodyWeightKg: z.number(),
+    /** Ignored: the server uses the animal's confirmed weight. Kept optional so older clients do not break. */
+    bodyWeightKg: z.number().optional(),
     ageMonths: z.number().min(0).max(300).optional(),
     milkKgPerDay: z.number().optional(),
     milkFatPercent: z.number().optional(),
@@ -86,7 +88,7 @@ const customIngredientSchema = z
 
 const rationSchema = z
   .object({
-    livestockId: z.string().min(1).optional(),
+    livestockId: z.string().min(1, 'প্রাণী বাছাই করুন'),
     animal: animalSchema,
     budgetTkPerDay: z.number().positive().optional(),
     budgetTkPerMonth: z.number().positive().optional(),
@@ -103,9 +105,9 @@ const rationSchema = z
   })
   .strict();
 
-function toInput(p: z.infer<typeof rationSchema>): RationRequestInput {
+function toInput(p: z.infer<typeof rationSchema>, bodyWeightKg: number): RationRequestInput {
   return {
-    animal: p.animal,
+    animal: { ...p.animal, bodyWeightKg },
     ingredientCodes: p.ingredientCodes,
     ...(p.customIngredients ? { customIngredients: p.customIngredients } : {}),
     ...(p.budgetTkPerDay !== undefined ? { budgetTkPerDay: p.budgetTkPerDay } : {}),
@@ -134,6 +136,9 @@ function optionsFailure(f: Failure): Response {
       return jsonError('INVALID_INPUT', 'তথ্য সঠিক নয়', 422, { problems: f.problems });
   }
 }
+
+const weightFailure = (f: ServiceFailure): Response => jsonError(f.code, f.messageBn, f.httpStatus, f.extra);
+const rationPurpose = (purpose: string): WeightPurpose => (purpose === 'FATTENING' ? 'FATTENING' : 'FEED');
 
 // ---------- farmer ----------
 
@@ -167,14 +172,16 @@ export async function handleRations(request: Request): Promise<Response> {
   if (!auth.ok) return auth.response;
   const p = rationSchema.safeParse(await readJson(request));
   if (!p.success) return bad(p.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`));
-  const r = await generateRationOptions(createPrismaFeedStore(), toInput(p.data));
-  return r.ok ? jsonOk(r) : optionsFailure(r);
+  const gate = await gateWeight(createPrismaWeightStore(), auth.ctx.customerProfileId, p.data.livestockId, rationPurpose(p.data.animal.purpose), new Date());
+  if (!gate.ok) return weightFailure(gate);
+  const r = await generateRationOptions(createPrismaFeedStore(), toInput(p.data, gate.weight.kg));
+  return r.ok ? jsonOk({ ...r, weight: gate.weight }) : optionsFailure(r);
 }
 
 const preWeaningSchema = z
   .object({
+    animalId: z.string().min(1, 'প্রাণী বাছাই করুন'),
     ageDays: z.number().min(0).max(180),
-    bodyWeightKg: z.number().min(10).max(150),
     ingredientCodes: z.array(z.string().min(1).max(96)).max(40).optional(),
     customIngredients: z.array(customIngredientSchema).max(10).optional(),
     supply: z.record(z.string().min(1).max(96), supplySchema).optional(),
@@ -193,9 +200,11 @@ export async function handlePreWeaning(request: Request): Promise<Response> {
   const p = preWeaningSchema.safeParse(await readJson(request));
   if (!p.success) return bad(p.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`));
   const d = p.data;
+  const gate = await gateWeight(createPrismaWeightStore(), auth.ctx.customerProfileId, d.animalId, 'FEED', new Date());
+  if (!gate.ok) return weightFailure(gate);
   const input: PreWeaningRequestInput = {
     ageDays: d.ageDays,
-    bodyWeightKg: d.bodyWeightKg,
+    bodyWeightKg: gate.weight.kg,
     ...(d.ingredientCodes ? { ingredientCodes: d.ingredientCodes } : {}),
     ...(d.customIngredients ? { customIngredients: d.customIngredients } : {}),
     ...(d.supply ? { supply: d.supply } : {}),
@@ -225,12 +234,14 @@ export async function handleSavePlan(request: Request): Promise<Response> {
   if (!auth.ok) return auth.response;
   const p = planSchema.safeParse(await readJson(request));
   if (!p.success) return bad(p.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`));
-  const input = toInput(p.data);
+  const gate = await gateWeight(createPrismaWeightStore(), auth.ctx.customerProfileId, p.data.livestockId, rationPurpose(p.data.animal.purpose), new Date());
+  if (!gate.ok) return weightFailure(gate);
+  const input = toInput(p.data, gate.weight.kg);
   const options = await generateRationOptions(createPrismaFeedStore(), input);
   if (!options.ok) return optionsFailure(options);
   const sel = selectRation(options, input, p.data.tier);
   if (!sel.ok) return jsonError(sel.reason, 'এই রেশনটি নির্বাচন করা যায় না — অন্য একটি বেছে নিন।', 422);
-  return respond(await saveActivePlan(auth.ctx.customerProfileId, p.data.livestockId ?? null, sel.plan));
+  return respond(await saveActivePlan(auth.ctx.customerProfileId, p.data.livestockId, sel.plan));
 }
 
 /** GET /api/mobile/feed/plan/:id (id = livestock id) */
@@ -385,21 +396,9 @@ export async function handleQurbaniConfig(request: Request): Promise<Response> {
   return jsonOk(describeCampaign(await getQurbaniConfig(), new Date()));
 }
 
-const tapeSchema = z.object({ heartGirthCm: z.number(), bodyLengthCm: z.number() }).strict();
-
-/** POST /api/mobile/feed/qurbani/estimate-weight — tape measure (cm) → weight with ± error band. */
-export async function handleQurbaniWeight(request: Request): Promise<Response> {
-  const auth = await requireMobileCustomer(request);
-  if (!auth.ok) return auth.response;
-  const p = tapeSchema.safeParse(await readJson(request));
-  if (!p.success) return bad();
-  const r = tapeWeight(await getQurbaniConfig(), p.data.heartGirthCm, p.data.bodyLengthCm);
-  return r.ok ? jsonOk(r.estimate) : jsonError('INVALID_INPUT', 'মাপ সঠিক নয়, আবার মেপে দেখুন', 422, { problems: r.problems });
-}
-
 const qurbaniPackagesSchema = z
   .object({
-    weightKg: z.number(),
+    animalId: z.string().min(1, 'প্রাণী বাছাই করুন'),
     breedGroup: z.enum(['CROSSBRED', 'EXOTIC']).default('CROSSBRED'),
     ageMonths: z.number().min(0).max(300).optional(),
     supply: z.record(z.string().min(1).max(96), supplySchema).optional(),
@@ -419,8 +418,10 @@ export async function handleQurbaniPackages(request: Request): Promise<Response>
   const p = qurbaniPackagesSchema.safeParse(await readJson(request));
   if (!p.success) return bad(p.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`));
   const d = p.data;
+  const gate = await gateWeight(createPrismaWeightStore(), auth.ctx.customerProfileId, d.animalId, 'FATTENING', new Date());
+  if (!gate.ok) return weightFailure(gate);
   const r = await generateQurbaniPackages(createPrismaFeedStore(), { getConfig: getQurbaniConfig }, {
-    weightKg: d.weightKg,
+    weightKg: gate.weight.kg,
     breedGroup: d.breedGroup,
     ingredientCodes: d.ingredientCodes,
     ...(d.ageMonths !== undefined ? { ageMonths: d.ageMonths } : {}),
@@ -431,7 +432,7 @@ export async function handleQurbaniPackages(request: Request): Promise<Response>
     ...(d.excludedCodes ? { excludedCodes: d.excludedCodes } : {}),
     ...(d.regionKey !== undefined ? { regionKey: d.regionKey } : {}),
   });
-  if (r.ok) return jsonOk(r);
+  if (r.ok) return jsonOk({ ...r, weight: gate.weight });
   switch (r.reason) {
     case 'CAMPAIGN_CLOSED':
       return jsonError('CAMPAIGN_CLOSED', `${r.nameBn} প্রকল্প এখন চালু নেই।`, 409, { window: r.window });
