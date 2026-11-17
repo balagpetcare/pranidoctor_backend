@@ -81,9 +81,8 @@ export const SEED_CLASS_MAP: Record<string, IngredientClass> = {
 
 /** Fallback when the code is unknown: judge by composition. */
 /** Public helper: the ingredient group used by the app's picker (same rule the engine uses). */
-export function classifyIngredient(code: string, dm: number | string, cp?: number | string | null, ndf?: number | string | null): IngredientClass {
-  const n = (v: number | string | null | undefined) => (v === null || v === undefined || v === '' || Number.isNaN(Number(v)) ? undefined : Number(v));
-  return SEED_CLASS_MAP[code] ?? guessClass(Number(dm), n(cp), n(ndf));
+export function classifyIngredient(code: string, dm: Num, cp?: Num, ndf?: Num): IngredientClass {
+  return SEED_CLASS_MAP[code] ?? guessClass(toNum(dm) ?? 0, toNum(cp), toNum(ndf));
 }
 
 function guessClass(dm: number, cp: number | undefined, ndf: number | undefined): IngredientClass {

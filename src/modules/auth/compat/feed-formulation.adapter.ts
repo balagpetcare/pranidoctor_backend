@@ -80,7 +80,7 @@ const customIngredientSchema = z
     ndfPercent: z.number().optional(),
     caPercent: z.number().optional(),
     pPercent: z.number().optional(),
-    priceTkPerKg: z.number().optional(),
+    priceTkPerKg: z.number().positive(),
   })
   .strict();
 
