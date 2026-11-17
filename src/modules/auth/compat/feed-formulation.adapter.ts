@@ -5,12 +5,15 @@ import { jsonError, jsonOk } from '../../../legacy/web/lib/api-response.js';
 import { requireMobileCustomer } from '../../../legacy/web/lib/mobile-auth/guard.js';
 import { classifyIngredient } from '../../feed-formulation/core/adapter.js';
 import { DRAFT_COEFFICIENTS, type RequirementCoefficients } from '../../feed-formulation/core/index.js';
+import { describeCampaign, generateQurbaniPackages, tapeWeight } from '../../feed-formulation/service/qurbani.service.js';
 import { generatePreWeaningPlan, generateRationOptions, selectRation, type PreWeaningRequestInput, type RationRequestInput } from '../../feed-formulation/service/feed-formulation.service.js';
 import {
   createPrismaFeedStore,
   createRequirementSet,
   decidePriceRequest,
   getActivePlan,
+  getQurbaniConfig,
+  saveQurbaniConfig,
   getRequirementSet,
   listMainPriceRows,
   listMyPriceRequests,
@@ -94,6 +97,7 @@ const rationSchema = z
     ingredientCodes: z.array(z.string().min(1).max(96)).max(40).default([]),
     customIngredients: z.array(customIngredientSchema).max(10).optional(),
     availableKgPerDay: z.record(z.string(), z.number().min(0)).optional(),
+    requiredMinPercentDm: z.record(z.string().min(1).max(96), z.number().gt(0).max(40)).optional(),
     farmerPrices: z.record(z.string(), z.number().positive()).optional(),
     regionKey: z.string().max(64).optional(),
   })
@@ -111,6 +115,7 @@ function toInput(p: z.infer<typeof rationSchema>): RationRequestInput {
     ...(p.preferredCodes ? { preferredCodes: p.preferredCodes } : {}),
     ...(p.excludedCodes ? { excludedCodes: p.excludedCodes } : {}),
     ...(p.availableKgPerDay ? { availableKgPerDay: p.availableKgPerDay } : {}),
+    ...(p.requiredMinPercentDm ? { requiredMinPercentDm: p.requiredMinPercentDm } : {}),
     ...(p.farmerPrices ? { farmerPrices: p.farmerPrices } : {}),
     ...(p.regionKey !== undefined ? { regionKey: p.regionKey } : {}),
   };
@@ -344,4 +349,117 @@ export async function handlePriceAudit(request: Request): Promise<Response> {
   if (!a.ok) return a.response;
   const code = new URL(request.url).searchParams.get('ingredientCode');
   return jsonOk({ items: await listPriceAudit(code ?? undefined) });
+}
+
+// ---------- Qurbani project ----------
+
+const rangeSchema = z.object({ min: z.number(), max: z.number() }).strict();
+const packageConfigSchema = z
+  .object({
+    nameBn: z.string().min(1).max(60),
+    descriptionBn: z.string().max(300),
+    adgKgPerDay: rangeSchema,
+    medicineMonthlyTk: rangeSchema,
+    tier: z.enum(['ECONOMY', 'BALANCED', 'HIGH']),
+    mandatory: z.array(z.object({ code: z.string().min(1).max(96), minPercentDm: z.number() }).strict()).max(12),
+  })
+  .strict();
+const qurbaniConfigPatchSchema = z
+  .object({
+    enabled: z.boolean().optional(),
+    nameBn: z.string().min(1).max(60).optional(),
+    eidDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable().optional(),
+    closeBeforeDays: z.number().int().min(0).max(60).optional(),
+    meatYieldPercent: rangeSchema.optional(),
+    meatPriceTkPerKg: rangeSchema.optional(),
+    weightErrorPercent: z.number().min(0).max(30).optional(),
+    tapeDivisor: z.number().min(5000).max(20000).optional(),
+    packages: z.object({ HIGH: packageConfigSchema.optional(), MEDIUM: packageConfigSchema.optional(), LOW: packageConfigSchema.optional() }).strict().optional(),
+  })
+  .strict();
+
+/** GET /api/mobile/feed/qurbani/config — project name, dates and package labels. */
+export async function handleQurbaniConfig(request: Request): Promise<Response> {
+  const auth = await requireMobileCustomer(request);
+  if (!auth.ok) return auth.response;
+  return jsonOk(describeCampaign(await getQurbaniConfig(), new Date()));
+}
+
+const tapeSchema = z.object({ heartGirthCm: z.number(), bodyLengthCm: z.number() }).strict();
+
+/** POST /api/mobile/feed/qurbani/estimate-weight — tape measure (cm) → weight with ± error band. */
+export async function handleQurbaniWeight(request: Request): Promise<Response> {
+  const auth = await requireMobileCustomer(request);
+  if (!auth.ok) return auth.response;
+  const p = tapeSchema.safeParse(await readJson(request));
+  if (!p.success) return bad();
+  const r = tapeWeight(await getQurbaniConfig(), p.data.heartGirthCm, p.data.bodyLengthCm);
+  return r.ok ? jsonOk(r.estimate) : jsonError('INVALID_INPUT', 'মাপ সঠিক নয়, আবার মেপে দেখুন', 422, { problems: r.problems });
+}
+
+const qurbaniPackagesSchema = z
+  .object({
+    weightKg: z.number(),
+    breedGroup: z.enum(['CROSSBRED', 'EXOTIC']).default('CROSSBRED'),
+    ageMonths: z.number().min(0).max(300).optional(),
+    supply: z.record(z.string().min(1).max(96), supplySchema).optional(),
+    preferredCodes: z.array(z.string().min(1).max(96)).max(40).optional(),
+    excludedCodes: z.array(z.string().min(1).max(96)).max(40).optional(),
+    ingredientCodes: z.array(z.string().min(1).max(96)).max(40).default([]),
+    customIngredients: z.array(customIngredientSchema).max(10).optional(),
+    farmerPrices: z.record(z.string(), z.number().positive()).optional(),
+    regionKey: z.string().max(64).optional(),
+  })
+  .strict();
+
+/** POST /api/mobile/feed/qurbani/packages — the three packages (high / medium / low) for one animal. */
+export async function handleQurbaniPackages(request: Request): Promise<Response> {
+  const auth = await requireMobileCustomer(request);
+  if (!auth.ok) return auth.response;
+  const p = qurbaniPackagesSchema.safeParse(await readJson(request));
+  if (!p.success) return bad(p.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`));
+  const d = p.data;
+  const r = await generateQurbaniPackages(createPrismaFeedStore(), { getConfig: getQurbaniConfig }, {
+    weightKg: d.weightKg,
+    breedGroup: d.breedGroup,
+    ingredientCodes: d.ingredientCodes,
+    ...(d.ageMonths !== undefined ? { ageMonths: d.ageMonths } : {}),
+    ...(d.customIngredients ? { customIngredients: d.customIngredients } : {}),
+    ...(d.supply ? { supply: d.supply } : {}),
+    ...(d.farmerPrices ? { farmerPrices: d.farmerPrices } : {}),
+    ...(d.preferredCodes ? { preferredCodes: d.preferredCodes } : {}),
+    ...(d.excludedCodes ? { excludedCodes: d.excludedCodes } : {}),
+    ...(d.regionKey !== undefined ? { regionKey: d.regionKey } : {}),
+  });
+  if (r.ok) return jsonOk(r);
+  switch (r.reason) {
+    case 'CAMPAIGN_CLOSED':
+      return jsonError('CAMPAIGN_CLOSED', `${r.nameBn} প্রকল্প এখন চালু নেই।`, 409, { window: r.window });
+    case 'NO_INGREDIENTS_SELECTED':
+      return jsonError('NO_INGREDIENTS_SELECTED', 'অন্তত একটি খাদ্য উপাদান বাছাই করুন।', 422);
+    case 'NO_ACTIVE_REQUIREMENT_SET':
+      return jsonError('NO_ACTIVE_REQUIREMENT_SET', 'রেশন হিসাব এখনও চালু হয়নি। অনুগ্রহ করে পরে চেষ্টা করুন।', 503);
+    case 'INVALID_ACTIVE_REQUIREMENT_SET':
+      return jsonError('REQUIREMENT_SET_INVALID', 'রেশন হিসাব সাময়িকভাবে অনুপলব্ধ।', 503);
+    default:
+      return jsonError('INVALID_INPUT', 'তথ্য সঠিক নয়', 422, { problems: r.problems });
+  }
+}
+
+/** GET /api/admin/feed-engine/qurbani — the full project configuration. */
+export async function handleAdminQurbaniGet(request: Request): Promise<Response> {
+  const a = await requireAdminApiActor(request);
+  if (!a.ok) return a.response;
+  return jsonOk({ config: await getQurbaniConfig() });
+}
+
+/** PUT /api/admin/feed-engine/qurbani — change any part (name, Eid date, ranges, packages, mandatory feeds). */
+export async function handleAdminQurbaniPut(request: Request): Promise<Response> {
+  const a = await requireAdminApiActor(request);
+  if (!a.ok) return a.response;
+  const p = qurbaniConfigPatchSchema.safeParse(await readJson(request));
+  if (!p.success) return bad(p.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`));
+  const patch = p.data as Parameters<typeof saveQurbaniConfig>[0];
+  const r = await saveQurbaniConfig(patch);
+  return r.ok ? jsonOk({ config: r.data }) : jsonError(r.code, r.message, r.httpStatus);
 }

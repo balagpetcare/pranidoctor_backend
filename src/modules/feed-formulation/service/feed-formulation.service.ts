@@ -133,6 +133,8 @@ export interface RationRequestInput {
   customIngredients?: CustomIngredientInput[] | undefined;
   /** Per-ingredient daily availability for this animal, kg as-fed (e.g. own grass). */
   availableKgPerDay?: Record<string, number> | undefined;
+  /** Ingredients that must make up at least this % of the ration's dry matter (admin-mandated, e.g. Qurbani high package). */
+  requiredMinPercentDm?: Record<string, number> | undefined;
   /** The farmer's own prices, used for his ration only; never written to the main table. */
   farmerPrices?: Record<string, number> | undefined;
   regionKey?: string | undefined;
@@ -181,6 +183,9 @@ export function validateRequest(input: RationRequestInput): string[] {
   for (const [code, kg] of Object.entries(input.availableKgPerDay ?? {})) {
     if (!(kg >= 0)) p.push(`availableKgPerDay.${code} must be ≥ 0`);
   }
+  for (const [code, pct] of Object.entries(input.requiredMinPercentDm ?? {})) {
+    if (!(pct > 0 && pct <= 40)) p.push(`requiredMinPercentDm.${code} must be >0 and ≤40`);
+  }
   return p;
 }
 
@@ -222,7 +227,7 @@ interface FormulateRun {
 
 type FormulateInput = Pick<
   RationRequestInput,
-  'budgetTkPerDay' | 'budgetTkPerMonth' | 'planningDays' | 'supply' | 'preferredCodes' | 'excludedCodes' | 'ingredientCodes' | 'customIngredients' | 'availableKgPerDay' | 'farmerPrices' | 'regionKey' | 'now'
+  'budgetTkPerDay' | 'budgetTkPerMonth' | 'planningDays' | 'supply' | 'preferredCodes' | 'excludedCodes' | 'ingredientCodes' | 'customIngredients' | 'availableKgPerDay' | 'requiredMinPercentDm' | 'farmerPrices' | 'regionKey' | 'now'
 >;
 
 /** Shared by the rations and the calf starter: resolve ingredients and prices, then build the three rations for a requirement. */
@@ -258,7 +263,12 @@ async function formulateFor(
   });
   // An ingredient with no approved price has no entry in resolved.prices → the adapter would fall back to the
   // catalogue average; strip those so the core drops them with PRICE_MISSING instead.
-  const priced = ingredients.map((i) => (i.code in resolved.prices ? i : { ...i, priceTkPerKgAsFed: Number.NaN }));
+  const required = input.requiredMinPercentDm ?? {};
+  const priced = ingredients.map((i) => {
+    const base = i.code in resolved.prices ? i : { ...i, priceTkPerKgAsFed: Number.NaN };
+    const req = required[i.code];
+    return req !== undefined ? { ...base, minPercentDm: Math.max(base.minPercentDm ?? 0, req) } : base;
+  });
 
   const budget = effectiveBudget(input.budgetTkPerDay, input.budgetTkPerMonth, planningDays);
   const rations = buildRationSet(priced, requirement, purpose, budget.cashTkPerDay ?? undefined);

@@ -5,7 +5,10 @@
 import { Prisma } from '../../../generated/prisma/index.js';
 import { getPrisma } from '../../../shared/database/prisma.js';
 import {
+  mergeQurbaniConfig,
   validateCoefficients,
+  validateQurbaniConfig,
+  type QurbaniConfig,
   type FeedIngredientRecord,
   type MainPrice,
   type RequirementCoefficients,
@@ -355,4 +358,28 @@ export async function listPriceAudit(ingredientCode?: string) {
     changedByUserId: r.changedByUserId,
     createdAt: r.createdAt.toISOString(),
   }));
+}
+
+// ---------- Qurbani project settings (key/value `Setting` row; no migration needed) ----------
+
+const QURBANI_SETTING_KEY = 'feed.qurbani.config';
+
+export async function getQurbaniConfig(): Promise<QurbaniConfig> {
+  const row = await getPrisma().setting.findUnique({ where: { key: QURBANI_SETTING_KEY } });
+  return mergeQurbaniConfig((row?.valueJson ?? null) as Partial<QurbaniConfig> | null);
+}
+
+/** Saves the whole config after validation. Missing sections are filled from the stored/default config. */
+export async function saveQurbaniConfig(patch: Partial<QurbaniConfig>): Promise<RepoResult<QurbaniConfig>> {
+  const current = await getQurbaniConfig();
+  const merged = mergeQurbaniConfig({ ...current, ...patch, packages: { ...current.packages, ...(patch.packages ?? {}) } });
+  const problems = validateQurbaniConfig(merged);
+  if (problems.length > 0) return fail(422, 'INVALID_CONFIG', problems.join('; '));
+  const json = merged as unknown as Prisma.InputJsonValue;
+  await getPrisma().setting.upsert({
+    where: { key: QURBANI_SETTING_KEY },
+    create: { key: QURBANI_SETTING_KEY, valueJson: json },
+    update: { valueJson: json },
+  });
+  return { ok: true, data: merged };
 }

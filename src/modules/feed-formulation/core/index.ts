@@ -8,3 +8,4 @@ export * from './rations.js';
 export * from './preweaning.js';
 export * from './price.js';
 export * from './icar-reference.js';
+export * from './qurbani.js';
