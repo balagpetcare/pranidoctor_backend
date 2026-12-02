@@ -5,8 +5,9 @@ const text = (max: number) =>
     .string()
     .trim()
     .max(max)
+    .nullable()
     .optional()
-    .transform((v) => (v && v.length > 0 ? v : undefined));
+    .transform((v) => (v === null ? null : v && v.length > 0 ? v : undefined));
 
 const code = z
   .string()
