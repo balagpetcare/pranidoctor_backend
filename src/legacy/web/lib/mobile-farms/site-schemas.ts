@@ -22,7 +22,13 @@ export const createSectionBodySchema = z
 export const updateSiteBodySchema = z
   .object({
     name: z.string().trim().min(2).max(160).optional(),
-    coverPhotoUrl: z.string().trim().url().max(2000).nullable().optional(),
+    coverPhotoUrl: z
+      .string()
+      .trim()
+      .max(2000)
+      .regex(/^(https?:\/\/|\/)\S+$/, "invalid url")
+      .nullable()
+      .optional(),
     divisionId: text(100),
     districtId: text(100),
     upazilaId: text(100),

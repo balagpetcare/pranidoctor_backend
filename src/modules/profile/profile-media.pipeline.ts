@@ -172,7 +172,8 @@ export async function ingestProfileMedia(params: {
   }
 
   const declared = params.declaredMime?.trim().toLowerCase() || null;
-  if (declared && declared !== sniffed && declared !== 'application/octet-stream') {
+  // The sniffed type is the truth. A wrong image label (a WEBP named .jpg, "image/jpg") is fine; a non-image label is not.
+  if (declared && declared !== 'application/octet-stream' && !declared.startsWith('image/')) {
     return { ok: 'INVALID_TYPE' };
   }
 
