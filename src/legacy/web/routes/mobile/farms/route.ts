@@ -12,7 +12,8 @@ export async function GET(request: Request) {
   if (!auth.ok) return auth.response;
 
   try {
-    const farms = await listFarmsForCustomer(auth.ctx.customerProfileId);
+    const archived = new URL(request.url).searchParams.get("archived") === "true";
+    const farms = await listFarmsForCustomer(auth.ctx.customerProfileId, { archived });
     return jsonOk({ farms });
   } catch {
     return jsonError("DATABASE_ERROR", "Could not load farms", 500);
