@@ -41,7 +41,7 @@ const call = (path: string, method: string, user: string | null, body?: unknown,
   fetch(`${base}${path}`, {
     method,
     headers: { ...(body !== undefined ? { 'content-type': 'application/json' } : {}), ...(user ? { 'x-dev-user-id': user } : {}), ...headers },
-    body: body === undefined ? undefined : typeof body === 'string' ? body : JSON.stringify(body),
+    ...(body === undefined ? {} : { body: typeof body === 'string' ? body : JSON.stringify(body) }),
   });
 
 async function signedWebhook(event: object) {

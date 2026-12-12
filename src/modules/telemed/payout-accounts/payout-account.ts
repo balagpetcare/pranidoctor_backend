@@ -39,7 +39,7 @@ export function validatePayoutAccount(input: PayoutAccountInput): { method: Payo
     }
     const bankName = input.bankName.trim();
     if (bankName.length < 2) throw new PayoutAccountError('ব্যাংকের নাম দিন');
-    return { method: 'BANK', accountName, accountNumber: number, bankName, branchName: input.branchName?.trim(), routingNumber: input.routingNumber?.trim() };
+    return { method: 'BANK', accountName, accountNumber: number, bankName, branchName: input.branchName?.trim() ?? '', routingNumber: input.routingNumber?.trim() ?? '' };
   }
   return { method: input.method, accountName, accountNumber: normaliseBdMobile(input.mobileNumber) };
 }

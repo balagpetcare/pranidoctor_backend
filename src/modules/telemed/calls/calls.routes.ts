@@ -30,7 +30,7 @@ export class InMemoryConsultationLookup implements ConsultationLookup {
 export type CallRouterDeps = {
   callService: CallService;
   consultations: ConsultationLookup;
-  authUserId: (req: Request) => string | null;
+  authUserId: (req: Request) => string | null | Promise<string | null>;
   livekit: LiveKitServerConfig;
   tokenTtlSeconds: number;
   displayName: (userId: string) => string;
@@ -81,14 +81,18 @@ export function createCallRouter(deps: CallRouterDeps): Router {
   const router = express.Router();
   const { callService: svc } = deps;
 
-  const requireUser = (req: Request, res: Response, next: NextFunction) => {
-    const userId = deps.authUserId(req);
-    if (!userId) {
-      res.status(401).json({ error: 'UNAUTHENTICATED' });
-      return;
+  const requireUser = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const userId = await deps.authUserId(req);
+      if (!userId) {
+        res.status(401).json({ error: 'UNAUTHENTICATED' });
+        return;
+      }
+      (req as Request & { telemedUserId: string }).telemedUserId = userId;
+      next();
+    } catch (err) {
+      next(err);
     }
-    (req as Request & { telemedUserId: string }).telemedUserId = userId;
-    next();
   };
   const uid = (req: Request) => (req as Request & { telemedUserId: string }).telemedUserId;
   const wrap = (fn: (req: Request, res: Response) => Promise<void>) => (req: Request, res: Response) =>
@@ -174,7 +178,12 @@ export function createCallRouter(deps: CallRouterDeps): Router {
     '/livekit/webhook',
     express.raw({ type: '*/*', limit: '1mb' }),
     wrap(async (req, res) => {
-      const raw = Buffer.isBuffer(req.body) ? req.body.toString('utf8') : '';
+      const saved = (req as Request & { rawBody?: Buffer }).rawBody;
+      const raw = saved ? saved.toString('utf8') : Buffer.isBuffer(req.body) ? req.body.toString('utf8') : '';
+      if (!raw) {
+        res.status(400).json({ error: 'EMPTY_BODY' });
+        return;
+      }
       let event;
       try {
         event = await verifyLiveKitWebhook({

@@ -24,7 +24,7 @@ export type CallRecord = {
   endedAt: Date | null;
   durationSeconds: number | null;
   version: number;
-  events: { type: string; actorUserId?: string; at: Date }[];
+  events: { type: string; actorUserId?: string | undefined; at: Date }[];
 };
 
 export interface CallStore {

@@ -43,7 +43,9 @@ export function bdtToPoisha(amount: string): bigint {
   if (!AMOUNT_PATTERN.test(trimmed)) {
     throw new LedgerError(`Invalid BDT amount: ${amount}`);
   }
-  const [whole, frac = ''] = trimmed.split('.');
+  const parts = trimmed.split('.');
+  const whole = parts[0] ?? '0';
+  const frac = parts[1] ?? '';
   return BigInt(whole) * 100n + BigInt(frac.padEnd(2, '0'));
 }
 
