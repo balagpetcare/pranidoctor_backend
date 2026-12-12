@@ -119,6 +119,16 @@ export function createCallRouter(deps: CallRouterDeps): Router {
     }),
   );
 
+  // Ringing calls this user can answer. Registered before /calls/:callId so 'incoming' is not read as an id.
+  router.get(
+    '/calls/incoming',
+    requireUser,
+    wrap(async (req, res) => {
+      const calls = await svc.incoming(uid(req));
+      res.json({ calls: calls.map(callView) });
+    }),
+  );
+
   router.get(
     '/calls/:callId',
     requireUser,

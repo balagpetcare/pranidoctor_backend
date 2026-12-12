@@ -100,6 +100,15 @@ describe('telemed call HTTP API', () => {
     expect(done).not.toHaveProperty('events');
   });
 
+  it('lists ringing calls for the callee only, not for the caller', async () => {
+    const c = await (await call('/consultations/cons1/calls', 'POST', 'pat', { mode: 'AUDIO' })).json();
+    const forDoc = await (await call('/calls/incoming', 'GET', 'doc')).json();
+    expect(forDoc.calls.map((x: { id: string }) => x.id)).toContain(c.id);
+    const forPat = await (await call('/calls/incoming', 'GET', 'pat')).json();
+    expect(forPat.calls.map((x: { id: string }) => x.id)).not.toContain(c.id);
+    await call(`/calls/${c.id}/cancel`, 'POST', 'pat');
+  });
+
   it('rejects webhooks without a valid signature', async () => {
     const r = await fetch(`${base}/livekit/webhook`, { method: 'POST', headers: { authorization: 'bad.token.here' }, body: '{"event":"room_finished"}' });
     expect(r.status).toBe(401);

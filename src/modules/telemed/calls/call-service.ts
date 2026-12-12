@@ -34,6 +34,8 @@ export interface CallStore {
   update(call: CallRecord, expectedVersion: number): Promise<void>;
   findOpenForConsultation(consultationId: string): Promise<CallRecord | null>;
   findByRoom(roomName: string): Promise<CallRecord | null>;
+  /** Calls still ringing that this user can answer (not the ones they started). */
+  listRingingFor(userId: string): Promise<CallRecord[]>;
   markWebhookSeen(eventId: string): Promise<boolean>;
 }
 
@@ -138,6 +140,10 @@ export class CallService {
     });
   }
 
+  async incoming(userId: string): Promise<CallRecord[]> {
+    return this.store.listRingingFor(userId);
+  }
+
   /** Participant-checked read. Other users get NOT_PARTICIPANT, not the call's existence. */
   async get(args: { callId: string; userId: string }): Promise<CallRecord> {
     const call = await this.store.get(args.callId);
@@ -236,6 +242,9 @@ export class InMemoryCallStore implements CallStore {
   }
   async findOpenForConsultation(consultationId: string) {
     return [...this.calls.values()].find((c) => c.consultationId === consultationId && ['RINGING', 'ACCEPTED', 'ACTIVE'].includes(c.status)) ?? null;
+  }
+  async listRingingFor(userId: string) {
+    return [...this.calls.values()].filter((c) => c.status === 'RINGING' && c.initiatedByUserId !== userId && (c.patientUserId === userId || c.doctorUserId === userId));
   }
   async findByRoom(roomName: string) {
     return [...this.calls.values()].find((c) => c.roomName === roomName) ?? null;
