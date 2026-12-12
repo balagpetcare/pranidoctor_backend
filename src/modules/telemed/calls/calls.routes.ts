@@ -15,6 +15,8 @@ import type { LiveKitServerConfig } from './call-token.js';
 
 export interface ConsultationLookup {
   get(id: string): Promise<ConsultationRef | null>;
+  /** Dev seeding only; optional so production lookups need not implement it. */
+  put?(c: ConsultationRef): void;
 }
 
 export class InMemoryConsultationLookup implements ConsultationLookup {
@@ -222,8 +224,11 @@ export function createCallRouter(deps: CallRouterDeps): Router {
         res.status(400).json({ error: 'INVALID_BODY' });
         return;
       }
-      const lookup = deps.consultations as InMemoryConsultationLookup;
-      lookup.put({ id: b.id, status: b.status ?? 'IN_PROGRESS', patientUserId: b.patientUserId, doctorUserId: b.doctorUserId });
+      if (!deps.consultations.put) {
+        res.status(501).json({ error: 'NOT_SUPPORTED' });
+        return;
+      }
+      deps.consultations.put({ id: b.id, status: b.status ?? 'IN_PROGRESS', patientUserId: b.patientUserId, doctorUserId: b.doctorUserId });
       res.status(201).json({ ok: true });
     });
   }

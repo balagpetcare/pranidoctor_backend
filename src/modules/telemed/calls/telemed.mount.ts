@@ -11,6 +11,7 @@ import { requirePartnerUser } from '../../partner-auth/partner-guard.js';
 import { readCallConfig } from '../../partner-auth/partner-call.service.js';
 import { CallService, InMemoryCallStore } from './call-service.js';
 import { createCallRouter, devAuthUserId, InMemoryConsultationLookup } from './calls.routes.js';
+import { CompositeConsultationLookup, ServiceRequestConsultationLookup } from './consultation-lookup.js';
 
 function headersOf(req: Request): Headers {
   const h = new Headers();
@@ -41,7 +42,7 @@ export function createTelemedRouter(): Router | null {
   sweep.unref();
   return createCallRouter({
     callService: service,
-    consultations: new InMemoryConsultationLookup(),
+    consultations: new CompositeConsultationLookup(new InMemoryConsultationLookup(), new ServiceRequestConsultationLookup()),
     authUserId: async (req) => (await bearerUserId(req)) ?? devAuthUserId(req),
     livekit: cfg,
     tokenTtlSeconds: 600,
