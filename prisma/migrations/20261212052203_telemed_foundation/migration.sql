@@ -147,6 +147,10 @@ CREATE TABLE "TelemedVideoCall" (
     "durationSeconds" INTEGER,
     "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
+    "patientUserId" TEXT NOT NULL,
+    "doctorUserId" TEXT NOT NULL,
+    "joinedUserIds" TEXT[] NOT NULL DEFAULT ARRAY[]::TEXT[],
+    "version" INTEGER NOT NULL DEFAULT 1,
     CONSTRAINT "TelemedVideoCall_pkey" PRIMARY KEY ("id")
 );
 
@@ -288,10 +292,70 @@ ALTER TABLE "TelemedDoctorEarning" ADD CONSTRAINT "TelemedDoctorEarning_doctorUs
 ALTER TABLE "TelemedDoctorPayout" ADD CONSTRAINT "TelemedDoctorPayout_doctorUserId_fkey" FOREIGN KEY ("doctorUserId") REFERENCES "User"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "TelemedVideoCall" ADD CONSTRAINT "TelemedVideoCall_consultationId_fkey" FOREIGN KEY ("consultationId") REFERENCES "TelemedConsultation"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE "TelemedVideoCallEvent" ADD CONSTRAINT "TelemedVideoCallEvent_callId_fkey" FOREIGN KEY ("callId") REFERENCES "TelemedVideoCall"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE "TelemedPayoutAccount" ADD CONSTRAINT "TelemedPayoutAccount_doctorUserId_fkey" FOREIGN KEY ("doctorUserId") REFERENCES "User"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- Call service (consultationId = service request id, no FK) and consultation chat
+CREATE TABLE "TelemedWebhookSeen" (
+    "eventId" TEXT NOT NULL,
+    "seenAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT "TelemedWebhookSeen_pkey" PRIMARY KEY ("eventId")
+);
+
+CREATE TABLE "TelemedConversation" (
+    "id" TEXT NOT NULL,
+    "serviceRequestId" TEXT NOT NULL,
+    "patientUserId" TEXT NOT NULL,
+    "doctorUserId" TEXT NOT NULL,
+    "lastSeq" INTEGER NOT NULL DEFAULT 0,
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updatedAt" TIMESTAMP(3) NOT NULL,
+    CONSTRAINT "TelemedConversation_pkey" PRIMARY KEY ("id")
+);
+CREATE UNIQUE INDEX "TelemedConversation_serviceRequestId_key" ON "TelemedConversation"("serviceRequestId");
+
+CREATE TABLE "TelemedConversationRead" (
+    "conversationId" TEXT NOT NULL,
+    "userId" TEXT NOT NULL,
+    "upToSeq" INTEGER NOT NULL DEFAULT 0,
+    "updatedAt" TIMESTAMP(3) NOT NULL,
+    CONSTRAINT "TelemedConversationRead_pkey" PRIMARY KEY ("conversationId","userId")
+);
+
+CREATE TABLE "TelemedAttachment" (
+    "id" TEXT NOT NULL,
+    "conversationId" TEXT NOT NULL,
+    "uploaderUserId" TEXT NOT NULL,
+    "type" TEXT NOT NULL,
+    "mimeType" TEXT NOT NULL,
+    "fileName" TEXT NOT NULL,
+    "sizeBytes" INTEGER NOT NULL,
+    "storagePath" TEXT NOT NULL,
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT "TelemedAttachment_pkey" PRIMARY KEY ("id")
+);
+
+CREATE TABLE "TelemedMessage" (
+    "id" TEXT NOT NULL,
+    "conversationId" TEXT NOT NULL,
+    "seq" INTEGER NOT NULL,
+    "senderUserId" TEXT NOT NULL,
+    "type" TEXT NOT NULL,
+    "text" TEXT,
+    "attachmentId" TEXT,
+    "clientMsgId" TEXT NOT NULL,
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT "TelemedMessage_pkey" PRIMARY KEY ("id")
+);
+CREATE UNIQUE INDEX "TelemedMessage_attachmentId_key" ON "TelemedMessage"("attachmentId");
+CREATE UNIQUE INDEX "TelemedMessage_conversationId_seq_key" ON "TelemedMessage"("conversationId", "seq");
+CREATE UNIQUE INDEX "TelemedMessage_senderUserId_clientMsgId_key" ON "TelemedMessage"("senderUserId", "clientMsgId");
+
+ALTER TABLE "TelemedConversationRead" ADD CONSTRAINT "TelemedConversationRead_conversationId_fkey" FOREIGN KEY ("conversationId") REFERENCES "TelemedConversation"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE "TelemedAttachment" ADD CONSTRAINT "TelemedAttachment_conversationId_fkey" FOREIGN KEY ("conversationId") REFERENCES "TelemedConversation"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE "TelemedMessage" ADD CONSTRAINT "TelemedMessage_conversationId_fkey" FOREIGN KEY ("conversationId") REFERENCES "TelemedConversation"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE "TelemedMessage" ADD CONSTRAINT "TelemedMessage_attachmentId_fkey" FOREIGN KEY ("attachmentId") REFERENCES "TelemedAttachment"("id") ON DELETE RESTRICT ON UPDATE CASCADE;

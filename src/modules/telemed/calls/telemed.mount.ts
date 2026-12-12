@@ -9,10 +9,12 @@ import express, { type Request, type Router } from 'express';
 
 import { requirePartnerUser } from '../../partner-auth/partner-guard.js';
 import { readCallConfig } from '../../partner-auth/partner-call.service.js';
-import { CallService, InMemoryCallStore } from './call-service.js';
+import { CallService } from './call-service.js';
+import { PrismaCallStore } from './prisma-call-store.js';
 import { createCallRouter, devAuthUserId, InMemoryConsultationLookup } from './calls.routes.js';
 import { CompositeConsultationLookup, ServiceRequestConsultationLookup } from './consultation-lookup.js';
-import { ChatService, InMemoryChatStore } from '../chat/chat-service.js';
+import { ChatService } from '../chat/chat-service.js';
+import { PrismaChatStore } from '../chat/prisma-chat-store.js';
 import { createChatRouter } from '../chat/chat.routes.js';
 
 function headersOf(req: Request): Headers {
@@ -36,14 +38,14 @@ export function createTelemedRouter(): Router | null {
   const cfg = readCallConfig();
   if (!cfg) return null;
   const isProd = process.env.NODE_ENV === 'production';
-  const service = new CallService(new InMemoryCallStore(), cfg, () => randomUUID().replace(/-/g, '').slice(0, 20));
+  const service = new CallService(new PrismaCallStore(), cfg, () => randomUUID().replace(/-/g, '').slice(0, 20));
   const ringTimeout = Number(process.env.TELEMED_RING_TIMEOUT_SECONDS ?? 45);
   const sweep = setInterval(() => {
     service.sweepRinging(ringTimeout).catch(() => undefined);
   }, 5000);
   sweep.unref();
   const consultations = new CompositeConsultationLookup(new InMemoryConsultationLookup(), new ServiceRequestConsultationLookup());
-  const chat = new ChatService(new InMemoryChatStore(), consultations, process.env.TELEMED_UPLOAD_DIR ?? 'uploads/telemed-chat');
+  const chat = new ChatService(new PrismaChatStore(), consultations, process.env.TELEMED_UPLOAD_DIR ?? 'uploads/telemed-chat');
   const authUserId = async (req: Request) => (await bearerUserId(req)) ?? devAuthUserId(req);
   const callRouter = createCallRouter({
     callService: service,

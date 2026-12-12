@@ -6826,7 +6826,6 @@ model TelemedConsultation {
   payment               TelemedPayment?
   events                TelemedConsultationEvent[]
   earning               TelemedDoctorEarning?
-  calls                 TelemedVideoCall[]
 
   @@index([doctorUserId, status])
   @@index([patientUserId, status])
@@ -6945,12 +6944,15 @@ model TelemedVideoCall {
   mode               String
   status             TelemedCallStatus   @default(RINGING)
   initiatedByUserId  String
+  patientUserId     String
+  doctorUserId      String
+  joinedUserIds     String[]
+  version           Int                 @default(1)
   ringStartedAt      DateTime            @default(now())
   activeAt           DateTime?
   endedAt            DateTime?
   durationSeconds    Int?
   createdAt          DateTime            @default(now())
-  consultation       TelemedConsultation @relation(fields: [consultationId], references: [id], onDelete: Restrict)
   events             TelemedVideoCallEvent[]
 
   @@index([consultationId])
@@ -6995,4 +6997,65 @@ model TelemedPayoutAccount {
   doctor                 User                 @relation("TelemedPayoutAccountDoctor", fields: [doctorUserId], references: [id])
 
   @@index([doctorUserId, disabledAt])
+}
+
+/// Dedup for LiveKit webhook events (primary key = LiveKit event id).
+model TelemedWebhookSeen {
+  eventId String   @id
+  seenAt  DateTime @default(now())
+}
+
+/// One chat per service request (consultation). Created on first use.
+model TelemedConversation {
+  id               String                    @id @default(cuid())
+  serviceRequestId String                    @unique
+  patientUserId    String
+  doctorUserId     String
+  lastSeq          Int                       @default(0)
+  createdAt        DateTime                  @default(now())
+  updatedAt        DateTime                  @updatedAt
+  messages         TelemedMessage[]
+  attachments      TelemedAttachment[]
+  reads            TelemedConversationRead[]
+}
+
+model TelemedConversationRead {
+  conversationId String
+  userId         String
+  upToSeq        Int                @default(0)
+  updatedAt      DateTime           @updatedAt
+  conversation   TelemedConversation @relation(fields: [conversationId], references: [id], onDelete: Restrict)
+
+  @@id([conversationId, userId])
+}
+
+model TelemedMessage {
+  id             String              @id @default(cuid())
+  conversationId String
+  seq            Int
+  senderUserId   String
+  type           String
+  text           String?
+  attachmentId   String?             @unique
+  clientMsgId    String
+  createdAt      DateTime            @default(now())
+  conversation   TelemedConversation @relation(fields: [conversationId], references: [id], onDelete: Restrict)
+  attachment     TelemedAttachment?  @relation(fields: [attachmentId], references: [id], onDelete: Restrict)
+
+  @@unique([conversationId, seq])
+  @@unique([senderUserId, clientMsgId])
+}
+
+model TelemedAttachment {
+  id             String              @id @default(cuid())
+  conversationId String
+  uploaderUserId String
+  type           String
+  mimeType       String
+  fileName       String
+  sizeBytes      Int
+  storagePath    String
+  createdAt      DateTime            @default(now())
+  conversation   TelemedConversation @relation(fields: [conversationId], references: [id], onDelete: Restrict)
+  message        TelemedMessage?
 }
