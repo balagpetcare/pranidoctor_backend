@@ -15,22 +15,18 @@ describe('FakeGatewayAdapter', () => {
     expect((await new FakeGatewayAdapter().verify('nope')).status).toBe('FAILED');
   });
 
-  it('makes refunds and payouts idempotent per key', async () => {
+  it('makes refunds idempotent per key', async () => {
     const g = new FakeGatewayAdapter();
     const a = await g.refund!({ merchantTransactionId: 'm', amountPoisha: 1n, idempotencyKey: 'k' });
     const b = await g.refund!({ merchantTransactionId: 'm', amountPoisha: 1n, idempotencyKey: 'k' });
     expect(a).toEqual(b);
-    const p1 = await g.disburse!({ payeeReference: 'd1', amountPoisha: 9n, idempotencyKey: 'pk' });
-    const p2 = await g.disburse!({ payeeReference: 'd1', amountPoisha: 9n, idempotencyKey: 'pk' });
-    expect(p1).toEqual(p2);
   });
 });
 
-describe('EpsGatewayAdapter', () => {
-  it('fails closed until configured', async () => {
+describe('EpsGatewayAdapter (receive-only)', () => {
+  it('fails closed until configured and declares no payout capability', async () => {
     const eps = new EpsGatewayAdapter();
     await expect(eps.verify()).rejects.toBeInstanceOf(GatewayNotConfiguredError);
-    expect(eps.capabilities.refundApi).toBe(false);
-    expect(eps.capabilities.disbursement).toBe(false);
+    expect(eps.capabilities).toEqual({ refundApi: false, webhook: false });
   });
 });

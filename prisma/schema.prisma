@@ -6798,9 +6798,8 @@ enum TelemedEarningStatus {
 
 enum TelemedPayoutStatus {
   PLANNED
-  DISBURSING
+  EXPORTED
   PAID
-  FAILED
 }
 
 model TelemedConsultation {
@@ -6920,7 +6919,7 @@ model TelemedDoctorEarning {
   @@index([status, disputeWindowEndsAt])
 }
 
-/// Monthly payout batch line per doctor. Marked PAID only after gateway confirmation.
+/// Monthly payout line per doctor. Paid manually (bank / bKash / Rocket); admin records the transfer reference.
 model TelemedDoctorPayout {
   id              String               @id @default(cuid())
   doctorUserId    String
@@ -6929,7 +6928,7 @@ model TelemedDoctorPayout {
   amountPoisha    BigInt
   status          TelemedPayoutStatus  @default(PLANNED)
   idempotencyKey  String               @unique
-  gatewayPayoutRef String?
+  transferReference String?
   paidAt          DateTime?
   createdAt       DateTime             @default(now())
   earnings        TelemedDoctorEarning[]
@@ -6974,6 +6973,7 @@ enum TelemedPayoutMethod {
   BANK
   BKASH
   NAGAD
+  ROCKET
 }
 
 /// Doctor's payout destination. Account number is encrypted (AES-256-GCM, key in server env) and never returned to clients.

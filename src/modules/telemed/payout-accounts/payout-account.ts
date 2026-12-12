@@ -3,12 +3,12 @@
  * Validation is pure. The raw account number is never returned to clients; only a mask is shown.
  */
 
-export const PAYOUT_METHODS = ['BANK', 'BKASH', 'NAGAD'] as const;
+export const PAYOUT_METHODS = ['BANK', 'BKASH', 'NAGAD', 'ROCKET'] as const;
 export type PayoutMethod = (typeof PAYOUT_METHODS)[number];
 
 export type PayoutAccountInput =
   | { method: 'BANK'; accountName: string; bankName: string; accountNumber: string; branchName?: string; routingNumber?: string }
-  | { method: 'BKASH' | 'NAGAD'; accountName: string; mobileNumber: string };
+  | { method: 'BKASH' | 'NAGAD' | 'ROCKET'; accountName: string; mobileNumber: string };
 
 export class PayoutAccountError extends Error {
   constructor(message: string) {

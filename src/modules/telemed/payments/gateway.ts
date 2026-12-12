@@ -1,6 +1,6 @@
 /**
- * Payment gateway port. The EPS adapter implements this once EPS official documentation and sandbox
- * credentials are confirmed. Optional capabilities are declared, never assumed (doc 05 §1).
+ * Payment gateway port. EPS is used ONLY to receive customer payments (owner decision 2026-12-12).
+ * Doctor payouts are NOT made through any gateway; they are manual bank/bKash/Rocket transfers from an exported sheet.
  */
 
 export type GatewayCapabilities = {
@@ -8,8 +8,6 @@ export type GatewayCapabilities = {
   refundApi: boolean;
   /** Gateway sends signed server-to-server webhooks. */
   webhook: boolean;
-  /** Gateway can disburse money to a third party (needed for automated doctor payouts). */
-  disbursement: boolean;
 };
 
 export type InitializeInput = {
@@ -37,7 +35,6 @@ export interface PaymentGatewayAdapter {
   /** Must be called server-to-server. Never trust the browser return URL. */
   verify(merchantTransactionId: string): Promise<VerifyResult>;
   refund?(args: { merchantTransactionId: string; amountPoisha: bigint; idempotencyKey: string }): Promise<{ refundRef: string }>;
-  disburse?(args: { payeeReference: string; amountPoisha: bigint; idempotencyKey: string }): Promise<{ payoutRef: string }>;
 }
 
 export class GatewayNotConfiguredError extends Error {
@@ -50,10 +47,9 @@ export class GatewayNotConfiguredError extends Error {
 /** Deterministic in-memory adapter for development and tests. Never touches real money. */
 export class FakeGatewayAdapter implements PaymentGatewayAdapter {
   readonly provider = 'FAKE';
-  readonly capabilities: GatewayCapabilities = { refundApi: true, webhook: false, disbursement: true };
+  readonly capabilities: GatewayCapabilities = { refundApi: true, webhook: false };
   private readonly txns = new Map<string, VerifyResult>();
   private readonly refunds = new Map<string, string>();
-  private readonly payouts = new Map<string, string>();
 
   constructor(private readonly nextStatus: VerifyResult['status'] = 'CAPTURED') {}
 
@@ -81,20 +77,12 @@ export class FakeGatewayAdapter implements PaymentGatewayAdapter {
     this.refunds.set(idempotencyKey, ref);
     return { refundRef: ref };
   }
-
-  async disburse({ payeeReference, idempotencyKey }: { payeeReference: string; amountPoisha: bigint; idempotencyKey: string }) {
-    const existing = this.payouts.get(idempotencyKey);
-    if (existing) return { payoutRef: existing };
-    const ref = `fake_payout_${payeeReference}`;
-    this.payouts.set(idempotencyKey, ref);
-    return { payoutRef: ref };
-  }
 }
 
-/** Placeholder until EPS documentation is confirmed. Fails closed. */
+/** EPS receive-only adapter. Fails closed until EPS documentation and sandbox are wired in. */
 export class EpsGatewayAdapter implements PaymentGatewayAdapter {
   readonly provider = 'EPS';
-  readonly capabilities: GatewayCapabilities = { refundApi: false, webhook: false, disbursement: false };
+  readonly capabilities: GatewayCapabilities = { refundApi: false, webhook: false };
   async initialize(): Promise<InitializeResult> {
     throw new GatewayNotConfiguredError('EPS');
   }
