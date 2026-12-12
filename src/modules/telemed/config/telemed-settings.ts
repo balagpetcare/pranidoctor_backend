@@ -58,3 +58,18 @@ export function resolveMinPayoutPoisha(raw: unknown): bigint {
   }
   return v;
 }
+
+/** Payout window days of month (Dhaka). Stored in Setting, bounded. */
+export const PAYOUT_WINDOW_BOUNDS = {
+  startDay: { min: 1, max: 28, default: 1 },
+  endDay: { min: 1, max: 28, default: 7 },
+} as const;
+
+export function resolvePayoutWindow(start: unknown, end: unknown): { startDay: number; endDay: number } {
+  const s = start === undefined || start === null ? PAYOUT_WINDOW_BOUNDS.startDay.default : start;
+  const e = end === undefined || end === null ? PAYOUT_WINDOW_BOUNDS.endDay.default : end;
+  if (typeof s !== 'number' || !Number.isInteger(s) || s < 1 || s > 28) throw new TelemedSettingError('payoutStartDay', 'payoutStartDay must be 1–28');
+  if (typeof e !== 'number' || !Number.isInteger(e) || e < 1 || e > 28) throw new TelemedSettingError('payoutEndDay', 'payoutEndDay must be 1–28');
+  if (s > e) throw new TelemedSettingError('payoutEndDay', 'payoutEndDay must not be before payoutStartDay');
+  return { startDay: s, endDay: e };
+}

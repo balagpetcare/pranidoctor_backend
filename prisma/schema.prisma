@@ -13,6 +13,7 @@ model User {
   telemedAsDoctor               TelemedConsultation[]      @relation("TelemedDoctor")
   telemedEarnings               TelemedDoctorEarning[]     @relation("TelemedEarningDoctor")
   telemedPayouts                TelemedDoctorPayout[]      @relation("TelemedPayoutDoctor")
+  telemedPayoutAccounts       TelemedPayoutAccount[]     @relation("TelemedPayoutAccountDoctor")
   email                             String                      @unique
   phone                             String?                     @unique
   passwordHash                      String
@@ -6967,4 +6968,31 @@ model TelemedVideoCallEvent {
   call              TelemedVideoCall @relation(fields: [callId], references: [id], onDelete: Restrict)
 
   @@index([callId, occurredAt])
+}
+
+enum TelemedPayoutMethod {
+  BANK
+  BKASH
+  NAGAD
+}
+
+/// Doctor's payout destination. Account number is encrypted (AES-256-GCM, key in server env) and never returned to clients.
+model TelemedPayoutAccount {
+  id                     String               @id @default(cuid())
+  doctorUserId           String
+  method                 TelemedPayoutMethod
+  accountName            String
+  bankName               String?
+  branchName             String?
+  routingNumber          String?
+  encryptedAccountNumber String
+  maskedAccountNumber    String
+  isDefault              Boolean              @default(false)
+  verifiedAt             DateTime?
+  disabledAt             DateTime?
+  createdAt              DateTime             @default(now())
+  updatedAt              DateTime             @updatedAt
+  doctor                 User                 @relation("TelemedPayoutAccountDoctor", fields: [doctorUserId], references: [id])
+
+  @@index([doctorUserId, disabledAt])
 }

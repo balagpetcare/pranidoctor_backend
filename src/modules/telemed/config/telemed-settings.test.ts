@@ -27,3 +27,13 @@ describe('telemed settings bounds', () => {
     expect(() => resolveMinPayoutPoisha(100000)).toThrow(TelemedSettingError);
   });
 });
+
+import { resolvePayoutWindow } from './telemed-settings.js';
+
+describe('payout window setting', () => {
+  it('defaults to days 1–7 and rejects bad ranges', () => {
+    expect(resolvePayoutWindow(undefined, undefined)).toEqual({ startDay: 1, endDay: 7 });
+    expect(() => resolvePayoutWindow(8, 3)).toThrow(TelemedSettingError);
+    expect(() => resolvePayoutWindow(1, 29)).toThrow(TelemedSettingError);
+  });
+});
