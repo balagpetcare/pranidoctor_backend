@@ -5,7 +5,8 @@ export type CallStatus = (typeof CALL_STATUSES)[number];
 
 const TRANSITIONS: Readonly<Record<CallStatus, readonly CallStatus[]>> = {
   RINGING: ['ACCEPTED', 'REJECTED', 'CANCELLED', 'MISSED'],
-  ACCEPTED: ['ACTIVE', 'FAILED'],
+  // A participant may end an accepted call before both sides join (duration stays 0).
+  ACCEPTED: ['ACTIVE', 'ENDED', 'FAILED'],
   ACTIVE: ['ENDED', 'FAILED'],
   ENDED: [],
   REJECTED: [],
