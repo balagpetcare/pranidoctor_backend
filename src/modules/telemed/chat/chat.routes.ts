@@ -17,9 +17,10 @@ const STATUS: Record<string, number> = {
   UNSUPPORTED_TYPE: 415,
 };
 
-function messageView(m: ChatMessage) {
+function messageView(m: ChatMessage, viewerId: string) {
   return {
     id: m.id,
+    mine: m.senderUserId === viewerId,
     seq: m.seq,
     senderUserId: m.senderUserId,
     type: m.type,
@@ -75,7 +76,7 @@ export function createChatRouter(deps: ChatRouterDeps): Router {
       const after = Number(req.query.after ?? 0);
       const limit = Number(req.query.limit ?? 50);
       const list = await deps.chat.listMessages(String(req.params.id), uid(req), Number.isFinite(after) ? after : 0, Number.isFinite(limit) ? limit : 50);
-      res.set('Cache-Control', 'no-store').json({ messages: list.map(messageView) });
+      res.set('Cache-Control', 'no-store').json({ messages: list.map((m) => messageView(m, uid(req))) });
     }),
   );
 
@@ -99,7 +100,7 @@ export function createChatRouter(deps: ChatRouterDeps): Router {
         text: typeof b.text === 'string' ? b.text : undefined,
         attachmentId: typeof b.attachmentId === 'string' ? b.attachmentId : undefined,
       });
-      res.status(201).json(messageView(m));
+      res.status(201).json(messageView(m, uid(req)));
     }),
   );
 
