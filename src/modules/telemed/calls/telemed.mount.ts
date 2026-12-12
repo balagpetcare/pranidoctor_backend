@@ -5,13 +5,15 @@
  */
 import { randomUUID } from 'node:crypto';
 
-import type { Request, Router } from 'express';
+import express, { type Request, type Router } from 'express';
 
 import { requirePartnerUser } from '../../partner-auth/partner-guard.js';
 import { readCallConfig } from '../../partner-auth/partner-call.service.js';
 import { CallService, InMemoryCallStore } from './call-service.js';
 import { createCallRouter, devAuthUserId, InMemoryConsultationLookup } from './calls.routes.js';
 import { CompositeConsultationLookup, ServiceRequestConsultationLookup } from './consultation-lookup.js';
+import { ChatService, InMemoryChatStore } from '../chat/chat-service.js';
+import { createChatRouter } from '../chat/chat.routes.js';
 
 function headersOf(req: Request): Headers {
   const h = new Headers();
@@ -40,13 +42,21 @@ export function createTelemedRouter(): Router | null {
     service.sweepRinging(ringTimeout).catch(() => undefined);
   }, 5000);
   sweep.unref();
-  return createCallRouter({
+  const consultations = new CompositeConsultationLookup(new InMemoryConsultationLookup(), new ServiceRequestConsultationLookup());
+  const chat = new ChatService(new InMemoryChatStore(), consultations, process.env.TELEMED_UPLOAD_DIR ?? 'uploads/telemed-chat');
+  const authUserId = async (req: Request) => (await bearerUserId(req)) ?? devAuthUserId(req);
+  const callRouter = createCallRouter({
     callService: service,
-    consultations: new CompositeConsultationLookup(new InMemoryConsultationLookup(), new ServiceRequestConsultationLookup()),
-    authUserId: async (req) => (await bearerUserId(req)) ?? devAuthUserId(req),
+    consultations,
+    authUserId,
     livekit: cfg,
     tokenTtlSeconds: 600,
     displayName: (userId) => `user_${userId.slice(-6)}`,
     devRoutes: !isProd,
   });
+
+  const router = express.Router();
+  router.use(callRouter);
+  router.use(createChatRouter({ chat, authUserId }));
+  return router;
 }
