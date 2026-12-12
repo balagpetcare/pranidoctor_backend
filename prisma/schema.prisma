@@ -9,6 +9,10 @@ datasource db {
 
 model User {
   id                                String                      @id @default(cuid())
+  telemedAsPatient              TelemedConsultation[]      @relation("TelemedPatient")
+  telemedAsDoctor               TelemedConsultation[]      @relation("TelemedDoctor")
+  telemedEarnings               TelemedDoctorEarning[]     @relation("TelemedEarningDoctor")
+  telemedPayouts                TelemedDoctorPayout[]      @relation("TelemedPayoutDoctor")
   email                             String                      @unique
   phone                             String?                     @unique
   passwordHash                      String
@@ -6737,4 +6741,230 @@ model AiMarketplaceExtension {
   @@index([providerKey])
   @@index([deletedAt])
   @@map("ai_marketplace_extensions")
+}
+
+// ─── Telemedicine (Phase 1 foundation). Money is BigInt poisha (1 BDT = 100). ───
+
+enum TelemedConsultationMode {
+  INSTANT
+  SCHEDULED
+}
+
+enum TelemedConsultationStatus {
+  PENDING_PAYMENT
+  PAYMENT_FAILED
+  AWAITING_DOCTOR
+  DOCTOR_DECLINED
+  EXPIRED
+  SCHEDULED
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED_BY_PATIENT
+  CANCELLED_BY_DOCTOR
+  NO_SHOW_PATIENT
+  NO_SHOW_DOCTOR
+  DISPUTED
+  REFUND_PENDING
+  REFUNDED
+  SETTLEMENT_ELIGIBLE
+  SETTLED
+}
+
+enum TelemedPaymentStatus {
+  INITIATED
+  CAPTURED
+  FAILED
+  REFUNDED
+}
+
+enum TelemedCallStatus {
+  RINGING
+  ACCEPTED
+  ACTIVE
+  ENDED
+  REJECTED
+  CANCELLED
+  MISSED
+  FAILED
+}
+
+enum TelemedEarningStatus {
+  PENDING
+  ELIGIBLE
+  PAID
+  FROZEN
+}
+
+enum TelemedPayoutStatus {
+  PLANNED
+  DISBURSING
+  PAID
+  FAILED
+}
+
+model TelemedConsultation {
+  id                    String                     @id @default(cuid())
+  mode                  TelemedConsultationMode
+  status                TelemedConsultationStatus  @default(PENDING_PAYMENT)
+  patientUserId         String
+  doctorUserId          String
+  feePoisha             BigInt
+  currency              String                     @default("BDT")
+  responseWindowSeconds Int                        @default(600)
+  respondBy             DateTime?
+  scheduledStart        DateTime?
+  scheduledEnd          DateTime?
+  acceptedAt            DateTime?
+  startedAt             DateTime?
+  completedAt           DateTime?
+  cancelledAt           DateTime?
+  disputeWindowEndsAt   DateTime?
+  createdAt             DateTime                   @default(now())
+  updatedAt             DateTime                   @updatedAt
+  patient               User                       @relation("TelemedPatient", fields: [patientUserId], references: [id])
+  doctor                User                       @relation("TelemedDoctor", fields: [doctorUserId], references: [id])
+  payment               TelemedPayment?
+  events                TelemedConsultationEvent[]
+  earning               TelemedDoctorEarning?
+  calls                 TelemedVideoCall[]
+
+  @@index([doctorUserId, status])
+  @@index([patientUserId, status])
+  @@index([status, respondBy])
+  @@index([scheduledStart])
+}
+
+/// Append-only audit of every consultation transition.
+model TelemedConsultationEvent {
+  id             String              @id @default(cuid())
+  consultationId String
+  fromStatus     TelemedConsultationStatus?
+  toStatus       TelemedConsultationStatus
+  actorUserId    String?
+  reason         String?
+  createdAt      DateTime            @default(now())
+  consultation   TelemedConsultation @relation(fields: [consultationId], references: [id], onDelete: Restrict)
+
+  @@index([consultationId, createdAt])
+}
+
+model TelemedPayment {
+  id                    String                @id @default(cuid())
+  consultationId        String                @unique
+  customerUserId        String
+  provider              String                @default("EPS")
+  merchantTransactionId String                @unique
+  gatewayTransactionId  String?
+  amountPoisha          BigInt
+  currency              String                @default("BDT")
+  status                TelemedPaymentStatus  @default(INITIATED)
+  idempotencyKey        String                @unique
+  capturedAt            DateTime?
+  createdAt             DateTime              @default(now())
+  updatedAt             DateTime              @updatedAt
+  consultation          TelemedConsultation   @relation(fields: [consultationId], references: [id], onDelete: Restrict)
+  transactions          TelemedPaymentTransaction[]
+  ledgerEntries         TelemedLedgerEntry[]
+
+  @@index([status])
+}
+
+/// Each gateway call or callback. Raw payloads are stored redacted; never secrets.
+model TelemedPaymentTransaction {
+  id                String           @id @default(cuid())
+  paymentId         String
+  kind              String
+  externalEventId   String?
+  responseRedacted  Json?
+  createdAt         DateTime         @default(now())
+  payment           TelemedPayment   @relation(fields: [paymentId], references: [id], onDelete: Restrict)
+
+  @@unique([paymentId, kind, externalEventId])
+}
+
+/// Double-entry lines. Append-only (enforced by DB trigger in the migration; see doc 09).
+model TelemedLedgerEntry {
+  id              String          @id @default(cuid())
+  journalId       String
+  account         String
+  debitPoisha     BigInt          @default(0)
+  creditPoisha    BigInt          @default(0)
+  memo            String?
+  paymentId       String?
+  consultationId String?
+  createdAt       DateTime        @default(now())
+  payment         TelemedPayment? @relation(fields: [paymentId], references: [id], onDelete: Restrict)
+
+  @@index([journalId])
+  @@index([account, createdAt])
+  @@index([paymentId])
+}
+
+/// One earning per consultation; created when the consultation completes (or is otherwise eligible).
+model TelemedDoctorEarning {
+  id                  String               @id @default(cuid())
+  consultationId      String               @unique
+  doctorUserId        String
+  amountPoisha        BigInt
+  status              TelemedEarningStatus @default(PENDING)
+  completedAt         DateTime
+  disputeWindowEndsAt DateTime
+  payoutId            String?
+  createdAt           DateTime             @default(now())
+  consultation        TelemedConsultation  @relation(fields: [consultationId], references: [id], onDelete: Restrict)
+  payout              TelemedDoctorPayout? @relation(fields: [payoutId], references: [id])
+  doctor              User                 @relation("TelemedEarningDoctor", fields: [doctorUserId], references: [id])
+
+  @@index([doctorUserId, status])
+  @@index([status, disputeWindowEndsAt])
+}
+
+/// Monthly payout batch line per doctor. Marked PAID only after gateway confirmation.
+model TelemedDoctorPayout {
+  id              String               @id @default(cuid())
+  doctorUserId    String
+  periodYear      Int
+  periodMonth     Int
+  amountPoisha    BigInt
+  status          TelemedPayoutStatus  @default(PLANNED)
+  idempotencyKey  String               @unique
+  gatewayPayoutRef String?
+  paidAt          DateTime?
+  createdAt       DateTime             @default(now())
+  earnings        TelemedDoctorEarning[]
+  doctor          User                 @relation("TelemedPayoutDoctor", fields: [doctorUserId], references: [id])
+
+  @@unique([doctorUserId, periodYear, periodMonth])
+  @@index([status])
+}
+
+model TelemedVideoCall {
+  id                 String              @id @default(cuid())
+  consultationId     String
+  roomName           String              @unique
+  mode               String
+  status             TelemedCallStatus   @default(RINGING)
+  initiatedByUserId  String
+  ringStartedAt      DateTime            @default(now())
+  activeAt           DateTime?
+  endedAt            DateTime?
+  durationSeconds    Int?
+  createdAt          DateTime            @default(now())
+  consultation       TelemedConsultation @relation(fields: [consultationId], references: [id], onDelete: Restrict)
+  events             TelemedVideoCallEvent[]
+
+  @@index([consultationId])
+  @@index([status])
+}
+
+model TelemedVideoCallEvent {
+  id                String           @id @default(cuid())
+  callId            String
+  type              String
+  actorUserId       String?
+  externalEventId   String?          @unique
+  occurredAt        DateTime         @default(now())
+  call              TelemedVideoCall @relation(fields: [callId], references: [id], onDelete: Restrict)
+
+  @@index([callId, occurredAt])
 }
