@@ -138,6 +138,14 @@ export class CallService {
     });
   }
 
+  /** Participant-checked read. Other users get NOT_PARTICIPANT, not the call's existence. */
+  async get(args: { callId: string; userId: string }): Promise<CallRecord> {
+    const call = await this.store.get(args.callId);
+    if (!call) throw new CallError('NOT_FOUND', 'Call not found');
+    this.participant(call, args.userId);
+    return call;
+  }
+
   async issueToken(args: { callId: string; userId: string; displayName: string; ttlSeconds: number }) {
     const call = await this.store.get(args.callId);
     if (!call) throw new CallError('NOT_FOUND', 'Call not found');
