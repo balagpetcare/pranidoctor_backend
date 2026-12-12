@@ -34,6 +34,11 @@ export function createTelemedRouter(): Router | null {
   if (!cfg) return null;
   const isProd = process.env.NODE_ENV === 'production';
   const service = new CallService(new InMemoryCallStore(), cfg, () => randomUUID().replace(/-/g, '').slice(0, 20));
+  const ringTimeout = Number(process.env.TELEMED_RING_TIMEOUT_SECONDS ?? 45);
+  const sweep = setInterval(() => {
+    service.sweepRinging(ringTimeout).catch(() => undefined);
+  }, 5000);
+  sweep.unref();
   return createCallRouter({
     callService: service,
     consultations: new InMemoryConsultationLookup(),

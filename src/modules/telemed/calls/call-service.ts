@@ -36,6 +36,8 @@ export interface CallStore {
   findByRoom(roomName: string): Promise<CallRecord | null>;
   /** Calls still ringing that this user can answer (not the ones they started). */
   listRingingFor(userId: string): Promise<CallRecord[]>;
+  /** All calls still ringing (for the timeout sweep). */
+  listAllRinging(): Promise<CallRecord[]>;
   markWebhookSeen(eventId: string): Promise<boolean>;
 }
 
@@ -140,6 +142,16 @@ export class CallService {
     });
   }
 
+  /** Marks every ringing call past its timeout as MISSED. Returns how many changed. */
+  async sweepRinging(ringTimeoutSeconds: number): Promise<number> {
+    let changed = 0;
+    for (const call of await this.store.listAllRinging()) {
+      const missed = await this.expireRinging({ callId: call.id, ringTimeoutSeconds });
+      if (missed) changed += 1;
+    }
+    return changed;
+  }
+
   async incoming(userId: string): Promise<CallRecord[]> {
     return this.store.listRingingFor(userId);
   }
@@ -242,6 +254,9 @@ export class InMemoryCallStore implements CallStore {
   }
   async findOpenForConsultation(consultationId: string) {
     return [...this.calls.values()].find((c) => c.consultationId === consultationId && ['RINGING', 'ACCEPTED', 'ACTIVE'].includes(c.status)) ?? null;
+  }
+  async listAllRinging() {
+    return [...this.calls.values()].filter((c) => c.status === 'RINGING');
   }
   async listRingingFor(userId: string) {
     return [...this.calls.values()].filter((c) => c.status === 'RINGING' && c.initiatedByUserId !== userId && (c.patientUserId === userId || c.doctorUserId === userId));

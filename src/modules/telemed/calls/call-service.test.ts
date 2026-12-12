@@ -106,3 +106,19 @@ describe('LiveKit webhook verification', () => {
     await expect(verifyLiveKitWebhook({ rawBody: body, authorization: undefined, apiKey: cfg.apiKey, apiSecret: cfg.apiSecret })).rejects.toBeInstanceOf(WebhookVerificationError);
   });
 });
+
+describe('ringing timeout sweep', () => {
+  it('marks only calls past the ring timeout as MISSED', async () => {
+    let clock = new Date('2026-12-12T06:00:00Z');
+    let n = 0;
+    const store = new InMemoryCallStore();
+    const svc = new CallService(store, cfg, () => `sweep${String(++n).padStart(4, '0')}xyz`, () => clock);
+    const old = await svc.start({ consultation, initiatorUserId: 'pat', mode: 'AUDIO' });
+    clock = new Date('2026-12-12T06:00:30Z');
+    const fresh = await svc.start({ consultation: { ...consultation, id: 'cons2' }, initiatorUserId: 'pat', mode: 'AUDIO' });
+    clock = new Date('2026-12-12T06:00:50Z');
+    expect(await svc.sweepRinging(45)).toBe(1);
+    expect((await store.get(old.id))!.status).toBe('MISSED');
+    expect((await store.get(fresh.id))!.status).toBe('RINGING');
+  });
+});
