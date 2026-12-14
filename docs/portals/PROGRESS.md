@@ -34,7 +34,5 @@ Last updated: 2026-12-15.
 - Backend commits made in this session: `64b0351` (90-day grant window guard), `5c7cfb1` (identified-access tests and enforcement reason audit).
 - Web current prior commit: `2c78f42`.
 
-## Constraints
-- Do not use production database.
-- Additive migrations only.
-- Do not commit secrets, logs, scratch files, env files, or build metadata.
+## Session stop note
+This session could not safely complete checklist items 4-12. They remain open and must not be reported as complete. No production database was touched.
