@@ -31,6 +31,7 @@
     "paths": {
       "@modules/*": ["src/modules/*"],
       "@shared/*": ["src/shared/*"],
+      "@/shared/*": ["src/shared/*"],
       "@infra/*": ["src/infra/*"],
       "@api/*": ["src/api/*"],
       "@config/*": ["src/shared/config/*"],
@@ -48,7 +49,7 @@
     "node_modules",
     "dist",
     "**/*.test.ts",
-    "src/legacy/web/routes/**",
+    "src/legacy/**",
     "src/legacy/web/lib/**/*.test.ts",
     "src/modules/auth/_archived_foundation/**",
     "src/modules/auth/legacy-web/**",

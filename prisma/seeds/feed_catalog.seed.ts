@@ -353,14 +353,14 @@ const BANGLADESH_FEEDS: SeedRow[] = [
   },
   {
     code: 'bd-calcium',
-    nameBn: 'ক্যালসিয়াম',
-    nameEn: 'Calcium supplement',
+    nameBn: 'ক্যালসিয়াম কার্বনেট (চুনাপাথর গুঁড়া)',
+    nameEn: 'Calcium carbonate (feed-grade limestone)',
     category: FeedCategory.MINERAL,
     defaultUnit: FeedUnit.KG,
     approxPriceBdt: 85,
     sortOrder: 330,
     availabilityScore: 3,
-    aliases: ['calcium powder', 'lime supplement'],
+    aliases: ['calcium powder', 'limestone', 'calcium carbonate', 'চুনাপাথর', 'ঝিনুকের গুঁড়া'],
     nutrientTags: ['mineral', 'calcium'],
   },
 

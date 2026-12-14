@@ -56,7 +56,7 @@ export async function expressToWebRequest(req: Request): Promise<globalThis.Requ
     if (contentType.includes('multipart/form-data')) {
       const raw = await readRawBody(req);
       if (raw.length > 0) {
-        init.body = raw;
+        init.body = raw as unknown as NonNullable<RequestInit['body']>;
       }
     } else if (req.body !== undefined) {
       const body =
@@ -65,7 +65,7 @@ export async function expressToWebRequest(req: Request): Promise<globalThis.Requ
           : Buffer.isBuffer(req.body)
             ? req.body
             : JSON.stringify(req.body);
-      init.body = body;
+      init.body = body as NonNullable<RequestInit['body']>;
       if (!headers.has('content-type')) {
         headers.set('content-type', 'application/json');
       }

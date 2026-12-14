@@ -1,7 +1,6 @@
 import { addDays } from 'date-fns';
 
 import {
-  LivestockVaccinationStatus,
   SmartRecommendationStatus,
   SmartRecommendationType,
 } from '../../../generated/prisma/index.js';
@@ -13,8 +12,10 @@ const DEWORM_INTERVAL_DAYS: Record<string, number> = {
   BUFFALO: 90,
   GOAT: 60,
   SHEEP: 60,
-  POULTRY: 45,
-  DUCK: 45,
+  COW: 90,
+  DOG: 90,
+  CAT: 90,
+  RABBIT: 90,
   OTHER: 90,
 };
 
@@ -27,22 +28,23 @@ export class SmartRecommendationService {
     const today = new Date();
     today.setUTCHours(0, 0, 0, 0);
 
-    const livestock = await prisma.livestock.findMany({
+    const livestock = await prisma.animal.findMany({
       where: {
-        customerId,
+        ownerId: customerId,
         deletedAt: null,
-        lifecycleStatus: 'ACTIVE',
-        ...(farmRef ? { farmRef } : {}),
+        status: 'ACTIVE',
+        ...(farmRef ? { farmId: farmRef } : {}),
       },
       include: {
-        vaccinations: { orderBy: { scheduledDate: 'desc' }, take: 5 },
+        species: { select: { code: true } },
+        vaccineRecords: { orderBy: { scheduledDate: 'desc' }, take: 5 },
       },
     });
 
     const recommendations: Array<{
       customerId: string;
       farmRef: string | null;
-      livestockId: string | null;
+      animalId: string | null;
       type: SmartRecommendationType;
       priority: number;
       titleBn: string;
@@ -55,16 +57,16 @@ export class SmartRecommendationService {
     }> = [];
 
     for (const animal of livestock) {
-      const overdueVaccines = animal.vaccinations.filter(
+      const overdueVaccines = animal.vaccineRecords.filter(
         (v) =>
-          v.status === LivestockVaccinationStatus.SCHEDULED &&
+          (v.status === 'SCHEDULED' || v.status === 'DUE' || v.status === 'OVERDUE') &&
           v.scheduledDate < today,
       );
       for (const v of overdueVaccines) {
         recommendations.push({
           customerId,
-          farmRef: animal.farmRef,
-          livestockId: animal.id,
+          farmRef: animal.farmId,
+          animalId: animal.id,
           type: SmartRecommendationType.VACCINE,
           priority: 1,
           titleBn: `${animal.name}: ${v.vaccineName} টিকা বাকি`,
@@ -78,18 +80,18 @@ export class SmartRecommendationService {
       }
 
       const lastDeworm = await prisma.dewormingRecord.findFirst({
-        where: { livestockId: animal.id },
+        where: { animalId: animal.id },
         orderBy: { administeredDate: 'desc' },
       });
-      const interval = DEWORM_INTERVAL_DAYS[animal.species] ?? 90;
+      const interval = DEWORM_INTERVAL_DAYS[animal.species.code] ?? 90;
       const nextDue = lastDeworm?.nextDueDate
         ? new Date(lastDeworm.nextDueDate)
         : addDays(today, -interval);
       if (!lastDeworm || nextDue <= today) {
         recommendations.push({
           customerId,
-          farmRef: animal.farmRef,
-          livestockId: animal.id,
+          farmRef: animal.farmId,
+          animalId: animal.id,
           type: SmartRecommendationType.DEWORM,
           priority: 2,
           titleBn: `${animal.name}: কৃমিনাশক প্রয়োজন`,
@@ -97,25 +99,8 @@ export class SmartRecommendationService {
           explanationBn: `প্রতি ${interval} দিনে কৃমিনাশক দেওয়ার পরামর্শ।`,
           explanationEn: `Deworming recommended every ${interval} days.`,
           dueDate: today,
-          deepLink: `/livestock/${animal.id}`,
+          deepLink: `/animals/${animal.id}`,
           confidence: 0.8,
-        });
-      }
-
-      if (animal.pregnancyStatus === 'PREGNANT') {
-        recommendations.push({
-          customerId,
-          farmRef: animal.farmRef,
-          livestockId: animal.id,
-          type: SmartRecommendationType.PREGNANCY,
-          priority: 2,
-          titleBn: `${animal.name}: গর্ভাবস্থার বিশেষ যত্ন`,
-          titleEn: `${animal.name}: Pregnancy care`,
-          explanationBn: 'পুষ্টিকর খাবার, পর্যাপ্ত বিশ্রাম ও নিয়মিত পর্যবেক্ষণ নিশ্চিত করুন।',
-          explanationEn: 'Ensure nutritious feed, rest, and regular monitoring.',
-          dueDate: null,
-          deepLink: `/livestock/${animal.id}`,
-          confidence: 0.85,
         });
       }
 
@@ -127,8 +112,8 @@ export class SmartRecommendationService {
         if (feedRec?.items?.length) {
           recommendations.push({
             customerId,
-            farmRef: animal.farmRef,
-            livestockId: animal.id,
+            farmRef: animal.farmId,
+            animalId: animal.id,
             type: SmartRecommendationType.FEED,
             priority: 3,
             titleBn: `${animal.name}: আজকের খাদ্য পরামর্শ`,
@@ -160,7 +145,7 @@ export class SmartRecommendationService {
       recommendations.push({
         customerId,
         farmRef: inv.farmRef,
-        livestockId: null,
+        animalId: null,
         type: SmartRecommendationType.INVENTORY,
         priority: 2,
         titleBn: `খাদ্য স্টক কম: ${inv.displayName}`,
@@ -212,7 +197,7 @@ export class SmartRecommendationService {
       dueDate: r.dueDate?.toISOString().slice(0, 10) ?? null,
       deepLink: r.deepLink,
       confidence: r.confidence,
-      livestockId: r.livestockId,
+      animalId: r.animalId,
       farmRef: r.farmRef,
     }));
   }

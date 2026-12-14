@@ -1,5 +1,5 @@
 import { resolveUvkgConfig } from '../config/uvkg-config.js';
-import type { UvkgNormalizedEdge, UvkgShadowCompareResult } from '../uvkg.types.js';
+import type { UvkgShadowCompareResult } from '../uvkg.types.js';
 import { getLegacyGraphReadService } from './legacy-graph-read.service.js';
 import { getUvkgTraversalService } from './uvkg-traversal.service.js';
 

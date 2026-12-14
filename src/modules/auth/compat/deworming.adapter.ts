@@ -137,6 +137,9 @@ export async function handleAdminVersionTransition(request: Request, ctx: Ctx): 
     .safeParse(await readJson(request));
   const id = (await ctx.params).id;
   if (!p.success || !id) return bad();
+  if (p.data.to === 'IN_REVIEW' || p.data.to === 'APPROVED' || p.data.to === 'ACTIVE') {
+    return jsonError('USE_VERIFICATION_CENTER', 'রুলের রিভিউ/অনুমোদন/চালু এখন “ভেরিফিকেশন সেন্টার” থেকে হয়।', 409);
+  }
   return respond(
     await rules.adminTransition(id, p.data.to as RuleStatus, a.id, {
       ...(p.data.effectiveFromKey !== undefined ? { effectiveFromKey: p.data.effectiveFromKey } : {}),

@@ -26,6 +26,20 @@ const patchBodySchema = z.object({
     })
     .strict()
     .optional(),
+  fullAddress: z
+    .object({
+      line1: z.string().trim().max(500).optional(),
+      postalCode: z.string().trim().max(20).optional(),
+    })
+    .strict()
+    .optional(),
+  location: z
+    .object({
+      latitude: z.number().min(-90).max(90),
+      longitude: z.number().min(-180).max(180),
+    })
+    .strict()
+    .optional(),
 });
 
 function localeOpt(profileLocale: string | undefined): string | null {
@@ -107,13 +121,15 @@ export async function handleMobileMePatch(
     });
   }
 
-  const { name, email, area, locale, address } = parsed.data;
+  const { name, email, area, locale, address, fullAddress, location } = parsed.data;
   if (
     name === undefined &&
     email === undefined &&
     area === undefined &&
     locale === undefined &&
-    address === undefined
+    address === undefined &&
+    fullAddress === undefined &&
+    location === undefined
   ) {
     return authJsonError(request, 'VALIDATION_ERROR', 422, {
       messageKey: 'VALIDATION_ERROR_NO_FIELDS',
@@ -144,6 +160,15 @@ export async function handleMobileMePatch(
     if (address.line1) addr.line1 = address.line1;
     if (address.postalCode) addr.postalCode = address.postalCode;
     patchInput.address = addr;
+  }
+  if (fullAddress !== undefined) {
+    patchInput.fullAddress = {
+      ...(fullAddress.line1 !== undefined ? { line1: fullAddress.line1 } : {}),
+      ...(fullAddress.postalCode !== undefined ? { postalCode: fullAddress.postalCode } : {}),
+    };
+  }
+  if (location !== undefined) {
+    patchInput.location = { latitude: location.latitude, longitude: location.longitude };
   }
 
   return applyMobileMePatch(request, userId, profileLocale, patchInput);

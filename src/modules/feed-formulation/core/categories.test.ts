@@ -80,6 +80,7 @@ describe('pre-weaning schedule', () => {
 
 const rec = (code: string, o: Record<string, unknown>) => ({ ingredientCode: code, nameBn: code, ...o });
 const RECORDS = [
+  rec('BD_DCP', { dmPercent: 98, caPercent: 22, pPercent: 18, avgPriceBdtPerKg: 110 }),
   rec('BD_MAIZE_BROKEN', { dmPercent: 88, cpPercent: 9, tdnPercent: 82, ndfPercent: 12, meValueMjPerKg: 13, caPercent: 0.1, pPercent: 0.3 }),
   rec('BD_SOYBEAN_MEAL', { dmPercent: 88, cpPercent: 50, tdnPercent: 84, ndfPercent: 14, meValueMjPerKg: 13.3, caPercent: 0.4, pPercent: 0.7 }),
   rec('BD_NAPIER_GRASS', { dmPercent: 18, cpPercent: 9, tdnPercent: 55, ndfPercent: 70, meValueMjPerKg: 8, caPercent: 0.4, pPercent: 0.3 }),

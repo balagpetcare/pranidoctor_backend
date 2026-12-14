@@ -92,7 +92,7 @@ const jobSelect = {
   assignedTechnicianId: true,
   customerId: true,
   animalId: true,
-  animal: { select: { name: true, species: true, breed: true } },
+  animal: { select: { name: true, species: { select: { labelBn: true } }, breed: { select: { labelBn: true } }, breedNote: true } },
   customer: { select: { displayName: true, user: { select: { phone: true } } } },
 } satisfies Prisma.ServiceRequestSelect;
 
@@ -112,9 +112,10 @@ export type JobView = {
   submittedAt: string;
   startedAt: string | null;
   completedAt: string | null;
-  animal: { name: string; species: string; breed: string | null };
+  /** Null when the owner booked without a registered animal. */
+  animal: { name: string; species: string; breed: string | null } | null;
   customerId: string;
-  animalId: string;
+  animalId: string | null;
   customerName: string;
   /** Only after the partner accepted the job. */
   customerPhone: string | null;
@@ -137,7 +138,9 @@ function toJob(r: JobRow): JobView {
     submittedAt: r.submittedAt.toISOString(),
     startedAt: r.startedAt?.toISOString() ?? null,
     completedAt: r.completedAt?.toISOString() ?? null,
-    animal: r.animal,
+    animal: r.animal
+      ? { name: r.animal.name ?? '', species: r.animal.species.labelBn, breed: r.animal.breed?.labelBn ?? r.animal.breedNote ?? null }
+      : null,
     customerId: r.customerId,
     animalId: r.animalId,
     customerName: r.customer.displayName,
@@ -513,7 +516,7 @@ export async function getEarnings(userId: string) {
         platformCommission: true,
         providerPayout: true,
         paymentStatus: true,
-        serviceRequest: { select: { animal: { select: { name: true, species: true } }, serviceType: true } },
+        serviceRequest: { select: { animal: { select: { name: true } }, serviceType: true } },
       },
     }),
   ]);
@@ -533,7 +536,7 @@ export async function getEarnings(userId: string) {
         commissionBdt: n(r.platformCommission),
         payoutBdt: n(r.providerPayout),
         paymentStatus: r.paymentStatus,
-        animal: r.serviceRequest.animal.name,
+        animal: r.serviceRequest.animal?.name ?? '',
         serviceType: r.serviceRequest.serviceType,
       })),
     },

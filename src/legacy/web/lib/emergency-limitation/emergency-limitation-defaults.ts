@@ -1,3 +1,4 @@
+import type { Prisma } from '@/generated/prisma/client';
 /** Canonical emergency limitation tiers — docs/compliance/emergency/emergency-service-limitation-plan.md */
 
 export const EMERGENCY_LIMITATION_SETTING_KEY = 'mobile.emergency.limitation.config';
@@ -192,7 +193,7 @@ export function parseEmergencyLimitationConfigJson(j: unknown): EmergencyLimitat
 
 export function emergencyLimitationConfigToSettingJson(
   config: EmergencyLimitationConfig,
-): Record<string, unknown> {
+): Prisma.InputJsonObject {
   return {
     contentVersion: config.contentVersion,
     enforceAcceptance: config.enforceAcceptance,
@@ -200,7 +201,7 @@ export function emergencyLimitationConfigToSettingJson(
     urgent: config.urgent,
     full: config.full,
     contextual: config.contextual,
-  };
+  } as unknown as Prisma.InputJsonObject;
 }
 
 export type EmergencyLimitationLocale = 'en' | 'bn';

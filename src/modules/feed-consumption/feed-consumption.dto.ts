@@ -36,7 +36,7 @@ export function toFeedConsumptionDto(row: FeedConsumption): FeedConsumptionDto {
     id: row.id,
     customerId: row.customerId,
     farmRef: row.farmRef,
-    livestockId: row.livestockId,
+    livestockId: row.animalId,
     feedInventoryId: row.feedInventoryId,
     feedItemId: row.feedItemId,
     amount: decimalToNumber(row.amount) ?? 0,

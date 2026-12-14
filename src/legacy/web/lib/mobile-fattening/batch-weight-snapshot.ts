@@ -47,7 +47,15 @@ export async function buildBatchWeightProgress(
 
   const memberships = await prisma.fatteningBatchAnimal.findMany({
     where: { batchId, removedAt: null, batch: { customerId } },
-    include: { animal: { select: { id: true, name: true, weightKg: true } } },
+    include: {
+      animal: {
+        select: {
+          id: true,
+          name: true,
+          measurements: { where: { weightKg: { not: null } }, orderBy: { measuredAt: "desc" }, take: 1, select: { weightKg: true } },
+        },
+      },
+    },
     orderBy: { joinedAt: "asc" },
   });
 
@@ -81,14 +89,14 @@ export async function buildBatchWeightProgress(
     const initial =
       first != null
         ? first.weightKg.toString()
-        : m.animal.weightKg?.toString() ?? null;
+        : m.animal.measurements[0]?.weightKg?.toString() ?? null;
     const current =
       last != null
         ? last.weightKg.toString()
-        : m.animal.weightKg?.toString() ?? null;
+        : m.animal.measurements[0]?.weightKg?.toString() ?? null;
     return {
       animalId: m.animalId,
-      animalName: m.animal.name,
+      animalName: m.animal.name ?? "",
       initialWeightKg: initial,
       currentWeightKg: current,
       gainKg: computeGainKg(initial, current),
@@ -147,9 +155,12 @@ export async function syncAnimalWeightFromLatestRecord(
     orderBy: [{ recordedAt: "desc" }, { createdAt: "desc" }],
   });
   if (!latest) return;
-  await tx.animalProfile.update({
-    where: { id: animalId },
-    data: { weightKg: latest.weightKg },
+  // The registry keeps weight history in AnimalMeasurement; mirror each fattening record once.
+  const note = `fattening-weight:${latest.id}`;
+  const exists = await tx.animalMeasurement.findFirst({ where: { animalId, note }, select: { id: true } });
+  if (exists) return;
+  await tx.animalMeasurement.create({
+    data: { animalId, source: "KNOWN", weightKg: latest.weightKg, note, measuredAt: latest.recordedAt },
   });
 }
 

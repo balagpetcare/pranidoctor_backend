@@ -19,7 +19,7 @@ export type HealthEventJsonDto = {
   updatedAt: string;
 };
 
-type Row = HealthEvent & { animal?: { name: string } | null };
+type Row = HealthEvent & { animal?: { name: string | null } | null };
 
 export function toHealthEventJsonDto(row: Row): HealthEventJsonDto {
   return {

@@ -1,0 +1,1 @@
+ALTER TABLE "DewormProduct" ADD COLUMN IF NOT EXISTS "doseSpec" JSONB;

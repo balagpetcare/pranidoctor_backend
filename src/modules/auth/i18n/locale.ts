@@ -2,7 +2,6 @@ export type AuthLocale = 'bn-BD' | 'en-US';
 
 export const DEFAULT_AUTH_LOCALE: AuthLocale = 'bn-BD';
 
-const SUPPORTED = new Set<AuthLocale>(['bn-BD', 'en-US']);
 
 /** Normalize tag to supported locale or null. */
 export function normalizeLocaleTag(tag: string): AuthLocale | null {

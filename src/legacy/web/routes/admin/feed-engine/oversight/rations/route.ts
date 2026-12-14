@@ -1,0 +1,1 @@
+export { handleOversightRations as GET } from '@auth/compat/feed-oversight.adapter.js';

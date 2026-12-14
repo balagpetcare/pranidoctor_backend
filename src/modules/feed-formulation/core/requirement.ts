@@ -11,7 +11,7 @@
  * the primary tables before activation. Minerals/vitamins are out of scope
  * (Ca/P are only reported as a gap signal).
  */
-import type { RationRequirement } from './types.js';
+import type { RationPolicy, RationRequirement } from './types.js';
 
 
 /**
@@ -76,6 +76,8 @@ export interface RequirementCoefficients {
   /** Roughage share of ration DM (min/max) and minimum NDF %, by purpose. */
   roughageMin: Record<FeedingPurpose, number>;
   roughageMax: Record<FeedingPurpose, number>;
+  /** Acidosis guard: most concentrate (everything that is not roughage) allowed, % of ration DM. DRAFT - vet review. */
+  concentrateMax: Record<FeedingPurpose, number>;
   ndfMin: Record<FeedingPurpose, number>;
   /** Practical CP floor (% DM). */
   cpFloor: Record<FeedingPurpose, number>;
@@ -86,6 +88,8 @@ export interface RequirementCoefficients {
   meDensityPractical: number;
   /** Milk + starter schedule for calves under 3 months (core/preweaning.ts). */
   preWeaning: PreWeaningCoefficients;
+  /** How the three rations are built (margins, concentrate kg guide, fibre bands, preferences). Older sets lack it: filled from the default. */
+  rationPolicy: RationPolicy;
 }
 
 export interface AgeBand { fromDay: number; value: number }
@@ -121,6 +125,40 @@ export interface PreWeaningCoefficients {
 
 const MCAL = 4.184;
 
+/** DRAFT (vet to confirm) — every number here is meant to be edited and activated from the admin panel. */
+export const DEFAULT_RATION_POLICY: RationPolicy = {
+  tierMargin: { ECONOMY: 1.0, BALANCED: 1.15, HIGH: 1.3 },
+  tierCostSpread: 0.2,
+  roughageBonus: { ECONOMY: 20, BALANCED: 10, HIGH: 0 },
+  roughageFloorMax: 80,
+  dairyConcentrate: { base: 1.0, perKgMilk: { ECONOMY: 0.45, BALANCED: 0.55, HIGH: 0.65 } },
+  fatteningConcentratePercentBw: { ECONOMY: 0.9, BALANCED: 1.1, HIGH: 1.3 },
+  tierSpread: 0.2,
+  feedKgCapPer100kgBw: { energy: 0.6, byproduct: 0.5, protein: 0.4, molasses: 0.2 },
+  roughagePairShare: { dryMin: 0.3, dryMax: 0.55 },
+  guideRelaxMax: 1.5,
+  lowYieldMilkKg: 40,
+  lowYieldNdfCapPercentBw: 1.6,
+  preferredDiscount: 0.25,
+  limitedPenalty: 1.6,
+};
+
+/** Policy of an older / partial stored set: every missing number comes from the default (nested records merged key by key). */
+export function completeRationPolicy(p: Partial<RationPolicy> | undefined): RationPolicy {
+  const d = DEFAULT_RATION_POLICY;
+  const x = p ?? {};
+  return {
+    ...d,
+    ...x,
+    tierMargin: { ...d.tierMargin, ...(x.tierMargin ?? {}) },
+    roughageBonus: { ...d.roughageBonus, ...(x.roughageBonus ?? {}) },
+    dairyConcentrate: { ...d.dairyConcentrate, ...(x.dairyConcentrate ?? {}), perKgMilk: { ...d.dairyConcentrate.perKgMilk, ...(x.dairyConcentrate?.perKgMilk ?? {}) } },
+    fatteningConcentratePercentBw: { ...d.fatteningConcentratePercentBw, ...(x.fatteningConcentratePercentBw ?? {}) },
+    feedKgCapPer100kgBw: { ...d.feedKgCapPer100kgBw, ...(x.feedKgCapPer100kgBw ?? {}) },
+    roughagePairShare: { ...d.roughagePairShare, ...(x.roughagePairShare ?? {}) },
+  };
+}
+
 export const DRAFT_COEFFICIENTS: RequirementCoefficients = {
   version: 'DRAFT-2026-11-C',
   meMaintenancePerMetabolicKg: 0.5544,
@@ -152,8 +190,9 @@ export const DRAFT_COEFFICIENTS: RequirementCoefficients = {
     HEIFER: { CROSSBRED: 0.6, EXOTIC: 0.7 },
   },
   adgDefault: { FATTENING: 0.8, GROWING: 0.5, CALF: 0.4, DAIRY: 0, DRY_PREGNANT: 0, DRY_OPEN: 0, HEIFER: 0.5 },
-  roughageMin: { DAIRY: 40, FATTENING: 30, GROWING: 50, CALF: 35, DRY_PREGNANT: 60, DRY_OPEN: 60, HEIFER: 50 },
+  roughageMin: { DAIRY: 40, FATTENING: 30, GROWING: 60, CALF: 35, DRY_PREGNANT: 60, DRY_OPEN: 60, HEIFER: 60 },
   roughageMax: { DAIRY: 75, FATTENING: 70, GROWING: 85, CALF: 75, DRY_PREGNANT: 90, DRY_OPEN: 100, HEIFER: 90 },
+  concentrateMax: { DAIRY: 60, FATTENING: 65, GROWING: 50, CALF: 65, DRY_PREGNANT: 40, DRY_OPEN: 40, HEIFER: 50 },
   ndfMin: { DAIRY: 27, FATTENING: 25, GROWING: 30, CALF: 25, DRY_PREGNANT: 40, DRY_OPEN: 40, HEIFER: 35 },
   cpFloor: { DAIRY: 12, FATTENING: 11, GROWING: 12, CALF: 16, DRY_PREGNANT: 10, DRY_OPEN: 9, HEIFER: 12 },
   caMin: 0.5,
@@ -189,6 +228,7 @@ export const DRAFT_COEFFICIENTS: RequirementCoefficients = {
     ],
     starter: { cpMin: 18, tdnMin: 72, ndfMin: 10, ndfMax: 30, roughageMax: 10 },
   },
+  rationPolicy: DEFAULT_RATION_POLICY,
 };
 
 /** Old stored sets (before the 8-group model) lack the newer keys: fill them from the defaults so they stay usable. */
@@ -204,14 +244,52 @@ export function completeCoefficients(c: RequirementCoefficients): RequirementCoe
     adgDefault: fill(c.adgDefault, d.adgDefault),
     roughageMin: fill(c.roughageMin, d.roughageMin),
     roughageMax: fill(c.roughageMax, d.roughageMax),
+    concentrateMax: fill(c.concentrateMax, d.concentrateMax),
     ndfMin: fill(c.ndfMin, d.ndfMin),
     cpFloor: fill(c.cpFloor, d.cpFloor),
     preWeaning: c.preWeaning ?? d.preWeaning,
+    rationPolicy: completeRationPolicy(c.rationPolicy),
   };
 }
 
 export const PURPOSES: FeedingPurpose[] = ['DAIRY', 'FATTENING', 'GROWING', 'CALF', 'DRY_PREGNANT', 'DRY_OPEN', 'HEIFER'];
 const BREEDS: BreedGroup[] = ['CROSSBRED', 'EXOTIC'];
+
+const TIER_KEYS = ['ECONOMY', 'BALANCED', 'HIGH'] as const;
+
+/** Problems of a ration policy (empty = usable). A missing policy is fine (the default is used); a present one must make sense. */
+export function validateRationPolicy(raw: RationPolicy | undefined): string[] {
+  if (raw === undefined) return [];
+  const p: string[] = [];
+  const x = completeRationPolicy(raw);
+  const between = (name: string, v: unknown, lo: number, hi: number): void => {
+    if (!(typeof v === 'number' && Number.isFinite(v) && v >= lo && v <= hi)) p.push(`rationPolicy.${name} must be between ${lo} and ${hi}`);
+  };
+  for (const k of TIER_KEYS) {
+    between(`tierMargin.${k}`, x.tierMargin[k], 1, 1.6);
+    between(`roughageBonus.${k}`, x.roughageBonus[k], 0, 40);
+    between(`dairyConcentrate.perKgMilk.${k}`, x.dairyConcentrate.perKgMilk[k], 0.1, 1.5);
+    between(`fatteningConcentratePercentBw.${k}`, x.fatteningConcentratePercentBw[k], 0.3, 3);
+  }
+  if (!(x.tierMargin.ECONOMY <= x.tierMargin.BALANCED && x.tierMargin.BALANCED <= x.tierMargin.HIGH)) p.push('rationPolicy.tierMargin must not decrease from economy to high');
+  if (!(x.roughageBonus.ECONOMY >= x.roughageBonus.BALANCED && x.roughageBonus.BALANCED >= x.roughageBonus.HIGH)) p.push('rationPolicy.roughageBonus must not increase from economy to high (economy keeps the most fibre)');
+  if (!(x.dairyConcentrate.perKgMilk.ECONOMY <= x.dairyConcentrate.perKgMilk.BALANCED && x.dairyConcentrate.perKgMilk.BALANCED <= x.dairyConcentrate.perKgMilk.HIGH)) p.push('rationPolicy.dairyConcentrate.perKgMilk must not decrease from economy to high');
+  if (!(x.fatteningConcentratePercentBw.ECONOMY <= x.fatteningConcentratePercentBw.BALANCED && x.fatteningConcentratePercentBw.BALANCED <= x.fatteningConcentratePercentBw.HIGH)) p.push('rationPolicy.fatteningConcentratePercentBw must not decrease from economy to high');
+  between('roughageFloorMax', x.roughageFloorMax, 50, 95);
+  between('dairyConcentrate.base', x.dairyConcentrate.base, 0, 4);
+  between('guideRelaxMax', x.guideRelaxMax, 1, 2.5);
+  between('tierSpread', x.tierSpread, 0, 0.5);
+  between('tierCostSpread', x.tierCostSpread, 0, 1);
+  for (const k of ['energy', 'byproduct', 'protein', 'molasses'] as const) between(`feedKgCapPer100kgBw.${k}`, x.feedKgCapPer100kgBw[k], 0, 3);
+  between('roughagePairShare.dryMin', x.roughagePairShare.dryMin, 0.25, 0.9);
+  between('roughagePairShare.dryMax', x.roughagePairShare.dryMax, 0.3, 0.95);
+  if (x.roughagePairShare.dryMin > x.roughagePairShare.dryMax) p.push('rationPolicy.roughagePairShare.dryMin must not exceed dryMax');
+  between('lowYieldMilkKg', x.lowYieldMilkKg, 0, 40);
+  between('lowYieldNdfCapPercentBw', x.lowYieldNdfCapPercentBw, 0.8, 2.2);
+  between('preferredDiscount', x.preferredDiscount, 0.05, 1);
+  between('limitedPenalty', x.limitedPenalty, 1, 5);
+  return p;
+}
 
 /** Returns a list of problems (empty = usable). Used before an admin set is saved or activated. */
 export function validateCoefficients(c: RequirementCoefficients): string[] {
@@ -246,6 +324,8 @@ export function validateCoefficients(c: RequirementCoefficients): string[] {
     const lo = c.roughageMin?.[k];
     const hi = c.roughageMax?.[k];
     if (!(typeof lo === 'number' && typeof hi === 'number' && lo >= 0 && hi <= 100 && lo <= hi)) p.push(`roughage range for ${k} must satisfy 0 ≤ min ≤ max ≤ 100`);
+    const cmx = c.concentrateMax?.[k];
+    if (cmx !== undefined && !(typeof cmx === 'number' && cmx >= 0 && cmx <= 100 && 100 - cmx <= (c.roughageMax?.[k] ?? 100))) p.push(`concentrateMax.${k} must be 0-100 and consistent with the roughage maximum`);
     const cap = c.dmiCapPercentBw?.[k];
     if (!(typeof cap === 'number' && cap >= c.dmMaintenancePercentBw && cap <= 6)) p.push(`dmiCapPercentBw.${k} must be between the maintenance intake and 6`);
     const nm = c.ndfMin?.[k];
@@ -286,6 +366,7 @@ export function validateCoefficients(c: RequirementCoefficients): string[] {
       p.push('preWeaning.starter targets out of range');
     }
   }
+  p.push(...validateRationPolicy(c.rationPolicy));
   const t = c.pregnancyTable;
   if (!Array.isArray(t) || t.length < 2) p.push('pregnancyTable needs at least two points');
   else {
@@ -350,6 +431,19 @@ function pregnancyAddOn(day: number, c: RequirementCoefficients): { meMcal: numb
   // ~9th month starts one table step after the last point's mid-month (last.day + 15.2 days): beyond it we extrapolate.
   const extrapolated = day > last.day + 15.2;
   return { meMcal: Math.max(0, seg.meMcal), cpG: Math.max(0, seg.cpG), dmKg: Math.max(0, seg.dmKg), extrapolated };
+}
+
+/**
+ * DRAFT (vet to confirm): a hard ceiling on the concentrate share of dry matter that no stored (admin) value can raise —
+ * the stricter of the two always wins, like the ingredient caps. Finishing cattle on village feeds are kept well below
+ * the feed-lot figures, so there is always plenty of fibre (straw + grass) in the ration.
+ */
+export const CONCENTRATE_SAFETY_CEILING: Partial<Record<FeedingPurpose, number>> = { FATTENING: 60 };
+
+function concentrateCeiling(c: RequirementCoefficients, purpose: FeedingPurpose): number {
+  const stored = c.concentrateMax?.[purpose] ?? DRAFT_COEFFICIENTS.concentrateMax[purpose];
+  const ceil = CONCENTRATE_SAFETY_CEILING[purpose];
+  return ceil === undefined ? stored : Math.min(stored, ceil);
 }
 
 export function computeRequirement(a: AnimalProfile, c: RequirementCoefficients = DRAFT_COEFFICIENTS): RequirementResult {
@@ -418,7 +512,14 @@ export function computeRequirement(a: AnimalProfile, c: RequirementCoefficients 
   const ageCp = a.ageMonths !== undefined ? (a.ageMonths < 6 ? 18 : a.ageMonths < 12 ? 14 : 0) : 0;
   const minCp = Math.max(cpPct, a.purpose === 'CALF' || a.purpose === 'GROWING' || a.purpose === 'HEIFER' ? ageCp : 0);
 
-  const ndfMax = (((c.ndfIntakeCapPercentBw / 100) * bw) / dmi) * 100;
+  // Low-yield dairy cows can eat more fibre per kg body weight than the high-yield cap assumes; without this a roughage-based
+  // ration for a 5–10 kg cow is called "too much fibre" and the optimiser fills the gap with grain.
+  const policy = completeRationPolicy(c.rationPolicy);
+  // Animals that live mostly on forage (growing / heifers / dry cows) and low-yield cows may eat more fibre per kg body weight than a
+  // high-yield cow; with the 1.3 cap their rations were forced toward grain and little grass.
+  const forageAnimal = a.purpose === 'GROWING' || a.purpose === 'HEIFER' || a.purpose === 'DRY_PREGNANT' || a.purpose === 'DRY_OPEN';
+  const ndfCapBw = (a.purpose === 'DAIRY' && milk < policy.lowYieldMilkKg) || forageAnimal ? Math.max(c.ndfIntakeCapPercentBw, policy.lowYieldNdfCapPercentBw) : c.ndfIntakeCapPercentBw;
+  const ndfMax = (((ndfCapBw / 100) * bw) / dmi) * 100;
 
   const requirement: RationRequirement = {
     dmIntakeKg: round(dmi),
@@ -431,8 +532,13 @@ export function computeRequirement(a: AnimalProfile, c: RequirementCoefficients 
       p: c.pMin,
     },
     maximums: { ndf: round(Math.min(ndfMax, 80)) },
-    roughageMinPercentDm: c.roughageMin[a.purpose],
+    // acidosis guard: concentrate may not exceed concentrateMax, i.e. roughage is at least 100 - concentrateMax
+    roughageMinPercentDm: Math.max(c.roughageMin[a.purpose], 100 - concentrateCeiling(c, a.purpose)),
     roughageMaxPercentDm: c.roughageMax[a.purpose],
+    concentrateMaxPercentDm: concentrateCeiling(c, a.purpose),
+    bodyWeightKg: bw,
+    ...(milk > 0 ? { milkKgPerDay: milk } : {}),
+    policy,
   };
 
   return {

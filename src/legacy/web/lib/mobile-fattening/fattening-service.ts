@@ -1,11 +1,11 @@
 import {
-  AnimalType,
   FatteningBatchGoalType,
   FatteningBatchStatus,
   Prisma,
 } from "@/generated/prisma/client";
 
 import { prisma } from "@/lib/prisma";
+import { animalInclude } from "@/lib/animal-registry/mapper";
 
 import {
   formatDateOnly,
@@ -63,20 +63,21 @@ async function validateCattleAnimals(
   animalIds: string[],
 ): Promise<void> {
   const uniqueIds = [...new Set(animalIds)];
-  const animals = await prisma.animalProfile.findMany({
+  const animals = await prisma.animal.findMany({
     where: {
       id: { in: uniqueIds },
-      customerId,
-      active: true,
+      ownerId: customerId,
+      deletedAt: null,
+      status: "ACTIVE",
     },
-    select: { id: true, animalType: true },
+    select: { id: true, species: { select: { code: true } } },
   });
 
   if (animals.length !== uniqueIds.length) {
     throw new Error("ANIMAL_NOT_FOUND");
   }
 
-  const nonCattle = animals.find((a) => a.animalType !== AnimalType.CATTLE);
+  const nonCattle = animals.find((a) => a.species.code !== "COW" && a.species.code !== "BUFFALO");
   if (nonCattle) {
     throw new Error("ANIMAL_TYPE_NOT_SUPPORTED");
   }
@@ -148,7 +149,7 @@ export async function getFatteningBatchForCustomer(
     include: {
       animals: {
         where: activeMembershipWhere,
-        include: { animal: true },
+        include: { animal: { include: animalInclude } },
         orderBy: { joinedAt: "asc" },
       },
     },

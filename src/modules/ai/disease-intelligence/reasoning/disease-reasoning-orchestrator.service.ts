@@ -53,7 +53,7 @@ export class DiseaseReasoningOrchestratorService {
     return getAiDoctorOrchestratorService().submitIntake(caseId, userId, intake);
   }
 
-  async analyze(caseId: string, userId: string, persona?: string): Promise<AnalyzeCaseResult> {
+  async analyze(caseId: string, userId: string, _persona?: string): Promise<AnalyzeCaseResult> {
     const aiCase = await getAiDoctorOrchestratorService().getCase(caseId, userId);
     const snapshot = aiCase.symptomSnapshot;
     const query = snapshot

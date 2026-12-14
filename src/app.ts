@@ -57,7 +57,15 @@ export function createApp(config: AppConfig): Express {
 
   app.use(compression());
 
-  app.use(express.json({ limit: '10mb' }));
+  app.use(
+    express.json({
+      limit: '10mb',
+      // Keep the exact bytes: LiveKit webhook signatures are computed over the raw body.
+      verify: (req, _res, buf) => {
+        (req as typeof req & { rawBody?: Buffer }).rawBody = Buffer.from(buf);
+      },
+    }),
+  );
   app.use(express.urlencoded({ extended: true, limit: '10mb' }));
 
   app.use(contextMiddleware);

@@ -51,7 +51,8 @@ export async function handleQuota(request: Request): Promise<Response> {
 
 const submitSchema = z
   .object({
-    animalId: z.string().min(1),
+    animalId: z.string().min(1).optional(),
+    speciesHint: z.string().max(60).optional(),
     symptoms: z.string().min(1).max(1000),
     description: z.string().max(2000).optional(),
     isEmergency: z.boolean().default(false),

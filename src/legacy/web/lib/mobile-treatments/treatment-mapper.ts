@@ -25,7 +25,7 @@ export type FarmTreatmentJsonDto = {
   updatedAt: string;
 };
 
-type Row = FarmTreatment & { animal?: { name: string } | null };
+type Row = FarmTreatment & { animal?: { name: string | null } | null };
 
 export function parseMedicinesJson(value: unknown): MedicineItemJson[] {
   if (!Array.isArray(value)) return [];

@@ -1,0 +1,32 @@
+
+/// How a provider delivers one of their services.
+enum ProviderServiceMode {
+  ONLINE_CONSULTATION
+  HOME_VISIT
+  CLINIC_VISIT
+  EMERGENCY
+  FIELD_SERVICE
+}
+
+/// A "gig": one concrete service a provider offers (title, price, mode, species).
+/// Polymorphic on (kind, providerId) like ProviderPresence — no FK, so one table serves
+/// doctors, AI technicians and health workers. Shown on the public profile.
+model ProviderServiceOffering {
+  id              String              @id @default(cuid())
+  kind            ProviderKind
+  providerId      String
+  title           String              @db.VarChar(120)
+  description     String?             @db.VarChar(1000)
+  mode            ProviderServiceMode
+  priceBdt        Decimal             @db.Decimal(12, 2)
+  durationMinutes Int?
+  species         String[]            @default([])
+  isActive        Boolean             @default(true)
+  /// Set by an admin to hide a gig without deleting it.
+  adminHidden     Boolean             @default(false)
+  sortOrder       Int                 @default(0)
+  createdAt       DateTime            @default(now())
+  updatedAt       DateTime            @updatedAt
+
+  @@index([kind, providerId, isActive, sortOrder])
+}

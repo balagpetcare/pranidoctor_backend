@@ -119,6 +119,9 @@ export function createEmergencyValidationStore() {
           scheduledStart: null,
           scheduledEnd: null,
           assignedTechnicianId: null,
+          offeringId: null,
+          offeringTitle: null,
+          offeringPriceBdt: null,
           emergencyNotes: null,
           urgency: null,
           submittedAt: now,
@@ -145,7 +148,7 @@ export function createEmergencyValidationStore() {
         const now = new Date();
         const id = nextId('sr');
         const animalType =
-          (await prismaMock.animalProfile.findFirst())?.animalType ?? 'CATTLE';
+          (await prismaMock.animal.findFirst())?.animalType ?? 'CATTLE';
         const row = {
           id,
           customerId: data.customerId as string,
@@ -163,6 +166,9 @@ export function createEmergencyValidationStore() {
           status: ServiceRequestStatus.PENDING,
           assignedDoctorId: null,
           assignedTechnicianId: null,
+          offeringId: null,
+          offeringTitle: null,
+          offeringPriceBdt: null,
           isEmergency: Boolean(data.isEmergency),
           priority: data.priority,
           emergencyNotes: null,
@@ -206,7 +212,8 @@ export function createEmergencyValidationStore() {
         return { id: nextId('evt'), ...data, createdAt: new Date() };
       },
     },
-    animalProfile: {
+    // The service reads the unified `Animal` model (owner + ACTIVE status), not the retired AnimalProfile.
+    animal: {
       findFirst: async () => ({
         id: 'animal-1',
         customerId: 'cust-1',

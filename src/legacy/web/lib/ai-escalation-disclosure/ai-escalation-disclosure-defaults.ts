@@ -1,3 +1,4 @@
+import type { Prisma } from '@/generated/prisma/client';
 /** Canonical AI escalation disclosure — docs/compliance/ai/ai-escalation-disclosure-plan.md */
 
 export const AI_ESCALATION_DISCLOSURE_SETTING_KEY = 'mobile.ai.escalation.disclosure.config';
@@ -155,13 +156,13 @@ export function parseAiEscalationDisclosureConfigJson(j: unknown): AiEscalationD
 
 export function aiEscalationDisclosureConfigToSettingJson(
   config: AiEscalationDisclosureConfig,
-): Record<string, unknown> {
+): Prisma.InputJsonObject {
   return {
     contentVersion: config.contentVersion,
     banner: config.banner,
     full: config.full,
     contextual: config.contextual,
-  };
+  } as unknown as Prisma.InputJsonObject;
 }
 
 export type AiEscalationDisclosureLocale = 'en' | 'bn';

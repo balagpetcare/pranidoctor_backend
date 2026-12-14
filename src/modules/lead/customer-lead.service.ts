@@ -18,7 +18,7 @@ import {
 } from './service-request.mapper.js';
 
 export type CreateServiceRequestBody = {
-  animalId: string;
+  animalId?: string | null | undefined;
   serviceCategoryId: string;
   serviceType: ServiceRequestType;
   problemOrSymptom: string;
@@ -40,13 +40,16 @@ export async function createServiceRequestForCustomer(
   const expectedSlug = SERVICE_TYPE_EXPECTED_CATEGORY_SLUG[body.serviceType];
 
   const [animal, category, area, village] = await Promise.all([
-    prisma.animalProfile.findFirst({
-      where: {
-        id: body.animalId,
-        customerId: customerProfileId,
-        active: true,
-      },
-    }),
+    body.animalId
+      ? prisma.animal.findFirst({
+          where: {
+            id: body.animalId,
+            ownerId: customerProfileId,
+            deletedAt: null,
+            status: 'ACTIVE',
+          },
+        })
+      : null,
     prisma.serviceCategory.findUnique({
       where: { id: body.serviceCategoryId },
     }),
@@ -54,7 +57,7 @@ export async function createServiceRequestForCustomer(
     body.villageId ? prisma.village.findUnique({ where: { id: body.villageId } }) : null,
   ]);
 
-  if (!animal) {
+  if (body.animalId && !animal) {
     return { ok: 'NOT_FOUND_ANIMAL' as const };
   }
   if (!category) {
@@ -94,7 +97,7 @@ export async function createServiceRequestForCustomer(
   const row = await prisma.serviceRequest.create({
     data: {
       customerId: customerProfileId,
-      animalId: body.animalId,
+      animalId: animal?.id ?? null,
       serviceCategoryId: body.serviceCategoryId,
       serviceType: body.serviceType,
       problemOrSymptom: body.problemOrSymptom.trim(),

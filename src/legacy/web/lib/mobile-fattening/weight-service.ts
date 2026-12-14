@@ -36,7 +36,7 @@ async function assertAnimalInBatch(
       batchId,
       animalId,
       removedAt: null,
-      animal: { customerId, active: true },
+      animal: { ownerId: customerId, deletedAt: null, status: "ACTIVE" },
     },
   });
   if (!membership) throw new Error("ANIMAL_NOT_IN_BATCH");

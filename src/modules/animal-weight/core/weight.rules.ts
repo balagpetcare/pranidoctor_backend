@@ -35,7 +35,7 @@ export const DEFAULT_WEIGHT_CONFIG: WeightConfig = {
   adjustLimitPercent: 10,
   jumpWarnPercent: 25,
   jumpWindowDays: 14,
-  validityDays: { fattening: 14, other: 30 },
+  validityDays: { fattening: 7, other: 30 },
   girthRangeCm: [80, 260],
   lengthRangeCm: [70, 240],
   knownWeightRangeKg: [5, 1500],

@@ -1,7 +1,6 @@
 import { SessionStatus } from '../../generated/prisma/index.js';
 import { getPrisma } from '../../shared/database/prisma.js';
 import { isDeviceRegisterBindSessionEnabled } from './device.config.js';
-import { getRefreshTokenService } from './refresh-token.service.js';
 
 export async function bindDeviceToSession(
   userId: string,

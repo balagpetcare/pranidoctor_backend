@@ -90,7 +90,7 @@ export async function adminCreateFeedCatalog(body: CreateFeedCatalogBody) {
         body.approxPriceBdt != null
           ? new Prisma.Decimal(body.approxPriceBdt.toFixed(2))
           : null,
-      nutritionJson: body.nutritionJson ?? Prisma.JsonNull,
+      nutritionJson: (body.nutritionJson as Prisma.InputJsonObject | null | undefined) ?? Prisma.JsonNull,
       availabilityScore: body.availabilityScore ?? null,
       isSeeded: false,
       isActive: body.isActive ?? true,
@@ -116,7 +116,7 @@ export async function adminPatchFeedCatalog(id: string, body: PatchFeedCatalogBo
         : new Prisma.Decimal(body.approxPriceBdt.toFixed(2));
   }
   if (body.nutritionJson !== undefined) {
-    data.nutritionJson = body.nutritionJson ?? Prisma.JsonNull;
+    data.nutritionJson = (body.nutritionJson as Prisma.InputJsonObject | null | undefined) ?? Prisma.JsonNull;
   }
   if (body.availabilityScore !== undefined) data.availabilityScore = body.availabilityScore;
   if (body.sortOrder !== undefined) data.sortOrder = body.sortOrder;

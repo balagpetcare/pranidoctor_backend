@@ -11,6 +11,7 @@ export const AUTH_CHANNELS = {
   adminPanel: 'admin_panel',
   doctorPanel: 'doctor_panel',
   technicianPanel: 'technician_panel',
+  orgPortal: 'org_portal',
   mobile: 'mobile',
 } as const;
 

@@ -2,10 +2,13 @@ import {
   DEFAULT_AI_CONSENT_SUMMARY,
   DEFAULT_PRIVACY_SUMMARY,
   DEFAULT_TERMS_SUMMARY,
-  DEFAULT_AI_CONSENT_VERSION,
-  DEFAULT_PRIVACY_VERSION,
   DEFAULT_TERMS_VERSION,
 } from '../../legacy/web/lib/mobile-settings/legal-defaults.js';
+import {
+  AI_CONSENT_CONTENT_BN,
+  PRIVACY_CONTENT_BN,
+  TERMS_CONTENT_BN,
+} from '../../legacy/web/lib/mobile-settings/legal-content-bn.js';
 
 import { LEGAL_DOCUMENT_KEYS } from './document-keys.js';
 import { upsertLegalDocument } from './legal-acceptance.service.js';
@@ -46,8 +49,8 @@ function customerDocs(): SeedDoc[] {
       documentKey: LEGAL_DOCUMENT_KEYS.TOS_CUSTOMER,
       locale: 'bn-BD',
       title: 'সেবার শর্তাবলী',
-      summary: DEFAULT_TERMS_SUMMARY,
-      contentMarkdown: `${DEFAULT_TERMS_SUMMARY}\n\nসম্পূর্ণ নীতি: ${baseUrl}`,
+      summary: TERMS_CONTENT_BN,
+      contentMarkdown: TERMS_CONTENT_BN,
       publicUrl: baseUrl,
     },
     {
@@ -62,8 +65,8 @@ function customerDocs(): SeedDoc[] {
       documentKey: LEGAL_DOCUMENT_KEYS.PRIVACY_POLICY,
       locale: 'bn-BD',
       title: 'গোপনীয়তা নীতি',
-      summary: DEFAULT_PRIVACY_SUMMARY,
-      contentMarkdown: `${DEFAULT_PRIVACY_SUMMARY}\n\nসম্পূর্ণ নীতি: ${privacyUrl}`,
+      summary: PRIVACY_CONTENT_BN,
+      contentMarkdown: PRIVACY_CONTENT_BN,
       publicUrl: privacyUrl,
     },
     {
@@ -78,8 +81,8 @@ function customerDocs(): SeedDoc[] {
       documentKey: LEGAL_DOCUMENT_KEYS.AI_CONSENT,
       locale: 'bn-BD',
       title: 'AI প্রক্রিয়াকরণ সম্মতি',
-      summary: DEFAULT_AI_CONSENT_SUMMARY,
-      contentMarkdown: DEFAULT_AI_CONSENT_SUMMARY,
+      summary: AI_CONSENT_CONTENT_BN,
+      contentMarkdown: AI_CONSENT_CONTENT_BN,
       publicUrl: privacyUrl,
     },
     {

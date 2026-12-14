@@ -82,6 +82,19 @@ export async function validateStartup(config: AppConfig): Promise<StartupValidat
     });
   }
 
+  if (config.nodeEnv === 'production') {
+    const portalSecret = process.env['PORTAL_JWT_SECRET']?.trim() ?? '';
+    if (portalSecret.length < 32) {
+      checks.push({
+        name: 'portal-jwt-secret',
+        healthy: false,
+        optional: false,
+        error: 'PORTAL_JWT_SECRET must be set to at least 32 characters in production (no fallback secret is used)',
+      });
+      warnings.push('Set PORTAL_JWT_SECRET (>= 32 random characters) — the external portal refuses to run without it');
+    }
+  }
+
   if (config.nodeEnv === 'production' && !isRedisEnabled(config)) {
     checks.push({
       name: 'redis-config',

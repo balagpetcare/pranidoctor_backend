@@ -7,7 +7,6 @@ import {
   getPublishedDocument,
   LegalDocumentNotPublishedError,
   recordLegalAcceptance,
-  recordLegalAcceptanceFireAndForget,
 } from '../../../../modules/legal/legal-acceptance.service.js';
 
 export async function getPanelLegalStatus(userId: string, role: UserRole, locale?: string | null) {
@@ -46,7 +45,7 @@ export async function acceptPanelLegalDocument(input: {
     locale: published.locale,
     ipAddress: ctx.ipAddress ?? null,
     userAgent: ctx.userAgent ?? null,
-    appSurface: input.appSurface,
+    ...(input.appSurface !== undefined ? { appSurface: input.appSurface } : {}),
     method: input.method ?? 'EXPLICIT_BUTTON',
   });
 

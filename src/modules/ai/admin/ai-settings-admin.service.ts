@@ -13,6 +13,7 @@ const SETTINGS_KEY_CATEGORY: Record<string, AiSettingsCategory> = {
   'budget.global': AiSettingsCategory.BUDGET,
   'security.encryption': AiSettingsCategory.ENCRYPTION,
   'governance.features': AiSettingsCategory.GOVERNANCE,
+  'animal.weight_vision': AiSettingsCategory.ROUTING,
 };
 
 export class AiSettingsAdminService {

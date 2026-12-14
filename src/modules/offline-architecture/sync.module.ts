@@ -1,7 +1,7 @@
 import { BaseModule } from '../../shared/module/base-module.js';
 import type { ModuleMetadata } from '../../shared/module/module.types.js';
 
-import { OfflineController, SyncController } from './offline-architecture.controller.js';
+import { SyncController } from './offline-architecture.controller.js';
 import { configureSyncRoutes } from './offline-architecture.routes.js';
 import { getOfflineArchitectureService } from './offline-architecture.service.js';
 import { getLocalCacheService } from './cache/local-cache.service.js';

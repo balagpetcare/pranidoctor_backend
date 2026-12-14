@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { authorizationBlockers, ownerState, planItemStatusFor, toOwnerItemView, validateOverride, type OwnerItemSource } from './plan.rules.js';
+import { authorizationBlockers, isAutoReleasable, sequenceReleases, ownerState, planItemStatusFor, toOwnerItemView, validateOverride, type OwnerItemSource } from './plan.rules.js';
 import type { ProductView } from './product.rules.js';
 
 const pv = (id: string): ProductView => ({ id, primaryName: { bn: 'ব', en: 'Brand' }, genericName: { bn: 'জ', en: 'Generic' }, companyNameBn: null });
@@ -66,5 +66,39 @@ describe('owner view', () => {
     const v = toOwnerItemView(src(), pv('c'), [pv('a')], '2026-11-10')!;
     expect(v.chosenProduct?.id).toBe('c');
     expect(v.suggestedProducts).toEqual([]);
+  });
+});
+
+describe('system release', () => {
+  it('only plain schedule statuses are released without a vet', () => {
+    for (const ok of ['UPCOMING', 'DUE', 'OVERDUE']) expect(isAutoReleasable(ok)).toBe(true);
+    for (const no of ['NEEDS_HISTORY', 'NEEDS_REVIEW', 'CONFLICT', 'DEFERRED', 'BLOCKED', 'COMPLETE', 'SKIPPED']) expect(isAutoReleasable(no)).toBe(false);
+  });
+  const it_ = (id: string, plannedOnKey: string, diseaseCode: string, windowEndKey: string | null = null) => ({ id, plannedOnKey, windowEndKey, diseaseCode, doseNo: 1 });
+  it('spaces different vaccines one after another', () => {
+    const r = sequenceReleases([it_('a', '2026-11-16', 'FMD'), it_('b', '2026-11-16', 'HS'), it_('c', '2026-11-16', 'BQ')], '2026-11-16', 7);
+    // same engine date → ordered by disease code: BQ, FMD, HS
+    expect(r.get('c')?.releaseOnKey).toBe('2026-11-16');
+    expect(r.get('a')?.releaseOnKey).toBe('2026-11-23');
+    expect(r.get('b')?.releaseOnKey).toBe('2026-11-30');
+    expect(r.get('b')?.shifted).toBe(true);
+  });
+  it('never moves an item earlier than the engine date', () => {
+    const r = sequenceReleases([it_('a', '2026-11-16', 'FMD'), it_('b', '2027-02-01', 'HS')], '2026-11-16', 7);
+    expect(r.get('b')?.releaseOnKey).toBe('2027-02-01');
+    expect(r.get('b')?.shifted).toBe(false);
+  });
+  it('overdue items count from today, not from the past', () => {
+    const r = sequenceReleases([it_('a', '2026-10-01', 'FMD'), it_('b', '2026-10-02', 'HS')], '2026-11-16', 7);
+    expect(r.get('a')?.releaseOnKey).toBe('2026-10-01');
+    expect(r.get('b')?.releaseOnKey).toBe('2026-11-23');
+  });
+  it('a full window keeps its own end date', () => {
+    const r = sequenceReleases([it_('a', '2026-11-16', 'FMD'), it_('b', '2026-11-16', 'HS', '2026-11-18')], '2026-11-16', 7);
+    expect(r.get('b')?.releaseOnKey).toBe('2026-11-18');
+  });
+  it('gap 0 leaves engine dates alone', () => {
+    const r = sequenceReleases([it_('a', '2026-11-16', 'FMD'), it_('b', '2026-11-16', 'HS')], '2026-11-16', 0);
+    expect(r.get('b')?.shifted).toBe(false);
   });
 });

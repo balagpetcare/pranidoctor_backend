@@ -1,5 +1,3 @@
-import type { LivestockSpecies } from '@/generated/prisma/client';
-import { LivestockLifecycleStatus } from '@/generated/prisma/client';
 
 import { decimalToNumber } from '../phase4-shared/decimal.js';
 import type {
@@ -46,11 +44,11 @@ export class FeedAnalyticsService {
 
     let total = 0;
     let active = 0;
-    const bySpecies: Partial<Record<LivestockSpecies, number>> = {};
+    const bySpecies: Record<string, number> = {};
 
     for (const row of livestockGroups) {
       total += row._count._all;
-      if (row.lifecycleStatus === LivestockLifecycleStatus.ACTIVE) {
+      if (row.lifecycleStatus === 'ACTIVE') {
         active += row._count._all;
         bySpecies[row.species] = (bySpecies[row.species] ?? 0) + row._count._all;
       }

@@ -1,6 +1,6 @@
 import type { LivestockSpecies } from '../../../../generated/prisma/index.js';
 import { getTherapeuticClassificationService } from '../knowledge/therapeutic-classification.service.js';
-import type { RankedBrand, ContractFactor, SponsorFactor } from '../medicine.types.js';
+import type { RankedBrand } from '../medicine.types.js';
 
 export type BiasPreventionConfig = {
   maxCommercialInfluence: number; // 0-1, maximum total commercial boost as % of base score
@@ -136,7 +136,7 @@ export class CommercialBiasPreventionService {
    * Assess safety of a specific brand
    */
   private async assessBrandSafety(
-    brand: RankedBrand,
+    _brand: RankedBrand,
     context: { genericCode: string; species?: LivestockSpecies | undefined; isEmergency?: boolean | undefined }
   ): Promise<SafetyAssessment> {
     // Get therapeutic classification and safety info
@@ -294,7 +294,7 @@ export class CommercialBiasPreventionService {
     brands: RankedBrand[],
     safetyAssessments: SafetyAssessment[],
     biasAssessments: BiasAssessment[],
-    context: any
+    _context: any
   ): Promise<{ adjustedRanking: RankedBrand[]; governanceActions: GovernanceResult['governanceActions'] }> {
     const adjustedBrands: RankedBrand[] = [];
     const governanceActions: GovernanceResult['governanceActions'] = [];
@@ -448,7 +448,6 @@ export class CommercialBiasPreventionService {
       };
     }
 
-    const avgInfluence = assessments.reduce((sum, a) => sum + a.totalCommercialInfluence, 0) / assessments.length;
     const maxInfluence = Math.max(...assessments.map(a => a.totalCommercialInfluence));
     
     return {

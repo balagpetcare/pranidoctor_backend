@@ -64,7 +64,7 @@ const ERROR_MESSAGES: Record<IngestUploadErrorCode, { code: string; message: str
   };
 
 export function mapUploadError(error: IngestUploadErrorCode): Response {
-  const mapped = ERROR_MESSAGES[error];
+  const mapped = ERROR_MESSAGES[error] ?? ERROR_MESSAGES.UPLOAD_FAILED;
   return jsonError(mapped.code, mapped.message, mapped.status);
 }
 
@@ -87,7 +87,7 @@ export async function handleMobileFileUpload(params: {
   });
 
   if (result.ok !== true) {
-    return mapUploadError(result.ok);
+    return mapUploadError(result.ok as IngestUploadErrorCode);
   }
 
   return jsonOk(result.data, { status: 201 });

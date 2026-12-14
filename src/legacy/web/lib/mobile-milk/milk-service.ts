@@ -63,8 +63,8 @@ export async function createMilkForCustomer(
   customerProfileId: string,
   body: CreateMilkBody,
 ): Promise<MilkRecordJsonDto> {
-  const animal = await prisma.animalProfile.findFirst({
-    where: { id: body.animalId, customerId: customerProfileId, active: true },
+  const animal = await prisma.animal.findFirst({
+    where: { id: body.animalId, ownerId: customerProfileId, deletedAt: null, status: "ACTIVE" },
   });
   if (!animal) {
     throw new Error("ANIMAL_NOT_FOUND");
@@ -107,8 +107,8 @@ export async function patchMilkForCustomer(
   if (!existing) return null;
 
   if (body.animalId !== undefined) {
-    const animal = await prisma.animalProfile.findFirst({
-      where: { id: body.animalId, customerId: customerProfileId, active: true },
+    const animal = await prisma.animal.findFirst({
+      where: { id: body.animalId, ownerId: customerProfileId, deletedAt: null, status: "ACTIVE" },
     });
     if (!animal) throw new Error("ANIMAL_NOT_FOUND");
   }
@@ -190,7 +190,7 @@ export async function summaryMilkForCustomer(
 
     const animalBucket = byAnimalMap.get(row.animalId) ?? {
       animalId: row.animalId,
-      animalName: row.animal.name,
+      animalName: row.animal.name ?? "",
       totalLiters: 0,
       morningLiters: 0,
       eveningLiters: 0,

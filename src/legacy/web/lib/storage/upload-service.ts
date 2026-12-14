@@ -57,7 +57,13 @@ function purposeMaxBytes(env: StorageEnv, purpose: MobileUploadPurpose): number 
     case MobileUploadPurpose.ADMIN_SEMEN_PROVIDER_LOGO:
     case MobileUploadPurpose.ADMIN_SEMEN_TEMPLATE_COVER:
     case MobileUploadPurpose.ADMIN_SEMEN_TEMPLATE_GALLERY:
+    case MobileUploadPurpose.ADMIN_ANIMAL_BREED_IMAGE:
+    case MobileUploadPurpose.ADMIN_PD_PRODUCT_IMAGE:
       return mb("UPLOAD_MAX_IMAGE_MB", 5);
+    case MobileUploadPurpose.ADMIN_PD_PRODUCT_VIDEO:
+      return mb("UPLOAD_MAX_SEMEN_TEMPLATE_VIDEO_MB", 80);
+    case MobileUploadPurpose.ADMIN_PD_PRODUCT_DOCUMENT:
+      return mb("UPLOAD_MAX_AI_TECHNICIAN_DOCUMENT_MB", 8);
     case MobileUploadPurpose.ADMIN_SEMEN_TEMPLATE_VIDEO:
       return mb("UPLOAD_MAX_SEMEN_TEMPLATE_VIDEO_MB", 80);
     case MobileUploadPurpose.AI_SERVICE_INSTANCE_COVER:
@@ -88,6 +94,7 @@ function parseMbEnv(name: string, fallback: number): number {
 function allowedMimeForPurpose(env: StorageEnv, purpose: MobileUploadPurpose): Set<string> {
   if (
     purpose === MobileUploadPurpose.ADMIN_SEMEN_TEMPLATE_VIDEO ||
+    purpose === MobileUploadPurpose.ADMIN_PD_PRODUCT_VIDEO ||
     purpose === MobileUploadPurpose.AI_SERVICE_INSTANCE_VIDEO ||
     purpose === MobileUploadPurpose.ANIMAL_WEIGHT_AI_VIDEO
   ) {
@@ -100,6 +107,7 @@ function allowedMimeForPurpose(env: StorageEnv, purpose: MobileUploadPurpose): S
     MobileUploadPurpose.PARTNER_DOCUMENT,
     MobileUploadPurpose.AI_SERVICE_INSTANCE_DOCUMENT,
     MobileUploadPurpose.SUPPORT_ATTACHMENT,
+    MobileUploadPurpose.ADMIN_PD_PRODUCT_DOCUMENT,
   ];
   return docPurposes.includes(purpose) ? env.allowedDocumentMimes : env.allowedImageMimes;
 }

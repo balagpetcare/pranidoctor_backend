@@ -10,7 +10,7 @@ export class SyncEngineService {
 
   async processItem(
     userId: string,
-    itemId: string,
+    _itemId: string,
     input: SyncItemInput,
   ): Promise<SyncItemResult> {
     const repo = getOfflineRepository();

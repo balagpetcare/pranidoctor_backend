@@ -10,7 +10,8 @@
     "incremental": false,
     "noUnusedLocals": false,
     "noUnusedParameters": false,
-    "lib": ["ES2022", "DOM"]
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "exactOptionalPropertyTypes": false
   },
   "include": ["src/legacy/web/lib/**/*.ts", "src/legacy/web/types/**/*.ts", "src/types/**/*.d.ts"],
   "exclude": [
@@ -25,5 +26,5 @@
     "src/legacy/web/lib/cn.ts",
     "src/legacy/web/lib/sanitize-admin-html.ts"
   ],
-  "$comment": "Excludes 7 web-only (React/Next) files that are unreachable from the server. Type-check for the copied Next-style legacy lib. Uses Bundler resolution (extensionless imports + @/ aliases) like the runtime (tsx)."
+  "$comment": "exactOptionalPropertyTypes is off here because this tree was copied from the Next.js app, which never had it on. Excludes 7 web-only (React/Next) files that are unreachable from the server. Type-check for the copied Next-style legacy lib. Uses Bundler resolution (extensionless imports + @/ aliases) like the runtime (tsx)."
 }

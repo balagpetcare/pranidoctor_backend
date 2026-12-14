@@ -1,0 +1,70 @@
+{
+  "_about": "প্রাণী ডাক্তার — প্রাণী ক্যাটালগ সিডার (শুধু বড় প্রাণী ও পোষা প্রাণী)। ফ্লকে পালা পাখি (মুরগি, হাঁস, কবুতর, কোয়েল, টার্কি) এখানে নেই; সেগুলো ফ্লক। এখানে কোনো ক্লিনিক্যাল মান নেই। অ্যাডমিন থেকে প্রজাতি ও জাত যোগ/সম্পাদনা করা যাবে।",
+  "species": [
+    {
+      "code": "COW", "kind": "LARGE", "labelBn": "গরু", "labelEn": "Cattle",
+      "requiredAngles": ["LEFT", "RIGHT", "FRONT", "REAR"], "minPhotos": 4,
+      "farmTypeCodes": ["CATTLE"], "sortOrder": 10,
+      "breeds": [
+        { "code": "LOCAL", "labelBn": "দেশি", "labelEn": "Local" },
+        { "code": "SAHIWAL_CROSS", "labelBn": "শাহিওয়াল ক্রস", "labelEn": "Sahiwal Cross" },
+        { "code": "JERSEY_CROSS", "labelBn": "জার্সি ক্রস", "labelEn": "Jersey Cross" },
+        { "code": "HOLSTEIN_CROSS", "labelBn": "হলস্টেইন ফ্রিজিয়ান ক্রস", "labelEn": "Holstein Friesian Cross" },
+        { "code": "RED_CHITTAGONG", "labelBn": "রেড চিটাগং", "labelEn": "Red Chittagong" },
+        { "code": "CROSSBRED", "labelBn": "সংকর (অন্যান্য)", "labelEn": "Crossbred (other)" }
+      ]
+    },
+    {
+      "code": "BUFFALO", "kind": "LARGE", "labelBn": "মহিষ", "labelEn": "Buffalo",
+      "requiredAngles": ["LEFT", "RIGHT", "FRONT", "REAR"], "minPhotos": 4,
+      "farmTypeCodes": ["CATTLE"], "sortOrder": 20,
+      "breeds": [
+        { "code": "LOCAL", "labelBn": "দেশি", "labelEn": "Local" },
+        { "code": "MURRAH", "labelBn": "মুররাহ", "labelEn": "Murrah" }
+      ]
+    },
+    {
+      "code": "GOAT", "kind": "LARGE", "labelBn": "ছাগল", "labelEn": "Goat",
+      "requiredAngles": ["LEFT", "RIGHT", "FRONT", "REAR"], "minPhotos": 4,
+      "farmTypeCodes": ["GOAT"], "sortOrder": 30,
+      "breeds": [
+        { "code": "BLACK_BENGAL", "labelBn": "ব্ল্যাক বেঙ্গল", "labelEn": "Black Bengal" },
+        { "code": "JAMUNAPARI", "labelBn": "জামুনাপারি", "labelEn": "Jamunapari" },
+        { "code": "BOER", "labelBn": "বোয়ার", "labelEn": "Boer" },
+        { "code": "LOCAL", "labelBn": "দেশি", "labelEn": "Local" },
+        { "code": "CROSSBRED", "labelBn": "সংকর", "labelEn": "Crossbred" }
+      ]
+    },
+    {
+      "code": "SHEEP", "kind": "LARGE", "labelBn": "ভেড়া", "labelEn": "Sheep",
+      "requiredAngles": ["LEFT", "RIGHT", "FRONT", "REAR"], "minPhotos": 4,
+      "farmTypeCodes": ["GOAT"], "sortOrder": 40,
+      "breeds": [
+        { "code": "LOCAL", "labelBn": "দেশি", "labelEn": "Local" },
+        { "code": "CROSSBRED", "labelBn": "সংকর", "labelEn": "Crossbred" }
+      ]
+    },
+    {
+      "code": "DOG", "kind": "PET", "labelBn": "কুকুর", "labelEn": "Dog",
+      "requiredAngles": [], "minPhotos": 1, "farmTypeCodes": [], "sortOrder": 110,
+      "breeds": [
+        { "code": "LOCAL", "labelBn": "দেশি", "labelEn": "Local" },
+        { "code": "GERMAN_SHEPHERD", "labelBn": "জার্মান শেফার্ড", "labelEn": "German Shepherd" },
+        { "code": "LABRADOR", "labelBn": "ল্যাব্রাডর", "labelEn": "Labrador" },
+        { "code": "MIXED", "labelBn": "মিশ্র", "labelEn": "Mixed" }
+      ]
+    },
+    {
+      "code": "CAT", "kind": "PET", "labelBn": "বিড়াল", "labelEn": "Cat",
+      "requiredAngles": [], "minPhotos": 1, "farmTypeCodes": [], "sortOrder": 120,
+      "breeds": [
+        { "code": "LOCAL", "labelBn": "দেশি", "labelEn": "Local" },
+        { "code": "PERSIAN", "labelBn": "পার্সিয়ান", "labelEn": "Persian" },
+        { "code": "MIXED", "labelBn": "মিশ্র", "labelEn": "Mixed" }
+      ]
+    },
+    { "code": "RABBIT", "kind": "PET", "labelBn": "খরগোশ", "labelEn": "Rabbit", "requiredAngles": [], "minPhotos": 1, "farmTypeCodes": [], "sortOrder": 130, "breeds": [] },
+    { "code": "PET_BIRD", "kind": "PET", "labelBn": "পোষা পাখি", "labelEn": "Pet bird", "requiredAngles": [], "minPhotos": 1, "farmTypeCodes": [], "sortOrder": 140, "breeds": [] },
+    { "code": "OTHER_PET", "kind": "PET", "labelBn": "অন্যান্য পোষা প্রাণী", "labelEn": "Other pet", "requiredAngles": [], "minPhotos": 1, "farmTypeCodes": [], "sortOrder": 190, "breeds": [] }
+  ]
+}

@@ -1,4 +1,3 @@
-import { UserRole, UserStatus } from '../../../generated/prisma/index.js';
 import { getPrisma } from '../../../shared/database/prisma.js';
 import { getCustomerProfileService } from '../../profile/customer-profile.service.js';
 import { getFarmContextService } from '../../profile/farm-context.service.js';

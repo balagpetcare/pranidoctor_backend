@@ -1,4 +1,4 @@
-import type { LivestockSpecies, RecommendationReasonCode } from '../../../../generated/prisma/index.js';
+import type { RecommendationReasonCode } from '../../../../generated/prisma/index.js';
 import { getBrandRegistryService } from '../knowledge/brand-registry.service.js';
 import { getGenericRegistryService } from '../knowledge/generic-registry.service.js';
 import { getContractEvaluationEngine } from '../contracts/contract-evaluation.engine.js';
@@ -88,7 +88,7 @@ export class RankingEngine {
 
   private async getEligibleBrands(
     genericId: string,
-    query: RecommendationQuery,
+    _query: RecommendationQuery,
   ): Promise<MedicineBrandView[]> {
     const brands = await this.brandRegistry.getBrandsForGeneric(genericId, { isActive: true });
     return brands;

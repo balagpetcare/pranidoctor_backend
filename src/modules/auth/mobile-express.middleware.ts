@@ -8,7 +8,6 @@ import {
   validateAccessToken,
 } from '../../shared/security/jwt/jwt.service.js';
 import { getSession, updateSessionActivity } from '../../shared/security/session/session.storage.js';
-import type { AuthUser } from '../../shared/security/types.js';
 
 import { AUTH_CHANNELS } from './identity-core.js';
 import { assertJwtSessionActive, touchJwtSession } from './session-guard.helper.js';

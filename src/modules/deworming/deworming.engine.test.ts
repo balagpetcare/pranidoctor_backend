@@ -31,7 +31,7 @@ const rule = (code: string, target: string, over: Partial<DewormRuleContent> = {
   content: content(over),
 });
 const subject = (over: Partial<VaccinationSubject> = {}): VaccinationSubject => ({
-  kind: 'LIVESTOCK',
+  kind: 'ANIMAL',
   id: 's1',
   customerId: 'c1',
   unit: 'ANIMAL',
@@ -203,16 +203,24 @@ describe('weight gate', () => {
 
 describe('pregnancy and lactation policies', () => {
   it('pregnant: contraindicated / defer / vet review', () => {
-    const p = subject({ reproductiveState: 'PREGNANT' });
+    // Mid-pregnancy (day 120 of 283): inside the open window, so the rule's own policy decides.
+    const p = subject({ reproductiveState: 'PREGNANT', speciesCode: 'CATTLE', conceptionKey: '2026-07-11' });
     expect(run(p, [rule('R', 'T', { pregnancyPolicy: 'CONTRAINDICATED' })], 'NONE_GIVEN').items[0]).toMatchObject({ status: 'BLOCKED', reasons: ['PREGNANT_CONTRAINDICATED'] });
     expect(run(p, [rule('R', 'T', { pregnancyPolicy: 'DEFER' })], 'NONE_GIVEN').items[0]).toMatchObject({ status: 'DEFERRED', reasons: ['PREGNANT_DEFER'] });
     expect(run(p, [rule('R', 'T', { pregnancyPolicy: 'VET_REVIEW' })], 'NONE_GIVEN').items[0]).toMatchObject({ status: 'NEEDS_REVIEW', reasons: ['PREGNANT_VET_REVIEW'] });
   });
   it('PRODUCT_CHECK keeps the item and adds an advisory', () => {
-    const p = subject({ reproductiveState: 'PREGNANT' });
+    // Mid-pregnancy (day 120 of 283): inside the open window, so the rule's own policy decides.
+    const p = subject({ reproductiveState: 'PREGNANT', speciesCode: 'CATTLE', conceptionKey: '2026-07-11' });
     const it = run(p, [rule('R', 'T', { pregnancyPolicy: 'PRODUCT_CHECK' })], 'NONE_GIVEN').items[0];
     expect(it?.status).toBe('DUE');
     expect(it?.reasons).toContain('CHECK_PRODUCT_PREGNANCY');
+  });
+  it('pregnant with no conception date, or outside the middle window, is held whatever the policy says', () => {
+    const rules = [rule('R', 'T', { pregnancyPolicy: 'PRODUCT_CHECK' })];
+    expect(run(subject({ reproductiveState: 'PREGNANT', speciesCode: 'CATTLE' }), rules, 'NONE_GIVEN').items[0]).toMatchObject({ status: 'NEEDS_REVIEW', reasons: ['PREGNANCY_DATE_UNKNOWN'] });
+    expect(run(subject({ reproductiveState: 'PREGNANT', speciesCode: 'CATTLE', conceptionKey: '2026-10-20' }), rules, 'NONE_GIVEN').items[0]?.reasons).toContain('PREGNANCY_NO_DEWORM_WINDOW');
+    expect(run(subject({ reproductiveState: 'PREGNANT', speciesCode: 'CATTLE', conceptionKey: '2026-02-01' }), rules, 'NONE_GIVEN').items[0]?.reasons).toContain('PREGNANCY_NO_DEWORM_WINDOW');
   });
   it('unknown pregnancy never reads as "no" when a policy exists; males are not gated', () => {
     const u = subject({ reproductiveState: 'UNKNOWN' });

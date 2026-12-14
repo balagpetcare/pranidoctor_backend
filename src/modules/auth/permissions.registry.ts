@@ -27,7 +27,13 @@ export type ServiceInstanceAdminCapability =
   | 'serviceInstance.review'
   | 'serviceInstance.publish'
   | 'analytics.view'
-  | 'analytics.export';
+  | 'analytics.export'
+  // Support workspace (/admin/support). Staff accounts and permanent suspension stay with ADMIN.
+  | 'support.ticket.view'
+  | 'support.ticket.write'
+  | 'support.account.view'
+  | 'support.account.lock'
+  | 'support.account.suspend';
 
 const ROLE_MATRIX: Record<
   UserRole,
@@ -41,20 +47,36 @@ const ROLE_MATRIX: Record<
     'serviceInstance.publish': true,
     'analytics.view': true,
     'analytics.export': true,
+    'support.ticket.view': true,
+    'support.ticket.write': true,
+    'support.account.view': true,
+    'support.account.lock': true,
+    'support.account.suspend': true,
   },
   [UserRole.ADMIN]: {
     'serviceInstance.view': true,
     'serviceInstance.review': true,
     'analytics.view': true,
     'analytics.export': true,
+    'support.ticket.view': true,
+    'support.ticket.write': true,
+    'support.account.view': true,
+    'support.account.lock': true,
+    'support.account.suspend': true,
   },
   [UserRole.SUPPORT]: {
     'serviceInstance.view': true,
     'analytics.view': true,
+    'support.ticket.view': true,
+    'support.ticket.write': true,
+    'support.account.view': true,
+    'support.account.lock': true,
   },
   [UserRole.CUSTOMER]: undefined,
   [UserRole.DOCTOR]: undefined,
   [UserRole.AI_TECHNICIAN]: undefined,
+  // External organisation users never get admin-panel capabilities; they use /portal permissions.
+  [UserRole.ORG_USER]: undefined,
 };
 
 export function adminCan(

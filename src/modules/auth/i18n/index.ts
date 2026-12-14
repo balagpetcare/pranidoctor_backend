@@ -1,7 +1,6 @@
 import { ERROR_CODE_TO_MESSAGE_KEY, type AuthMessageKey } from './catalog.types.js';
 import type { AuthLocale } from './locale.js';
-import { DEFAULT_AUTH_LOCALE } from './locale.js';
-import { MESSAGES_BN_BD, OTP_MSG, otpHourlyRateLimitMessageBn, otpResendCooldownMessageBn } from './messages.bn-BD.js';
+import { MESSAGES_BN_BD, otpHourlyRateLimitMessageBn, otpResendCooldownMessageBn } from './messages.bn-BD.js';
 import { MESSAGES_EN_US, otpHourlyRateLimitMessageEn, otpResendCooldownMessageEn } from './messages.en-US.js';
 
 export type { AuthLocale, AuthMessageKey };

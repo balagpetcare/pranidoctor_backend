@@ -21,6 +21,15 @@ const PUBLIC_DOWNLOAD_PURPOSES: MobileUploadPurpose[] = [
   MobileUploadPurpose.SERVICE_OFFERING_IMAGE,
   MobileUploadPurpose.PARTNER_PROFILE_PHOTO,
   MobileUploadPurpose.PARTNER_PROFILE_COVER,
+  // Breed photos managed by admin: shown to every farmer in the breed picker.
+  MobileUploadPurpose.ADMIN_ANIMAL_BREED_IMAGE,
+  // Product photos / videos / sheets of our own প্রাণী ডাক্তার products: shown to every farmer.
+  MobileUploadPurpose.ADMIN_PD_PRODUCT_IMAGE,
+  MobileUploadPurpose.ADMIN_PD_PRODUCT_VIDEO,
+  MobileUploadPurpose.ADMIN_PD_PRODUCT_DOCUMENT,
+  // Medicine pack photos managed by admin: shown to every farmer beside the suggested medicine.
+  MobileUploadPurpose.ADMIN_DEWORM_LABEL,
+  MobileUploadPurpose.ADMIN_VACCINE_LABEL,
   // NID photos are identity documents: owner / admin only (see authorised branch below).
 ];
 

@@ -47,7 +47,7 @@ const speciesEnum = z.enum(BOOKING_SPECIES);
 const bookingSchema = z
   .object({
     offeringId: z.string().min(1).max(64),
-    animalId: z.string().min(1).max(64),
+    animalId: z.string().min(1).max(64).optional(),
     species: speciesEnum,
     problemOrSymptom: z.string().min(2).max(4000),
     timing: z.enum(['INSTANT', 'SCHEDULED']).optional(),

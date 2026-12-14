@@ -20,6 +20,7 @@ import { addDays, diffDays, type DateKey } from '../vaccination/flock-age.rules.
 import type { HistoryDeclaration } from '../vaccination/engine.js';
 import type { RuleSex } from '../vaccination/rule.rules.js';
 import type { VaccinationSubject } from '../vaccination/subject.adapter.js';
+import { NEW_ANIMAL_WAIT_DAYS, pregnancyWindow } from './pregnancy.window.js';
 import { bandAt, type DewormReproPolicy, type DewormRuleContent } from './deworming.rules.js';
 
 export const DEWORM_ENGINE_VERSION = '1.0.0';
@@ -79,7 +80,10 @@ export type DewormItemReason =
   | 'CONFLICTING_RULES'
   | 'RULE_INCOMPLETE'
   | 'ON_INDICATION_ONLY'
-  | 'HISTORY_UNVERIFIED';
+  | 'HISTORY_UNVERIFIED'
+  | 'PREGNANCY_NO_DEWORM_WINDOW'
+  | 'PREGNANCY_DATE_UNKNOWN'
+  | 'NEW_ANIMAL_WAIT';
 
 export type DewormItemSource = 'SCHEDULE' | 'CATCH_UP' | 'RECURRING';
 
@@ -106,6 +110,8 @@ export interface DewormEngineInput {
   /** Latest recorded body weight, if any. */
   latestWeight: WeightRecord | null;
   asOfKey: DateKey;
+  /** Days a newly registered animal waits for its first dewormer (admin setting); default NEW_ANIMAL_WAIT_DAYS. */
+  newAnimalWaitDays?: number;
 }
 
 export interface DewormEngineOutput {
@@ -173,6 +179,7 @@ function evaluateRule(
   events: DewormEngineEvent[],
   weight: WeightRecord | null,
   asOf: DateKey,
+  waitDays: number,
 ): DewormEngineItem | null {
   const c = rule.content;
 
@@ -193,6 +200,15 @@ function evaluateRule(
   // Pregnancy (males and flocks are never gated).
   const pregState: 'ACTIVE' | 'UNKNOWN' | 'NO' =
     subject.reproductiveState === 'PREGNANT' ? 'ACTIVE' : subject.reproductiveState === 'UNKNOWN' && subject.sex !== 'MALE' ? 'UNKNOWN' : 'NO';
+  // Hard window: no dewormer in the first 45 days of pregnancy or the last 45 before delivery — whatever the rule or product says.
+  // A pregnant female whose stage date is unknown is held too (fail-safe) until the owner says which month she is in.
+  if (pregState === 'ACTIVE') {
+    const w = pregnancyWindow(subject.conceptionKey ?? null, subject.speciesCode, asOf);
+    if (!w.open) {
+      if (w.reason === 'DATE_UNKNOWN') return mkItem(rule, { status: 'NEEDS_REVIEW', source: 'SCHEDULE', reasons: ['PREGNANCY_DATE_UNKNOWN'] });
+      return mkItem(rule, { status: 'DEFERRED', source: 'SCHEDULE', dueOnKey: w.resumeOnKey, reasons: ['PREGNANCY_NO_DEWORM_WINDOW'] });
+    }
+  }
   const preg = reproGate(rule, c.pregnancyPolicy, pregState, {
     vetReview: 'PREGNANT_VET_REVIEW',
     defer: 'PREGNANT_DEFER',
@@ -221,7 +237,7 @@ function evaluateRule(
   }
   const age = subject.ageDays;
 
-  const item = scheduleItem(rule, subject, declaration, events, age, asOf);
+  const item = holdNewAnimal(scheduleItem(rule, subject, declaration, events, age, asOf), subject, events, asOf, waitDays);
   if (!item) return null;
 
   // Weight gate — only on an item that could be given now.
@@ -241,6 +257,21 @@ function evaluateRule(
     out = { ...out, reasons: [...out.reasons, ...advisories] };
   }
   return out;
+}
+
+/** A newly registered animal with no dose on record waits NEW_ANIMAL_WAIT_DAYS before its first dewormer is offered. */
+function holdNewAnimal(item: DewormEngineItem | null, subject: VaccinationSubject, events: DewormEngineEvent[], asOf: DateKey, waitDays: number): DewormEngineItem | null {
+  if (!item || (item.status !== 'DUE' && item.status !== 'OVERDUE') || !subject.trackingStartKey) return item;
+  if (events.some((e) => e.verification !== 'REJECTED' && e.targetCode === item.targetCode)) return item;
+  const earliest = addDays(subject.trackingStartKey, waitDays);
+  if (!earliest || asOf >= earliest) return item;
+  return {
+    ...item,
+    status: 'UPCOMING',
+    dueOnKey: earliest,
+    windowEndKey: item.windowEndKey && item.windowEndKey >= earliest ? item.windowEndKey : null,
+    reasons: [...item.reasons, 'NEW_ANIMAL_WAIT'],
+  };
 }
 
 function scheduleItem(
@@ -350,7 +381,7 @@ export function runDewormEngine(input: DewormEngineInput): DewormEngineOutput {
       );
       continue;
     }
-    const item = evaluateRule(first, subject, input.historyDeclaration, input.events, input.latestWeight, asOfKey);
+    const item = evaluateRule(first, subject, input.historyDeclaration, input.events, input.latestWeight, asOfKey, input.newAnimalWaitDays ?? NEW_ANIMAL_WAIT_DAYS);
     if (item) items.push(item);
   }
 

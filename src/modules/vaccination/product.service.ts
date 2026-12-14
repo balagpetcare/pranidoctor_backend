@@ -7,7 +7,7 @@ import { getPrisma } from '../../shared/database/prisma.js';
 import { fail, ok, type FlowResult } from '../service-flow/result.js';
 
 import { keyFromDbDate, todayKey, type DateKey } from './flock-age.rules.js';
-import { buildRankingAudit, rankProducts, rankedToViews, type ProductCandidate, type ProductView, type SponsorshipRow } from './product.rules.js';
+import { cleanChannels, buildRankingAudit, normalizeReproPolicy, rankProducts, rankedToViews, reproductiveBlock, type ProductCandidate, type ProductView, type ReproPolicy, type SponsorshipRow } from './product.rules.js';
 
 const toDbDate = (key: DateKey): Date => new Date(`${key}T00:00:00.000Z`);
 const isDateKey = (s: unknown): s is DateKey => typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s);
@@ -29,6 +29,24 @@ export interface ProductInput {
   registrationExpiryKey?: DateKey | null;
   labelVersion?: string | null;
   labelUrl?: string | null;
+  pregnancyPolicy?: ReproPolicy;
+  lactationPolicy?: ReproPolicy;
+  reproNoteBn?: string | null;
+  milkWithdrawalDays?: number | null;
+  meatWithdrawalDays?: number | null;
+  availabilityChannels?: string[];
+  availabilityNoteBn?: string | null;
+  /** UploadedFile ids (ADMIN_VACCINE_LABEL). Omitted = leave unchanged on update. */
+  labelImageFileIds?: string[];
+}
+
+/** Label photos must be real, active uploads made for this purpose (no arbitrary file ids). */
+async function checkLabelImages(ids: string[] | undefined): Promise<FlowResult<true>> {
+  if (!ids || ids.length === 0) return ok(true);
+  const unique = [...new Set(ids)];
+  if (unique.length > 8) return fail(400, 'LABEL_IMAGES_TOO_MANY', 'লেবেলের ছবি সর্বোচ্চ ৮টি।');
+  const n = await getPrisma().uploadedFile.count({ where: { id: { in: unique }, fileCategory: 'ADMIN_VACCINE_LABEL', status: 'ACTIVE' } });
+  return n === unique.length ? ok(true) : fail(400, 'LABEL_IMAGE_INVALID', 'লেবেলের কোনো ছবি বৈধ নয়; আবার আপলোড করুন।');
 }
 
 async function checkCodes(diseaseCodes: string[], groupCodes: string[]): Promise<FlowResult<true>> {
@@ -49,6 +67,9 @@ function validateNames(i: ProductInput): string | null {
   if (!/^[A-Z0-9_]{3,64}$/.test(i.code)) return 'কোড বড় হাতের ইংরেজি/সংখ্যা/_ হতে হবে।';
   if (i.diseaseCodes.length === 0 || i.groupCodes.length === 0) return 'কমপক্ষে একটি রোগ ও একটি গ্রুপ দিন।';
   if (i.registrationExpiryKey !== undefined && i.registrationExpiryKey !== null && !isDateKey(i.registrationExpiryKey)) return 'নিবন্ধনের মেয়াদ তারিখ সঠিক নয়।';
+  for (const d of [i.milkWithdrawalDays, i.meatWithdrawalDays]) {
+    if (d !== undefined && d !== null && (!Number.isInteger(d) || d < 0 || d > 365)) return 'দুধ/মাংসের উইথড্রয়াল ০–৩৬৫ দিনের পূর্ণসংখ্যা হতে হবে।';
+  }
   return null;
 }
 
@@ -69,6 +90,14 @@ const data = (i: ProductInput) => ({
   registrationExpiry: i.registrationExpiryKey ? toDbDate(i.registrationExpiryKey) : null,
   labelVersion: i.labelVersion ?? null,
   labelUrl: i.labelUrl ?? null,
+  pregnancyPolicy: normalizeReproPolicy(i.pregnancyPolicy),
+  lactationPolicy: normalizeReproPolicy(i.lactationPolicy),
+  reproNoteBn: i.reproNoteBn ?? null,
+  milkWithdrawalDays: i.milkWithdrawalDays ?? null,
+  meatWithdrawalDays: i.meatWithdrawalDays ?? null,
+  ...(i.availabilityChannels !== undefined ? { availabilityChannels: cleanChannels(i.availabilityChannels) } : {}),
+  ...(i.availabilityNoteBn !== undefined ? { availabilityNoteBn: i.availabilityNoteBn?.trim() || null } : {}),
+  ...(i.labelImageFileIds !== undefined ? { labelImageFileIds: [...new Set(i.labelImageFileIds)] } : {}),
 });
 
 export async function adminListProducts() {
@@ -80,6 +109,8 @@ export async function adminCreateProduct(input: ProductInput): Promise<FlowResul
   if (bad) return fail(400, 'PRODUCT_INVALID', bad);
   const codes = await checkCodes(input.diseaseCodes, input.groupCodes);
   if (!codes.ok) return codes;
+  const imgs = await checkLabelImages(input.labelImageFileIds);
+  if (!imgs.ok) return imgs;
   const prisma = getPrisma();
   if (await prisma.vaccineProduct.findUnique({ where: { code: input.code } })) return fail(409, 'PRODUCT_EXISTS', 'এই কোডে প্রোডাক্ট আছে।');
   const row = await prisma.vaccineProduct.create({ data: data(input) });
@@ -92,6 +123,8 @@ export async function adminUpdateProduct(id: string, input: ProductInput): Promi
   if (bad) return fail(400, 'PRODUCT_INVALID', bad);
   const codes = await checkCodes(input.diseaseCodes, input.groupCodes);
   if (!codes.ok) return codes;
+  const imgs = await checkLabelImages(input.labelImageFileIds);
+  if (!imgs.ok) return imgs;
   const prisma = getPrisma();
   const cur = await prisma.vaccineProduct.findUnique({ where: { id } });
   if (!cur) return fail(404, 'PRODUCT_NOT_FOUND', 'প্রোডাক্ট পাওয়া যায়নি।');
@@ -108,7 +141,13 @@ export async function adminSetVerification(id: string, to: 'VERIFIED' | 'UNVERIF
   if (!p) return fail(404, 'PRODUCT_NOT_FOUND', 'প্রোডাক্ট পাওয়া যায়নি।');
   if (to === 'VERIFIED') {
     if (!p.registrationNumber || !p.registrationExpiry || !p.labelVersion) return fail(409, 'VERIFY_INCOMPLETE', 'যাচাইয়ের আগে নিবন্ধন নম্বর, মেয়াদ ও লেবেল ভার্সন আবশ্যক।');
+    if (p.labelImageFileIds.length === 0) return fail(409, 'VERIFY_LABEL_PHOTO_MISSING', 'যাচাইয়ের আগে প্রোডাক্টের লেবেলের অন্তত একটি ছবি আপলোড করুন।');
     if (keyFromDbDate(p.registrationExpiry) < todayKey(now)) return fail(409, 'REGISTRATION_EXPIRED', 'নিবন্ধনের মেয়াদ শেষ।');
+    // Per-animal groups (cattle, dog, cat …) can be pregnant/lactating: the label policy must be decided explicitly.
+    const animalGroups = await prisma.vaccinationGroup.count({ where: { code: { in: p.groupCodes }, unit: 'ANIMAL' } });
+    if (animalGroups > 0 && (normalizeReproPolicy(p.pregnancyPolicy) === 'UNKNOWN' || normalizeReproPolicy(p.lactationPolicy) === 'UNKNOWN')) {
+      return fail(409, 'VERIFY_REPRO_POLICY_MISSING', 'গর্ভাবস্থা ও দুগ্ধবতী অবস্থায় ব্যবহারের নীতি (লেবেল অনুযায়ী) ঠিক না করে যাচাই করা যাবে না।');
+    }
   }
   await prisma.vaccineProduct.update({
     where: { id },
@@ -198,6 +237,11 @@ type ProductRow = {
   verification: 'UNVERIFIED' | 'VERIFIED' | 'WITHDRAWN';
   isActive: boolean;
   registrationExpiry: Date | null;
+  pregnancyPolicy: string;
+  lactationPolicy: string;
+  availabilityChannels?: string[];
+  availabilityNoteBn?: string | null;
+  labelImageFileIds?: string[];
   company: { nameBn: string } | null;
 };
 
@@ -214,12 +258,20 @@ export const toCandidate = (r: ProductRow): ProductCandidate => ({
   verification: r.verification,
   isActive: r.isActive,
   registrationExpiryKey: r.registrationExpiry ? keyFromDbDate(r.registrationExpiry) : null,
+  pregnancyPolicy: normalizeReproPolicy(r.pregnancyPolicy),
+  lactationPolicy: normalizeReproPolicy(r.lactationPolicy),
+  availabilityChannels: r.availabilityChannels ?? [],
+  availabilityNoteBn: r.availabilityNoteBn ?? null,
+  labelImageFileIds: r.labelImageFileIds ?? [],
 });
 
 export interface SuggestInput {
   diseaseCode: string;
   groupCode: string;
   regionCode?: string | null;
+  /** Animal state. Omitted = UNKNOWN → only products explicitly ALLOWED for pregnancy AND lactation are offered. */
+  reproductiveState?: 'PREGNANT' | 'NOT_PREGNANT' | 'NOT_APPLICABLE' | 'UNKNOWN';
+  lactationState?: 'LACTATING' | 'NOT_LACTATING' | 'NOT_APPLICABLE' | 'UNKNOWN';
   planItemId?: string | null;
   actorUserId?: string | null;
   now?: Date;
@@ -248,6 +300,8 @@ export async function suggestProducts(input: SuggestInput): Promise<ProductView[
     groupCode: input.groupCode,
     todayKey: today,
     regionCode: input.regionCode ?? null,
+    reproductiveState: input.reproductiveState ?? 'UNKNOWN',
+    lactationState: input.lactationState ?? 'UNKNOWN',
   });
   const audit = buildRankingAudit(ranked);
   try {
@@ -261,11 +315,14 @@ export async function suggestProducts(input: SuggestInput): Promise<ProductView[
 }
 
 /** Product is allowed for this disease+group right now (used when a vet/technician picks one). */
-export async function assertProductUsable(productId: string, diseaseCode: string, groupCode: string | null, now: Date = new Date()): Promise<FlowResult<true>> {
+export async function assertProductUsable(productId: string, diseaseCode: string, groupCode: string | null, now: Date = new Date(), animal: { reproductiveState: 'PREGNANT' | 'NOT_PREGNANT' | 'NOT_APPLICABLE' | 'UNKNOWN'; lactationState: 'LACTATING' | 'NOT_LACTATING' | 'NOT_APPLICABLE' | 'UNKNOWN' } = { reproductiveState: 'UNKNOWN', lactationState: 'UNKNOWN' }): Promise<FlowResult<true>> {
   const p = await getPrisma().vaccineProduct.findUnique({ where: { id: productId } });
   if (!p || p.verification !== 'VERIFIED' || !p.isActive) return fail(409, 'PRODUCT_NOT_USABLE', 'এই প্রোডাক্ট বর্তমানে ব্যবহারযোগ্য নয়।');
   if (p.registrationExpiry && keyFromDbDate(p.registrationExpiry) < todayKey(now)) return fail(409, 'PRODUCT_EXPIRED', 'প্রোডাক্টের নিবন্ধনের মেয়াদ শেষ।');
   if (!p.diseaseCodes.includes(diseaseCode)) return fail(409, 'PRODUCT_DISEASE_MISMATCH', 'প্রোডাক্টটি এই রোগের জন্য নয়।');
   if (groupCode && !p.groupCodes.includes(groupCode)) return fail(409, 'PRODUCT_GROUP_MISMATCH', 'প্রোডাক্টটি এই ধরনের প্রাণীর জন্য নয়।');
+  const block = reproductiveBlock({ pregnancyPolicy: normalizeReproPolicy(p.pregnancyPolicy), lactationPolicy: normalizeReproPolicy(p.lactationPolicy) }, animal);
+  if (block === 'PREGNANCY_RESTRICTED') return fail(409, 'PRODUCT_PREGNANCY_RESTRICTED', 'গর্ভাবস্থা (বা অজানা অবস্থা)য় এই প্রোডাক্ট লেবেল অনুযায়ী অনুমোদিত নয়।');
+  if (block === 'LACTATION_RESTRICTED') return fail(409, 'PRODUCT_LACTATION_RESTRICTED', 'দুগ্ধবতী (বা অজানা অবস্থা)য় এই প্রোডাক্ট লেবেল অনুযায়ী অনুমোদিত নয়।');
   return ok(true);
 }

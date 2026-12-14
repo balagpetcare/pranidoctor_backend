@@ -54,6 +54,16 @@ export async function POST(request: Request, ctx: RouteContext) {
       if (result.code === "INVALID_FEE") {
         return jsonError("INVALID_FEE", "ফি সঠিক নয়", 422);
       }
+      if (result.code === "BATCH_REQUIRED") {
+        return jsonError("BATCH_REQUIRED", "সিমেনের ব্যাচ বেছে নিন", 422);
+      }
+      if (result.code === "BATCH_NOT_FOUND") {
+        return jsonError("BATCH_NOT_FOUND", "ব্যাচ পাওয়া যায়নি", 404);
+      }
+      if (result.code === "BATCH_EXPIRED") {
+        return jsonError("BATCH_EXPIRED", "ব্যাচের মেয়াদ শেষ", 422);
+      }
+      return jsonError(result.code, "এই ব্যাচটি ব্যবহার করা যাবে না", 409);
     }
     return jsonOk({ request: result.request, record: result.record });
   } catch {

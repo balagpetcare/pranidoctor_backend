@@ -30,7 +30,6 @@ export class Phase5ValidationService {
     const config = resolveUvkgConfig();
     const repo = getKnowledgeLinkRepository();
     const shadow = getShadowReadService();
-    const traversal = getUvkgTraversalService();
 
     const diseaseAnchors = await this.pickAnchors('DISEASE', 8);
     const medicineAnchors = await this.pickAnchors('MEDICINE_GENERIC', 6);

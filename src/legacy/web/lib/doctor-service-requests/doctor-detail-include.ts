@@ -9,11 +9,12 @@ export const doctorServiceRequestDetailInclude = {
     select: {
       id: true,
       name: true,
-      species: true,
-      active: true,
-      animalType: true,
-      breed: true,
-      weightKg: true,
+      kind: true,
+      status: true,
+      species: { select: { code: true, labelBn: true, labelEn: true } },
+      breedNote: true,
+      breed: { select: { labelBn: true, labelEn: true } },
+      measurements: { where: { weightKg: { not: null } }, orderBy: { measuredAt: "desc" as const }, take: 1, select: { weightKg: true } },
       notes: true,
     },
   },
@@ -27,28 +28,26 @@ export const doctorServiceRequestDetailInclude = {
   },
 } satisfies Prisma.ServiceRequestInclude;
 
-export function buildDoctorCaseDetailInclude(
-  doctorProfileId: string,
-): Prisma.ServiceRequestInclude {
+export function buildDoctorCaseDetailInclude(doctorProfileId: string) {
   return {
     ...doctorServiceRequestDetailInclude,
     treatmentCases: {
       where: { doctorId: doctorProfileId },
-      orderBy: [{ recordedAt: "desc" }, { createdAt: "desc" }],
+      orderBy: [{ recordedAt: "desc" as const }, { createdAt: "desc" as const }],
     },
     prescriptions: {
       where: { doctorId: doctorProfileId },
-      orderBy: { createdAt: "desc" },
+      orderBy: { createdAt: "desc" as const },
       include: {
-        items: { orderBy: { createdAt: "asc" } },
+        items: { orderBy: { createdAt: "asc" as const } },
       },
     },
     billingRecords: {
       where: { doctorId: doctorProfileId },
-      orderBy: { createdAt: "desc" },
+      orderBy: { createdAt: "desc" as const },
       take: 1,
     },
-  };
+  } satisfies Prisma.ServiceRequestInclude;
 }
 
 export type DoctorServiceRequestDetailRow = Prisma.ServiceRequestGetPayload<{

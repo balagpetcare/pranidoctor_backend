@@ -72,7 +72,7 @@ describe('emergency workflow — livestock', () => {
   beforeEach(() => store.reset());
 
   it.each(LIVESTOCK_ANIMAL_TYPES)('E2E-EM-LIVESTOCK-01: %s emergency lifecycle', async (animalType) => {
-    store.prismaMock.animalProfile.findFirst = async () => ({
+    store.prismaMock.animal.findFirst = async () => ({
       id: 'animal-1',
       customerId: 'cust-1',
       active: true,
@@ -93,7 +93,7 @@ describe('emergency workflow — livestock', () => {
   });
 
   it('sets EMERGENCY priority on create', async () => {
-    store.prismaMock.animalProfile.findFirst = async () => ({
+    store.prismaMock.animal.findFirst = async () => ({
       id: 'animal-1',
       customerId: 'cust-1',
       active: true,
@@ -121,7 +121,7 @@ describe('emergency workflow — pet', () => {
   beforeEach(() => store.reset());
 
   it.each(PET_ANIMAL_TYPES)('E2E-EM-PET-01: %s emergency lifecycle', async (animalType) => {
-    store.prismaMock.animalProfile.findFirst = async () => ({
+    store.prismaMock.animal.findFirst = async () => ({
       id: 'animal-1',
       customerId: 'cust-1',
       active: true,

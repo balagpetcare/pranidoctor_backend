@@ -3,6 +3,7 @@
  * vet authorization, and the owner-facing item shape (no internal reasons, no sponsor data).
  * The plan/override helpers are shared with the vaccination plan layer (same statuses, same audit rule).
  */
+import { addDays, type DateKey } from '../vaccination/flock-age.rules.js';
 import { validateOverride, type PlanItemStatus } from '../vaccination/plan.rules.js';
 
 import type { DewormEngineItem, DewormItemReason, DewormItemStatus } from './deworming.engine.js';
@@ -81,6 +82,9 @@ export const DEWORM_REASON_LABEL_BN: Record<DewormItemReason, string> = {
   RULE_INCOMPLETE: 'রুল অসম্পূর্ণ',
   ON_INDICATION_ONLY: 'নিয়মিত সূচি নেই — লক্ষণ/পরীক্ষা দেখে ডাক্তারের সিদ্ধান্ত',
   HISTORY_UNVERIFIED: 'ইতিহাস যাচাই হয়নি',
+  PREGNANCY_NO_DEWORM_WINDOW: 'গর্ভের প্রথম ৪৫ দিন ও প্রসবের আগের ৪৫ দিনে কৃমিনাশক দেওয়া যায় না',
+  PREGNANCY_DATE_UNKNOWN: 'গর্ভের কত মাস চলছে জানা নেই — মাস জানান',
+  NEW_ANIMAL_WAIT: 'নতুন নিবন্ধিত প্রাণী — অন্তত ৩ দিন পর কৃমিনাশক',
 };
 
 // ── owner-facing ─────────────────────────────────────────────────────────────
@@ -112,6 +116,20 @@ export interface OwnerDewormItemSource {
   vetNoteBn: string | null;
   instructionsBn: string | null;
   engineReasons: DewormItemReason[];
+}
+
+/** A system-made plan starts today and allows this many days before it counts as late. */
+export const FIRST_START_GRACE_DAYS = 3;
+
+/**
+ * The system's own (not vet-authorized) schedule is a guideline made today: it never starts in the past.
+ * An animal first set up today is not "late" because the age-based date was long ago; the first dose is due
+ * from today, with a short grace window, and only after that does it count as late.
+ */
+export function startNotInPast(i: { plannedOnKey: DateKey; windowEndKey: DateKey | null }, today: DateKey, graceDays: number = FIRST_START_GRACE_DAYS): { plannedOnKey: DateKey; windowEndKey: DateKey | null } {
+  if (i.plannedOnKey >= today) return { plannedOnKey: i.plannedOnKey, windowEndKey: i.windowEndKey };
+  const end = addDays(today, graceDays) ?? today;
+  return { plannedOnKey: today, windowEndKey: i.windowEndKey !== null && i.windowEndKey >= end ? i.windowEndKey : end };
 }
 
 export function dewormOwnerState(i: { status: PlanItemStatus; plannedOnKey: string; windowEndKey: string | null }, todayKey: string): OwnerDewormItemView['state'] {

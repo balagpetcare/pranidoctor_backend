@@ -23,26 +23,29 @@ export type TechnicianServiceRequestDetailDto = ReturnType<
 function narrowAnimalForServiceDto(
   animal: TechnicianServiceRequestDetailRow["animal"],
 ): ServiceRequestWithRelations["animal"] {
+  if (!animal) return null;
   return {
     id: animal.id,
     name: animal.name,
+    kind: animal.kind,
+    status: animal.status,
     species: animal.species,
-    active: animal.active,
-    animalType: animal.animalType,
   };
 }
 
 function toTechnicianAnimalDetailDto(
   animal: TechnicianServiceRequestDetailRow["animal"],
 ) {
+  if (!animal) return null;
   return {
     id: animal.id,
     name: animal.name,
-    species: animal.species,
-    active: animal.active,
-    animalType: animal.animalType,
-    breed: animal.breed,
-    weightKg: animal.weightKg != null ? String(animal.weightKg) : null,
+    species: animal.species.labelBn,
+    speciesCode: animal.species.code,
+    active: animal.status === "ACTIVE",
+    animalType: animal.kind,
+    breed: animal.breed?.labelBn ?? animal.breedNote ?? null,
+    weightKg: animal.measurements[0]?.weightKg != null ? String(animal.measurements[0].weightKg) : null,
     notes: animal.notes,
   };
 }

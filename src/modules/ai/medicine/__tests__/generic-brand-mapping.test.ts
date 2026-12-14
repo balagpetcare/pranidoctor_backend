@@ -1,172 +1,190 @@
-import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+const h = vi.hoisted(() => ({
+  generic: { getById: vi.fn(), findByCode: vi.fn(), list: vi.fn() },
+  brand: { getById: vi.fn(), getBrandsForGeneric: vi.fn() },
+  repo: { getSubstitutes: vi.fn(), linkBrandToGeneric: vi.fn() },
+  prisma: {
+    medicineBrand: { findMany: vi.fn(), count: vi.fn() },
+    medicineGeneric: { count: vi.fn() },
+  },
+}));
+
+vi.mock('../knowledge/generic-registry.service.js', () => ({ getGenericRegistryService: () => h.generic }));
+vi.mock('../knowledge/brand-registry.service.js', () => ({ getBrandRegistryService: () => h.brand }));
+vi.mock('../knowledge/medicine-knowledge.repository.js', () => ({ getMedicineKnowledgeRepository: () => h.repo }));
+vi.mock('../../../../shared/database/prisma.js', () => ({ getPrisma: () => h.prisma }));
+
 import {
   GenericBrandMappingService,
   getGenericBrandMappingService,
   resetGenericBrandMappingServiceForTests,
 } from '../mapping/generic-brand-mapping.service.js';
 
-vi.mock('../knowledge/generic-registry.service.js', () => ({
-  getGenericRegistryService: () => ({
-    getByCode: vi.fn().mockResolvedValue({
-      id: 'gen-1',
-      genericCode: 'AMOX-500',
-      nameBn: 'অ্যামোক্সিসিলিন',
-      nameEn: 'Amoxicillin',
-      drugClass: 'ANTIBIOTIC',
-    }),
-    findByCode: vi.fn().mockResolvedValue({
-      id: 'gen-1',
-      genericCode: 'AMOX-500',
-    }),
-    list: vi.fn().mockResolvedValue({ items: [], total: 0 }),
-  }),
-}));
+const generic = (over: Record<string, unknown> = {}) => ({
+  id: 'gen-1',
+  genericCode: 'AMOX',
+  genericNameEn: 'Amoxicillin',
+  drugClass: 'ANTIBIOTIC',
+  therapeuticCategory: 'ANTI_INFECTIVE',
+  prescriptionRequired: true,
+  isActive: true,
+  ...over,
+});
 
-vi.mock('../knowledge/brand-registry.service.js', () => ({
-  getBrandRegistryService: () => ({
-    getByCode: vi.fn().mockResolvedValue({
-      id: 'brand-1',
-      brandCode: 'AMOXBRAND',
-      nameBn: 'অ্যামক্সব্র্যান্ড',
-      nameEn: 'AmoxBrand',
-      genericId: 'gen-1',
-    }),
-    findByCode: vi.fn().mockResolvedValue({
-      id: 'brand-1',
-      brandCode: 'AMOXBRAND',
-      genericId: 'gen-1',
-    }),
-    getBrandsForGeneric: vi.fn().mockResolvedValue([
-      {
-        id: 'brand-1',
-        brandCode: 'AMOXBRAND',
-        nameBn: 'অ্যামক্সব্র্যান্ড',
-        nameEn: 'AmoxBrand',
-        companyNameEn: 'ACI',
-      },
-      {
-        id: 'brand-2',
-        brandCode: 'AMOX2',
-        nameBn: 'অ্যামক্স২',
-        nameEn: 'Amox2',
-        companyNameEn: 'Square',
-      },
-    ]),
-    list: vi.fn().mockResolvedValue({ items: [], total: 0 }),
-  }),
-}));
-
-vi.mock('../knowledge/medicine-knowledge.repository.js', () => ({
-  getMedicineKnowledgeRepository: () => ({
-    getBrandsForGenericBySlug: vi.fn().mockResolvedValue([]),
-    getGenericsForBrandBySlug: vi.fn().mockResolvedValue([]),
-    getSubstitutes: vi.fn().mockResolvedValue([]),
-    getSameTherapeuticClass: vi.fn().mockResolvedValue([]),
-    getSameDrugClass: vi.fn().mockResolvedValue([]),
-    linkBrandToGeneric: vi.fn(),
-    getEdgeStats: vi.fn().mockResolvedValue({ total: 0, byEdgeType: {} }),
-  }),
-}));
+const brand = (id: string, over: Record<string, unknown> = {}) => ({
+  id,
+  brandCode: `B-${id}`,
+  brandNameEn: `Brand ${id}`,
+  genericId: 'gen-1',
+  genericCode: 'AMOX',
+  companyId: 'co-1',
+  companyCode: 'ACI',
+  companyNameEn: 'ACI',
+  form: 'INJECTION',
+  strengthValue: '10',
+  strengthUnit: 'ml',
+  mrpBdt: '120',
+  ...over,
+});
 
 describe('GenericBrandMappingService', () => {
   let service: GenericBrandMappingService;
 
   beforeEach(() => {
     resetGenericBrandMappingServiceForTests();
+    for (const group of [h.generic, h.brand, h.repo, h.prisma.medicineBrand, h.prisma.medicineGeneric])
+      for (const f of Object.values(group)) (f as ReturnType<typeof vi.fn>).mockReset();
     service = getGenericBrandMappingService();
-    vi.clearAllMocks();
   });
 
-  afterEach(() => {
-    resetGenericBrandMappingServiceForTests();
+  afterEach(() => resetGenericBrandMappingServiceForTests());
+
+  it('getBrandsForGeneric asks only for active brands', async () => {
+    h.brand.getBrandsForGeneric.mockResolvedValue([brand('1'), brand('2')]);
+    const r = await service.getBrandsForGeneric('gen-1');
+    expect(r).toHaveLength(2);
+    expect(h.brand.getBrandsForGeneric).toHaveBeenCalledWith('gen-1', { isActive: true });
   });
 
-  describe('getBrandsForGeneric', () => {
-    it('returns brands for a generic by ID', async () => {
-      const result = await service.getBrandsForGeneric('gen-1');
+  it('getBrandsForGenericCode returns [] for an unknown code, brands for a known one', async () => {
+    h.generic.findByCode.mockResolvedValueOnce(null);
+    expect(await service.getBrandsForGenericCode('NOPE')).toEqual([]);
+    expect(h.brand.getBrandsForGeneric).not.toHaveBeenCalled();
 
-      expect(result).toHaveLength(2);
-      expect(result[0].brandCode).toBe('AMOXBRAND');
+    h.generic.findByCode.mockResolvedValueOnce(generic());
+    h.brand.getBrandsForGeneric.mockResolvedValue([brand('1')]);
+    expect(await service.getBrandsForGenericCode('AMOX')).toHaveLength(1);
+    expect(h.brand.getBrandsForGeneric).toHaveBeenCalledWith('gen-1', { isActive: true });
+  });
+
+  it('getGenericForBrand follows brand → generic', async () => {
+    h.brand.getById.mockResolvedValue(brand('1'));
+    h.generic.getById.mockResolvedValue(generic());
+    expect((await service.getGenericForBrand('1'))?.id).toBe('gen-1');
+    expect(h.generic.getById).toHaveBeenCalledWith('gen-1');
+  });
+
+  it('getFullMappingForGeneric lists the generic with its brands', async () => {
+    h.generic.getById.mockResolvedValue(generic());
+    h.brand.getBrandsForGeneric.mockResolvedValue([brand('1'), brand('2')]);
+    const r = await service.getFullMappingForGeneric('gen-1');
+    expect(r).toMatchObject({ genericId: 'gen-1', genericCode: 'AMOX', genericNameEn: 'Amoxicillin' });
+    expect(r?.brands.map((b) => b.brandId)).toEqual(['1', '2']);
+    expect(r?.brands[0]).toMatchObject({ companyNameEn: 'ACI', mrpBdt: '120' });
+  });
+
+  it('getFullMappingForGeneric returns null when the registry has no generic', async () => {
+    h.generic.getById.mockResolvedValue(null);
+    expect(await service.getFullMappingForGeneric('x')).toBeNull();
+  });
+
+  it('getFullMappingForBrand joins brand, generic and company', async () => {
+    h.brand.getById.mockResolvedValue(brand('1'));
+    h.generic.getById.mockResolvedValue(generic());
+    const r = await service.getFullMappingForBrand('1');
+    expect(r).toMatchObject({
+      brandId: '1',
+      generic: { genericCode: 'AMOX', drugClass: 'ANTIBIOTIC', prescriptionRequired: true },
+      company: { companyId: 'co-1', companyCode: 'ACI' },
     });
   });
 
-  describe('getBrandsForGenericCode', () => {
-    it('returns brands for a generic by code', async () => {
-      const result = await service.getBrandsForGenericCode('AMOX-500');
-
-      expect(result).toBeDefined();
-    });
+  it('getFullMappingForBrand returns null when the generic is missing', async () => {
+    h.brand.getById.mockResolvedValue(brand('1'));
+    h.generic.getById.mockResolvedValue(null);
+    expect(await service.getFullMappingForBrand('1')).toBeNull();
   });
 
-  describe('getGenericForBrand', () => {
-    it('returns generic for a brand', async () => {
-      const result = await service.getGenericForBrand('brand-1');
-
-      expect(result).toBeDefined();
-    });
+  it('findAlternativeBrands excludes the brand itself', async () => {
+    h.brand.getById.mockResolvedValue(brand('1'));
+    h.brand.getBrandsForGeneric.mockResolvedValue([brand('1'), brand('2'), brand('3')]);
+    const r = await service.findAlternativeBrands('1');
+    expect(r.map((b) => b.id)).toEqual(['2', '3']);
   });
 
-  describe('getFullMappingForGeneric', () => {
-    it('returns full mapping with brands and alternatives', async () => {
-      const result = await service.getFullMappingForGeneric('AMOX-500');
-
-      expect(result).toHaveProperty('generic');
-      expect(result).toHaveProperty('brands');
-      expect(result).toHaveProperty('substitutes');
-      expect(result).toHaveProperty('sameTherapeuticClass');
-      expect(result).toHaveProperty('sameDrugClass');
-    });
+  it('findGenericSubstitutes keeps only active generics that exist', async () => {
+    h.generic.getById.mockResolvedValue(generic());
+    h.repo.getSubstitutes.mockResolvedValue(['generic:AMPI', 'generic:OLD', 'generic:GONE']);
+    h.generic.findByCode.mockImplementation(async (code: string) =>
+      code === 'AMPI' ? generic({ id: 'gen-2', genericCode: 'AMPI' }) : code === 'OLD' ? generic({ id: 'gen-3', isActive: false }) : null,
+    );
+    const r = await service.findGenericSubstitutes('gen-1');
+    expect(h.repo.getSubstitutes).toHaveBeenCalledWith('generic:AMOX');
+    expect(r.map((g) => g.id)).toEqual(['gen-2']);
   });
 
-  describe('getFullMappingForBrand', () => {
-    it('returns full mapping from brand perspective', async () => {
-      const result = await service.getFullMappingForBrand('AMOXBRAND');
-
-      expect(result).toHaveProperty('brand');
-      expect(result).toHaveProperty('generic');
-      expect(result).toHaveProperty('alternativeBrands');
-    });
+  it('same therapeutic category / drug class lists exclude the generic itself', async () => {
+    h.generic.getById.mockResolvedValue(generic());
+    h.generic.list.mockResolvedValue({ items: [generic(), generic({ id: 'gen-2' })], total: 2 });
+    expect((await service.findSameTherapeuticClassGenerics('gen-1')).map((g) => g.id)).toEqual(['gen-2']);
+    expect(h.generic.list).toHaveBeenCalledWith(expect.objectContaining({ therapeuticCategory: 'ANTI_INFECTIVE', isActive: true }));
+    expect((await service.findSameDrugClassGenerics('gen-1')).map((g) => g.id)).toEqual(['gen-2']);
+    expect(h.generic.list).toHaveBeenLastCalledWith(expect.objectContaining({ drugClass: 'ANTIBIOTIC', isActive: true }));
   });
 
-  describe('findAlternativeBrands', () => {
-    it('finds alternative brands excluding current', async () => {
-      const result = await service.findAlternativeBrands('gen-1', 'brand-1');
-
-      expect(Array.isArray(result)).toBe(true);
-    });
-  });
-
-  describe('findGenericSubstitutes', () => {
-    it('finds substitute generics', async () => {
-      const result = await service.findGenericSubstitutes('gen-1');
-
-      expect(Array.isArray(result)).toBe(true);
-    });
-  });
-
-  describe('findSameTherapeuticClassGenerics', () => {
-    it('finds generics in same therapeutic class', async () => {
-      const result = await service.findSameTherapeuticClassGenerics('gen-1');
-
-      expect(Array.isArray(result)).toBe(true);
-    });
-  });
-
-  describe('findSameDrugClassGenerics', () => {
-    it('finds generics in same drug class', async () => {
-      const result = await service.findSameDrugClassGenerics('gen-1');
-
-      expect(Array.isArray(result)).toBe(true);
-    });
+  it('a generic without a category / class has no same-class peers (and no query)', async () => {
+    h.generic.getById.mockResolvedValue(generic({ therapeuticCategory: null, drugClass: null }));
+    expect(await service.findSameTherapeuticClassGenerics('gen-1')).toEqual([]);
+    expect(await service.findSameDrugClassGenerics('gen-1')).toEqual([]);
+    expect(h.generic.list).not.toHaveBeenCalled();
   });
 
   describe('getMappingStats', () => {
-    it('returns mapping statistics', async () => {
-      const result = await service.getMappingStats();
-
-      expect(result).toHaveProperty('totalGenerics');
-      expect(result).toHaveProperty('totalBrands');
-      expect(result).toHaveProperty('graphEdges');
+    it('counts generics with and without brands and finds the largest group', async () => {
+      h.prisma.medicineBrand.findMany.mockResolvedValue([
+        { id: 'b1', genericId: 'g1' },
+        { id: 'b2', genericId: 'g1' },
+        { id: 'b3', genericId: 'g1' },
+        { id: 'b4', genericId: 'g2' },
+      ]);
+      h.prisma.medicineGeneric.count.mockResolvedValue(5);
+      h.prisma.medicineBrand.count.mockResolvedValue(4);
+      expect(await service.getMappingStats()).toEqual({
+        totalGenerics: 5,
+        genericsWithBrands: 2,
+        genericsWithoutBrands: 3,
+        totalBrands: 4,
+        avgBrandsPerGeneric: 2,
+        maxBrandsForGeneric: { genericId: 'g1', count: 3 },
+      });
     });
+
+    it('an empty catalogue gives zeros and no max group', async () => {
+      h.prisma.medicineBrand.findMany.mockResolvedValue([]);
+      h.prisma.medicineGeneric.count.mockResolvedValue(0);
+      h.prisma.medicineBrand.count.mockResolvedValue(0);
+      const r = await service.getMappingStats();
+      expect(r).toMatchObject({ avgBrandsPerGeneric: 0, maxBrandsForGeneric: null });
+    });
+  });
+
+  it('syncAllGraphEdges links every active brand and returns the count', async () => {
+    h.prisma.medicineBrand.findMany.mockResolvedValue([
+      { brandCode: 'B1', generic: { genericCode: 'G1' }, company: { companyCode: 'C1' } },
+      { brandCode: 'B2', generic: { genericCode: 'G1' }, company: { companyCode: 'C2' } },
+    ]);
+    expect(await service.syncAllGraphEdges()).toBe(2);
+    expect(h.repo.linkBrandToGeneric).toHaveBeenCalledWith('B2', 'G1', 'C2');
   });
 });

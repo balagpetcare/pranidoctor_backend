@@ -1,6 +1,6 @@
 import type { NextResponse } from "next/server";
 
-import { ADMIN_SESSION_COOKIE, ADMIN_SESSION_MAX_AGE } from "./constants";
+import { ADMIN_SESSION_COOKIE, ADMIN_SESSION_MAX_AGE } from "./constants.js";
 
 function secureCookieDefault(): boolean {
   return process.env.NODE_ENV === "production";

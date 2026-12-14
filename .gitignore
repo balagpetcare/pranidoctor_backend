@@ -55,3 +55,21 @@ secrets/
 cookies.txt
 .tmp-cookies.txt
 .env*.bak
+
+# local backups, scratch, secrets
+.env.backup*
+.env.bak*
+node_modules.broken/
+node_modules.partial*/
+_to_delete/
+cloudeflarar2tokens.txt
+*.patch
+
+# local backups, scratch, secrets
+.env.backup*
+.env.bak*
+node_modules.broken/
+node_modules.partial*/
+_to_delete/
+cloudeflarar2tokens.txt
+*.patch

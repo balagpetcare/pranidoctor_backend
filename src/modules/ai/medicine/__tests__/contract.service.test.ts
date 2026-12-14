@@ -1,364 +1,245 @@
-import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import {
-  ContractService,
-  getContractService,
-  resetContractServiceForTests,
-} from '../contracts/contract.service.js';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-vi.mock('../../../../shared/database/prisma.js', () => {
-  const mockPrisma = {
-    medicineContract: {
-      findMany: vi.fn(),
-      findUnique: vi.fn(),
-      findFirst: vi.fn(),
-      create: vi.fn(),
-      update: vi.fn(),
-      count: vi.fn(),
-    },
-    medicineContractBrand: {
-      findMany: vi.fn(),
-      create: vi.fn(),
-      delete: vi.fn(),
-      deleteMany: vi.fn(),
-    },
-    medicineContractAudit: {
-      create: vi.fn(),
-    },
-    $transaction: vi.fn((fn: (tx: unknown) => Promise<unknown>) =>
-      fn({
-        medicineContract: {
-          findMany: vi.fn(),
-          findUnique: vi.fn(),
-          create: vi.fn(),
-          update: vi.fn(),
-        },
-        medicineContractBrand: {
-          findMany: vi.fn(),
-          create: vi.fn(),
-          delete: vi.fn(),
-        },
-        medicineContractAudit: {
-          create: vi.fn(),
-        },
-      }),
-    ),
-  };
-  return { getPrisma: () => mockPrisma };
+import { CONTRACT_AUDIT_EVENT_TYPES } from '../medicine.constants.js';
+
+const prisma = vi.hoisted(() => ({
+  medicineContract: { findMany: vi.fn(), findUnique: vi.fn(), create: vi.fn(), update: vi.fn(), count: vi.fn() },
+  medicineContractBrand: { findMany: vi.fn(), upsert: vi.fn(), delete: vi.fn() },
+  medicineContractAudit: { create: vi.fn() },
+}));
+
+vi.mock('../../../../shared/database/prisma.js', () => ({ getPrisma: () => prisma }));
+
+import { ContractService, getContractService, resetContractServiceForTests } from '../contracts/contract.service.js';
+
+/** A database row as Prisma returns it (the service turns it into a view). */
+const row = (over: Record<string, unknown> = {}) => ({
+  id: 'contract-1',
+  contractCode: 'CAMP-2026-Q1',
+  contractType: 'CAMPAIGN',
+  status: 'DRAFT',
+  sponsorCompanyId: null,
+  organizationId: null,
+  campaignId: null,
+  regionScope: ['DHAKA'],
+  titleEn: 'Campaign 2026 Q1',
+  titleBn: 'ক্যাম্পেইন ২০২৬',
+  description: null,
+  priorityScore: 100,
+  sponsorWeight: 1,
+  campaignWeight: 1,
+  regionWeight: 1,
+  organizationWeight: 1,
+  effectiveFrom: new Date('2026-01-01T00:00:00Z'),
+  effectiveUntil: null,
+  rulesJson: null,
+  exclusionsJson: null,
+  budgetBdt: 100000,
+  spentBdt: 0,
+  createdById: null,
+  approvedById: null,
+  approvedAt: null,
+  createdAt: new Date('2026-01-01T00:00:00Z'),
+  updatedAt: new Date('2026-01-01T00:00:00Z'),
+  sponsorCompany: null,
+  _count: { contractBrands: 2 },
+  ...over,
 });
+
+const auditEvents = (): string[] => prisma.medicineContractAudit.create.mock.calls.map((c) => (c[0] as { data: { eventType: string } }).data.eventType);
 
 describe('ContractService', () => {
   let service: ContractService;
 
   beforeEach(() => {
     resetContractServiceForTests();
+    for (const m of Object.values(prisma)) for (const f of Object.values(m)) (f as ReturnType<typeof vi.fn>).mockReset();
+    prisma.medicineContractAudit.create.mockResolvedValue({});
     service = getContractService();
-    vi.clearAllMocks();
   });
 
-  afterEach(() => {
-    resetContractServiceForTests();
-  });
+  afterEach(() => resetContractServiceForTests());
 
   describe('list', () => {
-    it('returns paginated list of contracts', async () => {
-      const { getPrisma } = await import('../../../../shared/database/prisma.js');
-      const prisma = getPrisma();
-
-      const mockContracts = [
-        {
-          id: 'contract-1',
-          contractCode: 'CAMP-2024-Q1',
-          titleBn: 'ক্যাম্পেইন ২০২৪',
-          titleEn: 'Campaign 2024 Q1',
-          contractType: 'CAMPAIGN',
-          status: 'ACTIVE',
-          priorityScore: 100,
-          effectiveDate: new Date(),
-          expiryDate: new Date(Date.now() + 90 * 24 * 60 * 60 * 1000),
-          budgetBdt: 100000,
-          spentBdt: 0,
-          targetRegions: ['dhaka'],
-          targetOrganizationIds: [],
-          targetSpecies: ['CATTLE'],
-          sponsorCompanyId: null,
-          ruleJson: {},
-          createdAt: new Date(),
-          updatedAt: new Date(),
-          sponsorCompany: null,
-        },
-      ];
-
-      vi.mocked(prisma.medicineContract.findMany).mockResolvedValue(mockContracts);
-      vi.mocked(prisma.medicineContract.count).mockResolvedValue(1);
-
-      const result = await service.list({ limit: 10, offset: 0 });
-
-      expect(result.items).toHaveLength(1);
-      expect(result.total).toBe(1);
-      expect(result.items[0].contractCode).toBe('CAMP-2024-Q1');
+    it('maps rows to views and returns the total', async () => {
+      prisma.medicineContract.findMany.mockResolvedValue([row()]);
+      prisma.medicineContract.count.mockResolvedValue(1);
+      const r = await service.list({ limit: 10, offset: 0 });
+      expect(r.total).toBe(1);
+      expect(r.items[0]).toMatchObject({
+        contractCode: 'CAMP-2026-Q1',
+        brandCount: 2,
+        sponsorWeight: '1',
+        budgetBdt: '100000',
+        effectiveFrom: '2026-01-01T00:00:00.000Z',
+        effectiveUntil: null,
+      });
     });
 
-    it('filters by status', async () => {
-      const { getPrisma } = await import('../../../../shared/database/prisma.js');
-      const prisma = getPrisma();
-
-      vi.mocked(prisma.medicineContract.findMany).mockResolvedValue([]);
-      vi.mocked(prisma.medicineContract.count).mockResolvedValue(0);
-
-      await service.list({ status: 'ACTIVE', limit: 10, offset: 0 });
-
+    it('filters by status and by contract type', async () => {
+      prisma.medicineContract.findMany.mockResolvedValue([]);
+      prisma.medicineContract.count.mockResolvedValue(0);
+      await service.list({ status: 'ACTIVE', contractType: 'SPONSOR' });
       expect(prisma.medicineContract.findMany).toHaveBeenCalledWith(
-        expect.objectContaining({
-          where: expect.objectContaining({ status: 'ACTIVE' }),
-        }),
+        expect.objectContaining({ where: expect.objectContaining({ status: 'ACTIVE', contractType: 'SPONSOR' }) }),
       );
     });
 
-    it('filters by contract type', async () => {
-      const { getPrisma } = await import('../../../../shared/database/prisma.js');
-      const prisma = getPrisma();
-
-      vi.mocked(prisma.medicineContract.findMany).mockResolvedValue([]);
-      vi.mocked(prisma.medicineContract.count).mockResolvedValue(0);
-
-      await service.list({ contractType: 'SPONSOR', limit: 10, offset: 0 });
-
-      expect(prisma.medicineContract.findMany).toHaveBeenCalledWith(
-        expect.objectContaining({
-          where: expect.objectContaining({ contractType: 'SPONSOR' }),
-        }),
-      );
+    it('activeOnly keeps the date window even when a search text is also given', async () => {
+      prisma.medicineContract.findMany.mockResolvedValue([]);
+      prisma.medicineContract.count.mockResolvedValue(0);
+      await service.list({ activeOnly: true, search: 'camp' });
+      const where = (prisma.medicineContract.findMany.mock.calls[0]?.[0] as { where: { status: string; AND: Array<{ OR: unknown[] }> } }).where;
+      expect(where.status).toBe('ACTIVE');
+      expect(where.AND).toHaveLength(2);
+      expect(where.AND[0]?.OR).toEqual(expect.arrayContaining([{ effectiveUntil: null }]));
+      expect(where.AND[1]?.OR).toHaveLength(3);
     });
   });
 
   describe('getById', () => {
-    it('returns contract when found', async () => {
-      const { getPrisma } = await import('../../../../shared/database/prisma.js');
-      const prisma = getPrisma();
-
-      const mockContract = {
-        id: 'contract-1',
-        contractCode: 'CAMP-2024-Q1',
-        titleBn: 'ক্যাম্পেইন ২০২৪',
-        titleEn: 'Campaign 2024 Q1',
-        contractType: 'CAMPAIGN',
-        status: 'ACTIVE',
-        priorityScore: 100,
-        effectiveDate: new Date(),
-        expiryDate: new Date(),
-        budgetBdt: 100000,
-        spentBdt: 0,
-        targetRegions: ['dhaka'],
-        targetOrganizationIds: [],
-        targetSpecies: ['CATTLE'],
-        sponsorCompanyId: null,
-        ruleJson: {},
-        createdAt: new Date(),
-        updatedAt: new Date(),
-        sponsorCompany: null,
-      };
-
-      vi.mocked(prisma.medicineContract.findUnique).mockResolvedValue(mockContract);
-
-      const result = await service.getById('contract-1');
-
-      expect(result).toBeDefined();
-      expect(result?.id).toBe('contract-1');
+    it('returns the contract when found', async () => {
+      prisma.medicineContract.findUnique.mockResolvedValue(row());
+      expect((await service.getById('contract-1')).id).toBe('contract-1');
     });
-
-    it('returns null when not found', async () => {
-      const { getPrisma } = await import('../../../../shared/database/prisma.js');
-      const prisma = getPrisma();
-
-      vi.mocked(prisma.medicineContract.findUnique).mockResolvedValue(null);
-
-      const result = await service.getById('non-existent');
-
-      expect(result).toBeNull();
+    it('throws when it does not exist', async () => {
+      prisma.medicineContract.findUnique.mockResolvedValue(null);
+      await expect(service.getById('non-existent')).rejects.toThrow('Contract not found: non-existent');
     });
   });
 
   describe('create', () => {
-    it('creates a new contract', async () => {
-      const { getPrisma } = await import('../../../../shared/database/prisma.js');
-      const prisma = getPrisma();
+    const input = {
+      contractCode: 'NEW-CAMP',
+      contractType: 'CAMPAIGN' as const,
+      titleEn: 'New Campaign',
+      effectiveFrom: new Date('2026-02-01T00:00:00Z'),
+    };
 
-      const mockContract = {
-        id: 'contract-new',
-        contractCode: 'NEW-CAMP',
-        titleBn: 'নতুন ক্যাম্পেইন',
-        titleEn: 'New Campaign',
-        contractType: 'CAMPAIGN',
-        status: 'DRAFT',
-        priorityScore: 100,
-        effectiveDate: new Date(),
-        expiryDate: null,
-        budgetBdt: 50000,
-        spentBdt: 0,
-        targetRegions: [],
-        targetOrganizationIds: [],
-        targetSpecies: [],
-        sponsorCompanyId: null,
-        ruleJson: {},
-        createdAt: new Date(),
-        updatedAt: new Date(),
-        sponsorCompany: null,
-      };
+    it('rejects a duplicate contract code', async () => {
+      prisma.medicineContract.findUnique.mockResolvedValue(row());
+      await expect(service.create(input, 'user-1')).rejects.toThrow('Contract code already exists: NEW-CAMP');
+      expect(prisma.medicineContract.create).not.toHaveBeenCalled();
+    });
 
-      vi.mocked(prisma.medicineContract.create).mockResolvedValue(mockContract);
-
-      const result = await service.create(
-        {
-          contractCode: 'NEW-CAMP',
-          titleBn: 'নতুন ক্যাম্পেইন',
-          titleEn: 'New Campaign',
-          contractType: 'CAMPAIGN',
-          effectiveDate: new Date(),
-          budgetBdt: 50000,
-        },
-        'user-1',
+    it('always starts as DRAFT with defaults, records the creator and writes an audit event', async () => {
+      prisma.medicineContract.findUnique.mockResolvedValue(null);
+      prisma.medicineContract.create.mockResolvedValue(row({ id: 'contract-new', contractCode: 'NEW-CAMP', status: 'DRAFT' }));
+      const r = await service.create(input, 'user-1');
+      expect(r).toMatchObject({ contractCode: 'NEW-CAMP', status: 'DRAFT' });
+      expect(prisma.medicineContract.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({ status: 'DRAFT', priorityScore: 100, regionScope: [], createdById: 'user-1', budgetBdt: null }),
+        }),
       );
-
-      expect(result.contractCode).toBe('NEW-CAMP');
-      expect(result.status).toBe('DRAFT');
+      expect(auditEvents()).toEqual([CONTRACT_AUDIT_EVENT_TYPES.CREATED]);
     });
   });
 
-  describe('activate', () => {
-    it('activates a draft contract', async () => {
-      const { getPrisma } = await import('../../../../shared/database/prisma.js');
-      const prisma = getPrisma();
+  describe('status changes', () => {
+    beforeEach(() => {
+      prisma.medicineContract.findUnique.mockResolvedValue(row());
+    });
 
-      const mockContract = {
-        id: 'contract-1',
-        contractCode: 'CAMP-2024',
-        titleBn: 'ক্যাম্পেইন',
-        titleEn: 'Campaign',
-        contractType: 'CAMPAIGN',
-        status: 'ACTIVE',
-        priorityScore: 100,
-        effectiveDate: new Date(),
-        expiryDate: null,
-        budgetBdt: 50000,
-        spentBdt: 0,
-        targetRegions: [],
-        targetOrganizationIds: [],
-        targetSpecies: [],
-        sponsorCompanyId: null,
-        ruleJson: {},
-        createdAt: new Date(),
-        updatedAt: new Date(),
-        sponsorCompany: null,
-      };
+    it('activate sets ACTIVE and audits ACTIVATED', async () => {
+      prisma.medicineContract.update.mockResolvedValue(row({ status: 'ACTIVE' }));
+      const r = await service.activate('contract-1', 'user-1');
+      expect(prisma.medicineContract.update).toHaveBeenCalledWith(expect.objectContaining({ where: { id: 'contract-1' }, data: { status: 'ACTIVE' } }));
+      expect(r.status).toBe('ACTIVE');
+      expect(auditEvents()).toEqual([CONTRACT_AUDIT_EVENT_TYPES.ACTIVATED]);
+    });
 
-      vi.mocked(prisma.medicineContract.update).mockResolvedValue(mockContract);
+    it('pause sets PAUSED and audits PAUSED', async () => {
+      prisma.medicineContract.update.mockResolvedValue(row({ status: 'PAUSED' }));
+      const r = await service.pause('contract-1', 'user-1');
+      expect(r.status).toBe('PAUSED');
+      expect(auditEvents()).toEqual([CONTRACT_AUDIT_EVENT_TYPES.PAUSED]);
+    });
 
-      const result = await service.activate('contract-1', 'user-1');
+    it('a missing contract cannot be activated', async () => {
+      prisma.medicineContract.findUnique.mockResolvedValue(null);
+      await expect(service.activate('contract-1')).rejects.toThrow('Contract not found: contract-1');
+      expect(prisma.medicineContract.update).not.toHaveBeenCalled();
+    });
 
+    it('approve activates and records who approved and when', async () => {
+      prisma.medicineContract.update.mockResolvedValue(row({ status: 'ACTIVE', approvedById: 'admin-1', approvedAt: new Date('2026-03-01T00:00:00Z') }));
+      const r = await service.approve('contract-1', 'admin-1');
       expect(prisma.medicineContract.update).toHaveBeenCalledWith(
+        expect.objectContaining({ data: expect.objectContaining({ status: 'ACTIVE', approvedById: 'admin-1', approvedAt: expect.any(Date) }) }),
+      );
+      expect(r.approvedById).toBe('admin-1');
+      expect(auditEvents()).toEqual([CONTRACT_AUDIT_EVENT_TYPES.APPROVED]);
+    });
+  });
+
+  describe('brands', () => {
+    const cb = (over: Record<string, unknown> = {}) => ({
+      id: 'cb-1',
+      contractId: 'contract-1',
+      brandId: 'brand-1',
+      boostScore: 10,
+      exclusiveInContract: false,
+      createdAt: new Date('2026-01-01T00:00:00Z'),
+      brand: { brandCode: 'BRAND1', brandNameEn: 'Brand 1' },
+      ...over,
+    });
+
+    it('addBrand upserts the link (boost defaults to 0) and audits BRAND_ADDED', async () => {
+      prisma.medicineContractBrand.upsert.mockResolvedValue(cb({ boostScore: 0 }));
+      const r = await service.addBrand('contract-1', 'brand-1', undefined, 'user-1');
+      expect(prisma.medicineContractBrand.upsert).toHaveBeenCalledWith(
         expect.objectContaining({
-          where: { id: 'contract-1' },
-          data: { status: 'ACTIVE' },
+          where: { contractId_brandId: { contractId: 'contract-1', brandId: 'brand-1' } },
+          create: expect.objectContaining({ boostScore: 0, exclusiveInContract: false }),
         }),
       );
-      expect(result.status).toBe('ACTIVE');
+      expect(r).toMatchObject({ brandCode: 'BRAND1', boostScore: '0' });
+      expect(auditEvents()).toEqual([CONTRACT_AUDIT_EVENT_TYPES.BRAND_ADDED]);
     });
-  });
 
-  describe('pause', () => {
-    it('pauses an active contract', async () => {
-      const { getPrisma } = await import('../../../../shared/database/prisma.js');
-      const prisma = getPrisma();
-
-      const mockContract = {
-        id: 'contract-1',
-        contractCode: 'CAMP-2024',
-        titleBn: 'ক্যাম্পেইন',
-        titleEn: 'Campaign',
-        contractType: 'CAMPAIGN',
-        status: 'PAUSED',
-        priorityScore: 100,
-        effectiveDate: new Date(),
-        expiryDate: null,
-        budgetBdt: 50000,
-        spentBdt: 0,
-        targetRegions: [],
-        targetOrganizationIds: [],
-        targetSpecies: [],
-        sponsorCompanyId: null,
-        ruleJson: {},
-        createdAt: new Date(),
-        updatedAt: new Date(),
-        sponsorCompany: null,
-      };
-
-      vi.mocked(prisma.medicineContract.update).mockResolvedValue(mockContract);
-
-      const result = await service.pause('contract-1', 'user-1');
-
-      expect(result.status).toBe('PAUSED');
-    });
-  });
-
-  describe('addBrand', () => {
-    it('adds a brand to contract', async () => {
-      const { getPrisma } = await import('../../../../shared/database/prisma.js');
-      const prisma = getPrisma();
-
-      vi.mocked(prisma.medicineContractBrand.create).mockResolvedValue({
-        id: 'cb-1',
-        contractId: 'contract-1',
-        brandId: 'brand-1',
-        boostScore: 10,
-        createdAt: new Date(),
-      });
-
-      await service.addBrand('contract-1', 'brand-1', 10, 'user-1');
-
-      expect(prisma.medicineContractBrand.create).toHaveBeenCalledWith(
-        expect.objectContaining({
-          data: expect.objectContaining({
-            contractId: 'contract-1',
-            brandId: 'brand-1',
-            boostScore: 10,
-          }),
-        }),
+    it('addBrand passes the boost and exclusivity options through', async () => {
+      prisma.medicineContractBrand.upsert.mockResolvedValue(cb({ exclusiveInContract: true }));
+      await service.addBrand('contract-1', 'brand-1', { boostScore: 10, exclusiveInContract: true });
+      expect(prisma.medicineContractBrand.upsert).toHaveBeenCalledWith(
+        expect.objectContaining({ create: expect.objectContaining({ boostScore: 10, exclusiveInContract: true }) }),
       );
     });
+
+    it('removeBrand returns true and audits, or false when nothing was linked', async () => {
+      prisma.medicineContractBrand.delete.mockResolvedValueOnce({});
+      expect(await service.removeBrand('contract-1', 'brand-1', 'user-1')).toBe(true);
+      expect(auditEvents()).toEqual([CONTRACT_AUDIT_EVENT_TYPES.BRAND_REMOVED]);
+
+      prisma.medicineContractBrand.delete.mockRejectedValueOnce(new Error('Record not found'));
+      expect(await service.removeBrand('contract-1', 'brand-2')).toBe(false);
+    });
+
+    it('getContractBrands maps the linked brands', async () => {
+      prisma.medicineContractBrand.findMany.mockResolvedValue([cb()]);
+      const r = await service.getContractBrands('contract-1');
+      expect(r).toHaveLength(1);
+      expect(r[0]).toMatchObject({ brandCode: 'BRAND1', brandNameEn: 'Brand 1', boostScore: '10' });
+    });
   });
 
-  describe('getContractBrands', () => {
-    it('returns brands for a contract', async () => {
-      const { getPrisma } = await import('../../../../shared/database/prisma.js');
-      const prisma = getPrisma();
+  describe('getActiveContractsForContext', () => {
+    it('returns nothing, and does not query, when no context is given', async () => {
+      expect(await service.getActiveContractsForContext({})).toEqual([]);
+      expect(prisma.medicineContract.findMany).not.toHaveBeenCalled();
+    });
 
-      const mockBrands = [
-        {
-          id: 'cb-1',
-          contractId: 'contract-1',
-          brandId: 'brand-1',
-          boostScore: 10,
-          createdAt: new Date(),
-          brand: {
-            id: 'brand-1',
-            brandCode: 'BRAND1',
-            nameBn: 'ব্র্যান্ড ১',
-            nameEn: 'Brand 1',
-            company: {
-              id: 'comp-1',
-              companyCode: 'COMP1',
-              nameEn: 'Company 1',
-            },
-          },
-        },
-      ];
-
-      vi.mocked(prisma.medicineContractBrand.findMany).mockResolvedValue(mockBrands);
-
-      const result = await service.getContractBrands('contract-1');
-
-      expect(result).toHaveLength(1);
-      expect(result[0].brandCode).toBe('BRAND1');
+    it('asks only for ACTIVE contracts inside their dates that match the company, organisation or region', async () => {
+      prisma.medicineContract.findMany.mockResolvedValue([row({ status: 'ACTIVE' })]);
+      const r = await service.getActiveContractsForContext({ companyId: 'co-1', organizationId: 'org-1', region: 'DHAKA' });
+      expect(r).toHaveLength(1);
+      const where = (prisma.medicineContract.findMany.mock.calls[0]?.[0] as { where: { status: string; OR: unknown[] } }).where;
+      expect(where.status).toBe('ACTIVE');
+      expect(where.OR).toEqual([
+        { sponsorCompanyId: 'co-1' },
+        { contractType: 'ORGANIZATION', organizationId: 'org-1' },
+        { contractType: 'REGIONAL', regionScope: { has: 'DHAKA' } },
+      ]);
     });
   });
 });

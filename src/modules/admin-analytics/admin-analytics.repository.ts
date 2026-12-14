@@ -1,5 +1,4 @@
 import {
-  AnimalType,
   AreaType,
   ProviderStatus,
   ReviewStatus,
@@ -480,23 +479,22 @@ export class AdminAnalyticsRepository {
       where: { createdAt: { gte: from, lte: to } },
       _count: { _all: true },
     });
-    const animalIds = rows.map((r) => r.animalId);
+    const animalIds = rows.map((r) => r.animalId).filter((id): id is string => id != null);
     if (animalIds.length === 0) {
       return { cow: 0, goat: 0, poultry: 0, pet: 0, other: 0 };
     }
-    const animals = await prisma.animalProfile.findMany({
+    const animals = await prisma.animal.findMany({
       where: { id: { in: animalIds } },
-      select: { id: true, animalType: true },
+      select: { id: true, species: { select: { code: true } } },
     });
-    const typeMap = new Map(animals.map((a) => [a.id, a.animalType]));
+    const typeMap = new Map(animals.map((a) => [a.id, a.species.code]));
     const buckets = { cow: 0, goat: 0, poultry: 0, pet: 0, other: 0 };
     for (const row of rows) {
-      const t = typeMap.get(row.animalId);
+      const t = row.animalId ? typeMap.get(row.animalId) : undefined;
       const n = row._count._all;
-      if (t === AnimalType.CATTLE) buckets.cow += n;
-      else if (t === AnimalType.GOAT) buckets.goat += n;
-      else if (t === AnimalType.POULTRY) buckets.poultry += n;
-      else if (t === AnimalType.DOG || t === AnimalType.CAT) buckets.pet += n;
+      if (t === 'COW' || t === 'BUFFALO') buckets.cow += n;
+      else if (t === 'GOAT' || t === 'SHEEP') buckets.goat += n;
+      else if (t === 'DOG' || t === 'CAT' || t === 'RABBIT' || t === 'PET_BIRD') buckets.pet += n;
       else buckets.other += n;
     }
     return buckets;
@@ -519,11 +517,14 @@ export class AdminAnalyticsRepository {
     }));
   }
 
-  countFarmLivestock() {
-    return prisma.livestock.groupBy({
-      by: ['species'],
-      _count: { id: true },
+  async countFarmLivestock() {
+    const animals = await prisma.animal.findMany({
+      where: { deletedAt: null },
+      select: { species: { select: { code: true } } },
     });
+    const counts = new Map<string, number>();
+    for (const a of animals) counts.set(a.species.code, (counts.get(a.species.code) ?? 0) + 1);
+    return [...counts.entries()].map(([species, id]) => ({ species, _count: { id } }));
   }
 
   async geographyByAreaLevel(

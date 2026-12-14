@@ -1,5 +1,23 @@
 -- AI usage monitoring: failure tracking, daily rollups
 
+-- AiUsageRecord base table is created by 20260601120000_phase8_ai_ecosystem, but this
+-- migration runs earlier; create it idempotently so both orders converge.
+CREATE TABLE IF NOT EXISTS "AiUsageRecord" (
+    "id" TEXT NOT NULL,
+    "userId" TEXT,
+    "customerId" TEXT,
+    "feature" TEXT NOT NULL,
+    "provider" TEXT NOT NULL,
+    "model" TEXT NOT NULL,
+    "inputTokens" INTEGER NOT NULL DEFAULT 0,
+    "outputTokens" INTEGER NOT NULL DEFAULT 0,
+    "costUsd" DECIMAL(10,6),
+    "latencyMs" INTEGER NOT NULL DEFAULT 0,
+    "success" BOOLEAN NOT NULL DEFAULT true,
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT "AiUsageRecord_pkey" PRIMARY KEY ("id")
+);
+
 ALTER TABLE "AiUsageRecord" ADD COLUMN IF NOT EXISTS "errorCode" VARCHAR(64);
 ALTER TABLE "AiUsageRecord" ADD COLUMN IF NOT EXISTS "isFallback" BOOLEAN NOT NULL DEFAULT false;
 

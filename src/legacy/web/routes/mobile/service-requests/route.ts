@@ -49,7 +49,8 @@ export async function GET(request: Request) {
       },
     );
     return jsonOk(data);
-  } catch {
+  } catch (e) {
+    console.error("[mobile/service-requests] list failed", e);
     return jsonError("DATABASE_ERROR", "Could not load service requests", 500);
   }
 }

@@ -74,10 +74,9 @@ function messageFor(kind: ReminderKind, label: string, disease: string, dueKey: 
   }
 }
 
-async function subjectLabel(kind: 'ANIMAL_PROFILE' | 'LIVESTOCK' | 'FLOCK', id: string): Promise<string> {
+async function subjectLabel(kind: 'ANIMAL' | 'FLOCK', id: string): Promise<string> {
   const prisma = getPrisma();
-  if (kind === 'ANIMAL_PROFILE') return (await prisma.animalProfile.findUnique({ where: { id }, select: { name: true } }))?.name ?? 'প্রাণী';
-  if (kind === 'LIVESTOCK') return (await prisma.livestock.findUnique({ where: { id }, select: { name: true } }))?.name ?? 'প্রাণী';
+  if (kind === 'ANIMAL') return (await prisma.animal.findUnique({ where: { id }, select: { name: true } }))?.name ?? 'প্রাণী';
   return (await prisma.flock.findUnique({ where: { id }, select: { name: true } }))?.name ?? 'ফ্লক';
 }
 

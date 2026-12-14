@@ -14,9 +14,9 @@ const adminInclude = {
     select: {
       id: true,
       name: true,
-      species: true,
-      active: true,
-      animalType: true,
+      kind: true,
+      status: true,
+      species: { select: { code: true, labelBn: true, labelEn: true } },
     },
   },
   assignedDoctor: { select: { id: true, displayName: true } },

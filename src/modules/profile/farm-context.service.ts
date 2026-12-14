@@ -24,9 +24,9 @@ export class FarmContextService {
     });
 
     const [animalCount, activeAnimalCount] = await Promise.all([
-      prisma.animalProfile.count({ where: { customerId: customerProfileId } }),
-      prisma.animalProfile.count({
-        where: { customerId: customerProfileId, active: true },
+      prisma.animal.count({ where: { ownerId: customerProfileId, deletedAt: null } }),
+      prisma.animal.count({
+        where: { ownerId: customerProfileId, deletedAt: null, status: 'ACTIVE' },
       }),
     ]);
 

@@ -32,7 +32,7 @@ function pickFile(form: FormData, kind: ProfileMediaKind): File | null {
   const keys =
     kind === 'avatar'
       ? ['avatar', 'profile_image', 'profileImage', 'file']
-      : ['cover', 'cover_image', 'coverImage', 'coverPhoto'];
+      : ['cover', 'cover_image', 'coverImage', 'coverPhoto', 'file'];
   for (const key of keys) {
     const value = form.get(key);
     if (value instanceof File && value.size > 0) return value;
@@ -74,7 +74,6 @@ function toMediaPayload(
     profileImageUrl: avatarUrl,
     profileThumbUrl: avatarThumbUrl,
     coverImageUrl: coverUrl,
-    coverThumbUrl,
   };
 
   if (kind === 'avatar') {

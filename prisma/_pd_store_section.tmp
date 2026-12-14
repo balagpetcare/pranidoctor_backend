@@ -1,0 +1,310 @@
+// ---------- "প্রাণী ডাক্তার" product catalogue (admin): table `PdCatalogProduct` + change log `PdCatalogProductAudit` ----------
+// The three built-in engine products are created in the table the first time an admin opens the catalogue (from the old
+// `feed.pd.products` Setting row if it holds changes, else from the built-in values). The Setting row is never modified.
+
+const PD_LEGACY_KEY = 'feed.pd.products';
+type PdRow = Prisma.PdCatalogProductGetPayload<Record<string, never>>;
+const profileOf = (row: PdRow): PdProductProfile => row.profile as unknown as PdProductProfile;
+const asJson = (v: unknown): Prisma.InputJsonValue => v as Prisma.InputJsonValue;
+const num = (d: Prisma.Decimal | number | null): number | null => (d === null ? null : Number(d));
+
+async function legacyPdConfig(): Promise<PdProductConfig> {
+  const row = await getPrisma().setting.findUnique({ where: { key: PD_LEGACY_KEY } });
+  return normalisePdConfig(row?.valueJson ?? null);
+}
+
+/** What the ration engine reads: the three built-in products only (never loads the whole catalogue). */
+export async function getPdProductConfig(): Promise<PdProductConfig> {
+  const rows = await getPrisma().pdCatalogProduct.findMany({ where: { code: { in: [...PD_PRODUCT_CODES] } } });
+  const legacy = rows.length < PD_PRODUCT_CODES.length ? await legacyPdConfig() : EMPTY_PD_CONFIG;
+  const items: Record<string, PdProductProfile> = {};
+  for (const c of PD_PRODUCT_CODES) if (legacy.items[c]) items[c] = legacy.items[c] as PdProductProfile;
+  for (const r of rows) items[r.code] = profileOf(r);
+  return { version: 1, items, audit: [] };
+}
+
+function columnsOf(profile: PdProductProfile) {
+  const r = resolvePdProduct(profile.code, { version: 1, items: { [profile.code]: profile }, audit: [] });
+  const c = pdSummaryColumns(r);
+  return { resolved: r, data: { nameBn: c.nameBn, nameEn: c.nameEn, taglineBn: c.taglineBn, category: c.category, kind: c.kind, status: c.status, vetStatus: c.vetStatus, priceTkPerKg: c.priceTkPerKg, costTkPerKg: c.costTkPerKg, revision: c.revision } };
+}
+
+/** Creates the table rows for the three built-in products if they are missing. */
+async function ensureBuiltinRows(): Promise<void> {
+  const prisma = getPrisma();
+  const have = new Set((await prisma.pdCatalogProduct.findMany({ where: { code: { in: [...PD_PRODUCT_CODES] } }, select: { code: true } })).map((r) => r.code));
+  const missing = PD_PRODUCT_CODES.filter((c) => !have.has(c));
+  if (missing.length === 0) return;
+  const legacy = await legacyPdConfig();
+  for (const code of missing) {
+    const profile: PdProductProfile = legacy.items[code] ?? { code, status: 'ACTIVE', vetStatus: 'DRAFT', revision: 0 };
+    const { data } = columnsOf({ ...profile, code });
+    await prisma.pdCatalogProduct.createMany({ data: [{ code, ...data, profile: asJson({ ...profile, code }) }], skipDuplicates: true });
+  }
+}
+
+/** One product, changed under a per-code advisory lock; the change log row is written in the same transaction. */
+async function mutatePdOne<T>(
+  actorId: string,
+  code: string,
+  fn: (row: PdRow | null, tx: Prisma.TransactionClient) => Promise<RepoResult<{ out: T; audit: { action: PdAuditEntry['action']; reason: string; changed: string[]; revision: number; before: unknown; after: unknown } }>>,
+): Promise<RepoResult<T>> {
+  await ensureBuiltinRows();
+  try {
+    return await getPrisma().$transaction(async (tx) => {
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${'pd.product:' + code}))`;
+      const row = await tx.pdCatalogProduct.findUnique({ where: { code } });
+      const res = await fn(row, tx);
+      if (!res.ok) return res;
+      const a = res.data.audit;
+      await tx.pdCatalogProductAudit.create({
+        data: { productCode: code, action: a.action, revision: a.revision, actorUserId: actorId, reason: a.reason, changedFields: asJson(a.changed), before: a.before === null ? Prisma.JsonNull : asJson(a.before), after: a.after === null ? Prisma.JsonNull : asJson(a.after) },
+      });
+      return { ok: true as const, data: res.data.out };
+    });
+  } catch (e) {
+    if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002') return fail(409, 'CODE_EXISTS', 'এই কোডে আগেই একটি পণ্য আছে');
+    throw e;
+  }
+}
+
+const PD_COMPOSITION_FIELDS = ['dmPercent', 'caPercentAsFed', 'pPercentAsFed'];
+const needReason = (reason: string) => (!reason || reason.trim().length < 3 ? fail(422, 'REASON_REQUIRED', 'পরিবর্তনের কারণ লিখুন') : null);
+
+type Saved = { out: PdResolvedProduct; audit: { action: PdAuditEntry['action']; reason: string; changed: string[]; revision: number; before: unknown; after: unknown } };
+
+/**
+ * Saves a change to one product (always with a reason, always logged). With `approve` a vet signs the product off as it is
+ * after this change; any change to nutrition / doses / recipe WITHOUT `approve` sends the product back to DRAFT.
+ */
+export async function savePdProduct(
+  actorId: string,
+  code: string,
+  patch: PdProfilePatch,
+  reason: string,
+  opts: { approve?: boolean | undefined; vetNoteBn?: string | undefined } = {},
+): Promise<RepoResult<PdResolvedProduct>> {
+  const bad = needReason(reason);
+  if (bad) return bad;
+  return mutatePdOne<PdResolvedProduct>(actorId, code, async (row, tx) => {
+    if (!row) return fail(404, 'NOT_FOUND', 'পণ্যটি পাওয়া যায়নি');
+    if (row.archivedAt) return fail(409, 'ARCHIVED', 'আর্কাইভ করা পণ্য বদলানো যায় না — আগে পুনরুদ্ধার করুন');
+    const existing = profileOf(row);
+    const cfg: PdProductConfig = { version: 1, items: { [code]: existing }, audit: [] };
+    const before = resolvePdProduct(code, cfg);
+    const changed = changedFields(before, patch);
+    const approve = opts.approve === true;
+    if (changed.length === 0 && !approve) return fail(422, 'NO_CHANGE', 'কিছু বদলানো হয়নি');
+    const now = new Date().toISOString();
+    const next = applyPdPatch(code, existing, patch, changed, { actorId, now, approve, vetNoteBn: opts.vetNoteBn });
+    const after = resolvePdProduct(code, { version: 1, items: { [code]: next }, audit: [] });
+    const problems = validatePdProduct(after);
+    if (changed.some((k) => PD_COMPOSITION_FIELDS.includes(k)) && after.engineLinked) {
+      if (!after.sourceNote || after.sourceNote.trim().length < 5) problems.push('পুষ্টিমান বদলালে “উৎস” (কোথা থেকে মান নিলেন) লিখতে হবে');
+      if (!after.evidence) problems.push('পুষ্টিমান বদলালে “প্রমাণের স্তর” বাছাই করতে হবে');
+    }
+    if (problems.length > 0) return fail(422, 'INVALID_PRODUCT', problems.join('; '));
+    const { data } = columnsOf(next);
+    await tx.pdCatalogProduct.update({ where: { code }, data: { ...data, profile: asJson(next), updatedByUserId: actorId } });
+    const out: Saved = { out: after, audit: { action: changed.length === 0 ? 'VET_APPROVE' : 'UPDATE', reason: reason.trim(), changed: changed.length === 0 ? ['vetStatus'] : changed, revision: data.revision, before: existing, after: next } };
+    return { ok: true, data: out };
+  });
+}
+
+/** Built-in products only: back to the built-in values (logged). Catalogue products have no built-in values; archive them instead. */
+export async function revertPdProduct(actorId: string, code: string, reason: string): Promise<RepoResult<PdResolvedProduct>> {
+  const bad = needReason(reason);
+  if (bad) return bad;
+  if (!isPdProductCode(code)) return fail(422, 'NOT_BUILTIN', 'ডিফল্টে ফেরানো যায় শুধু তিনটি বিল্ট-ইন পণ্য — অন্যগুলো আর্কাইভ করুন');
+  return mutatePdOne<PdResolvedProduct>(actorId, code, async (row, tx) => {
+    if (!row) return fail(404, 'NOT_FOUND', 'পণ্যটি পাওয়া যায়নি');
+    const existing = profileOf(row);
+    if ((existing.revision ?? 0) === 0) return fail(404, 'NOT_FOUND', 'এই পণ্যে ডিফল্ট থেকে কোনো পরিবর্তন নেই');
+    const fresh: PdProductProfile = { code, status: 'ACTIVE', vetStatus: 'DRAFT', revision: (existing.revision ?? 0) + 1, updatedAt: new Date().toISOString(), updatedBy: actorId };
+    const { data, resolved } = columnsOf(fresh);
+    await tx.pdCatalogProduct.update({ where: { code }, data: { ...data, profile: asJson(fresh), updatedByUserId: actorId } });
+    return { ok: true, data: { out: resolved, audit: { action: 'REVERT', reason: reason.trim(), changed: ['all'], revision: data.revision, before: existing, after: fresh } } };
+  });
+}
+
+/** A brand-new catalogue product (never engine-linked). Recipe, steps and guide are added afterwards in the editor. */
+export async function createPdProduct(actorId: string, input: PdNewProductInput, reason: string): Promise<RepoResult<PdResolvedProduct>> {
+  const bad = needReason(reason);
+  if (bad) return bad;
+  const codeProblems = validateNewPdCode(input.code);
+  if (codeProblems.length > 0) return fail(422, 'INVALID_CODE', codeProblems.join('; '));
+  if (!isPdCategory(input.category)) return fail(422, 'INVALID_PRODUCT', 'ক্যাটাগরি সঠিক নয়');
+  if (!input.nameBn.trim() || !input.nameEn.trim()) return fail(422, 'INVALID_PRODUCT', 'বাংলা ও ইংরেজি দুই নামই লিখুন');
+  if (!(Number.isFinite(input.defaultPriceTkPerKg) && input.defaultPriceTkPerKg >= 0)) return fail(422, 'INVALID_PRODUCT', 'দাম সঠিক নয়');
+  return mutatePdOne<PdResolvedProduct>(actorId, input.code, async (row, tx) => {
+    if (row) return fail(409, 'CODE_EXISTS', 'এই কোডে আগেই একটি পণ্য আছে');
+    const profile = newPdProfile(input, actorId, new Date().toISOString());
+    const { data, resolved } = columnsOf(profile);
+    const problems = validatePdProduct(resolved);
+    if (problems.length > 0) return fail(422, 'INVALID_PRODUCT', problems.join('; '));
+    await tx.pdCatalogProduct.create({ data: { code: input.code, ...data, profile: asJson(profile), createdByUserId: actorId, updatedByUserId: actorId } });
+    return { ok: true, data: { out: resolved, audit: { action: 'CREATE', reason: reason.trim(), changed: ['all'], revision: data.revision, before: null, after: profile } } };
+  });
+}
+
+/** Copy of any product as a new DISABLED catalogue product with its recipe, steps and farmer guide. */
+export async function duplicatePdProduct(actorId: string, sourceCode: string, newCode: string, reason: string): Promise<RepoResult<PdResolvedProduct>> {
+  const bad = needReason(reason);
+  if (bad) return bad;
+  const codeProblems = validateNewPdCode(newCode);
+  if (codeProblems.length > 0) return fail(422, 'INVALID_CODE', codeProblems.join('; '));
+  await ensureBuiltinRows();
+  const src = await getPrisma().pdCatalogProduct.findUnique({ where: { code: sourceCode } });
+  if (!src) return fail(404, 'NOT_FOUND', 'মূল পণ্যটি পাওয়া যায়নি');
+  const source = resolvePdProduct(sourceCode, { version: 1, items: { [sourceCode]: profileOf(src) }, audit: [] });
+  return mutatePdOne<PdResolvedProduct>(actorId, newCode, async (row, tx) => {
+    if (row) return fail(409, 'CODE_EXISTS', 'এই কোডে আগেই একটি পণ্য আছে');
+    const profile = duplicatePdProfile(source, newCode, actorId, new Date().toISOString());
+    const { data, resolved } = columnsOf(profile);
+    await tx.pdCatalogProduct.create({ data: { code: newCode, ...data, profile: asJson(profile), createdByUserId: actorId, updatedByUserId: actorId } });
+    return { ok: true, data: { out: resolved, audit: { action: 'DUPLICATE', reason: reason.trim(), changed: ['all'], revision: data.revision, before: null, after: profile } } };
+  });
+}
+
+/** Archive (soft delete, keeps the history) or restore. The three built-in products cannot be archived. */
+export async function setPdArchived(actorId: string, code: string, archived: boolean, reason: string): Promise<RepoResult<PdResolvedProduct>> {
+  const bad = needReason(reason);
+  if (bad) return bad;
+  if (archived && isPdProductCode(code)) return fail(422, 'BUILTIN', 'বিল্ট-ইন পণ্য আর্কাইভ করা যায় না — প্রয়োজনে “বন্ধ” করুন');
+  return mutatePdOne<PdResolvedProduct>(actorId, code, async (row, tx) => {
+    if (!row) return fail(404, 'NOT_FOUND', 'পণ্যটি পাওয়া যায়নি');
+    if (archived === (row.archivedAt !== null)) return fail(422, 'NO_CHANGE', archived ? 'পণ্যটি আগেই আর্কাইভ করা' : 'পণ্যটি আর্কাইভে নেই');
+    const existing = profileOf(row);
+    const next: PdProductProfile = { ...existing, status: 'DISABLED', revision: (existing.revision ?? 0) + 1, updatedAt: new Date().toISOString(), updatedBy: actorId };
+    const { data, resolved } = columnsOf(next);
+    await tx.pdCatalogProduct.update({ where: { code }, data: { ...data, profile: asJson(next), archivedAt: archived ? new Date() : null, updatedByUserId: actorId } });
+    return { ok: true, data: { out: resolved, audit: { action: archived ? 'ARCHIVE' : 'RESTORE', reason: reason.trim(), changed: ['archived'], revision: data.revision, before: existing, after: next } } };
+  });
+}
+
+export type PdBulkAction = 'ENABLE' | 'DISABLE' | 'ARCHIVE' | 'RESTORE';
+export const PD_BULK_MAX = 200;
+
+/** Same action on many products; each one is its own transaction, so one failure never blocks the rest. */
+export async function bulkPdAction(actorId: string, codes: string[], action: PdBulkAction, reason: string): Promise<RepoResult<{ done: string[]; failed: { code: string; message: string }[] }>> {
+  const bad = needReason(reason);
+  if (bad) return bad;
+  const unique = [...new Set(codes)];
+  if (unique.length === 0 || unique.length > PD_BULK_MAX) return fail(422, 'INVALID_BULK', `১ থেকে ${PD_BULK_MAX}টি পণ্য বাছাই করুন`);
+  const done: string[] = [];
+  const failed: { code: string; message: string }[] = [];
+  for (const code of unique) {
+    let res: RepoResult<PdResolvedProduct>;
+    if (action === 'ARCHIVE') res = await setPdArchived(actorId, code, true, reason);
+    else if (action === 'RESTORE') res = await setPdArchived(actorId, code, false, reason);
+    else res = await savePdProduct(actorId, code, { status: action === 'ENABLE' ? 'ACTIVE' : 'DISABLED' }, reason);
+    if (res.ok) done.push(code);
+    else failed.push({ code, message: res.error.message });
+  }
+  return { ok: true, data: { done, failed } };
+}
+
+export interface PdListQuery {
+  q?: string | undefined;
+  category?: string | undefined;
+  kind?: 'ENGINE' | 'CATALOG' | undefined;
+  status?: 'ACTIVE' | 'DISABLED' | undefined;
+  vet?: 'DRAFT' | 'VET_APPROVED' | undefined;
+  archived?: 'no' | 'only' | 'all' | undefined;
+  sort?: 'updatedAt' | 'nameEn' | 'nameBn' | 'code' | 'priceTkPerKg' | 'costTkPerKg' | undefined;
+  dir?: 'asc' | 'desc' | undefined;
+  page?: number | undefined;
+  pageSize?: number | undefined;
+}
+
+export interface PdListItem {
+  code: string;
+  nameBn: string;
+  nameEn: string;
+  taglineBn: string | null;
+  category: string;
+  kind: string;
+  engineLinked: boolean;
+  status: string;
+  vetStatus: string;
+  priceTkPerKg: number;
+  costTkPerKg: number | null;
+  revision: number;
+  archived: boolean;
+  updatedAt: string;
+}
+
+function listWhere(q: PdListQuery): Prisma.PdCatalogProductWhereInput {
+  const and: Prisma.PdCatalogProductWhereInput[] = [];
+  const archived = q.archived ?? 'no';
+  if (archived === 'no') and.push({ archivedAt: null });
+  if (archived === 'only') and.push({ archivedAt: { not: null } });
+  if (q.category) and.push({ category: q.category });
+  if (q.kind === 'ENGINE') and.push({ kind: { in: ['FIXED_DOSE', 'GAP_FILL'] } });
+  if (q.kind === 'CATALOG') and.push({ kind: 'CATALOG' });
+  if (q.status) and.push({ status: q.status });
+  if (q.vet) and.push({ vetStatus: q.vet });
+  const term = q.q?.trim();
+  if (term) and.push({ OR: [{ code: { contains: term, mode: 'insensitive' } }, { nameEn: { contains: term, mode: 'insensitive' } }, { nameBn: { contains: term } }, { taglineBn: { contains: term, mode: 'insensitive' } }] });
+  return and.length > 0 ? { AND: and } : {};
+}
+
+export interface PdListResult {
+  items: PdListItem[];
+  total: number;
+  page: number;
+  pageSize: number;
+  stats: { total: number; active: number; disabled: number; vetApproved: number; engine: number; archived: number };
+  categories: { category: string; count: number }[];
+}
+
+/** Search, filter, sort and page in the database: the cost does not grow with the size of the catalogue. */
+export async function listPdProducts(q: PdListQuery): Promise<PdListResult> {
+  await ensureBuiltinRows();
+  const prisma = getPrisma();
+  const pageSize = Math.min(100, Math.max(5, Math.trunc(q.pageSize ?? 25)));
+  const where = listWhere(q);
+  const total = await prisma.pdCatalogProduct.count({ where });
+  const lastPage = Math.max(1, Math.ceil(total / pageSize));
+  const page = Math.min(lastPage, Math.max(1, Math.trunc(q.page ?? 1)));
+  const dir = q.dir === 'asc' ? 'asc' : 'desc';
+  const sortKey = q.sort ?? 'updatedAt';
+  const orderBy: Prisma.PdCatalogProductOrderByWithRelationInput[] =
+    sortKey === 'costTkPerKg' ? [{ costTkPerKg: { sort: dir, nulls: 'last' } }, { code: 'asc' }] : [{ [sortKey]: dir }, { code: 'asc' }];
+  const [rows, active, disabled, vetApproved, engine, archived, totalLive, cats] = await Promise.all([
+    prisma.pdCatalogProduct.findMany({ where, orderBy, skip: (page - 1) * pageSize, take: pageSize }),
+    prisma.pdCatalogProduct.count({ where: { archivedAt: null, status: 'ACTIVE' } }),
+    prisma.pdCatalogProduct.count({ where: { archivedAt: null, status: 'DISABLED' } }),
+    prisma.pdCatalogProduct.count({ where: { archivedAt: null, vetStatus: 'VET_APPROVED' } }),
+    prisma.pdCatalogProduct.count({ where: { archivedAt: null, kind: { in: ['FIXED_DOSE', 'GAP_FILL'] } } }),
+    prisma.pdCatalogProduct.count({ where: { archivedAt: { not: null } } }),
+    prisma.pdCatalogProduct.count({ where: { archivedAt: null } }),
+    prisma.pdCatalogProduct.groupBy({ by: ['category'], where: { archivedAt: null }, _count: { _all: true } }),
+  ]);
+  return {
+    items: rows.map((r) => ({
+      code: r.code, nameBn: r.nameBn, nameEn: r.nameEn, taglineBn: r.taglineBn, category: r.category, kind: r.kind, engineLinked: r.kind !== 'CATALOG',
+      status: r.status, vetStatus: r.vetStatus, priceTkPerKg: Number(r.priceTkPerKg), costTkPerKg: num(r.costTkPerKg), revision: r.revision, archived: r.archivedAt !== null, updatedAt: r.updatedAt.toISOString(),
+    })),
+    total, page, pageSize,
+    stats: { total: totalLive, active, disabled, vetApproved, engine, archived },
+    categories: cats.map((c) => ({ category: c.category, count: c._count._all })),
+  };
+}
+
+/** One product with every detail (recipe, steps, guide, dose tables). */
+export async function getPdProduct(code: string): Promise<(PdResolvedProduct & { archived: boolean }) | null> {
+  await ensureBuiltinRows();
+  const row = await getPrisma().pdCatalogProduct.findUnique({ where: { code } });
+  if (!row) return null;
+  return { ...resolvePdProduct(code, { version: 1, items: { [code]: profileOf(row) }, audit: [] }), archived: row.archivedAt !== null };
+}
+
+export async function listPdAudit(code?: string, limit = 200): Promise<PdAuditEntry[]> {
+  const rows = await getPrisma().pdCatalogProductAudit.findMany({ where: code ? { productCode: code } : {}, orderBy: { createdAt: 'desc' }, take: Math.min(500, limit) });
+  return rows.map((r) => ({
+    at: r.createdAt.toISOString(), actorId: r.actorUserId ?? '', code: r.productCode, action: r.action as PdAuditEntry['action'], reason: r.reason ?? '',
+    change: describePdChange(Array.isArray(r.changedFields) ? (r.changedFields as string[]) : [], r.action === 'VET_APPROVE'),
+  }));
+}
+

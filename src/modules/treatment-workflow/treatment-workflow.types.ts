@@ -121,7 +121,7 @@ export type CloseTreatmentInput = {
 };
 
 export type DoctorCaseAccess =
-  | { ok: 'ALLOWED'; doctorProfileId: string; animalId: string }
+  | { ok: 'ALLOWED'; doctorProfileId: string; animalId: string | null }
   | { ok: 'NOT_FOUND' }
   | { ok: 'FORBIDDEN' }
   | { ok: 'INVALID_STATUS'; status: string };

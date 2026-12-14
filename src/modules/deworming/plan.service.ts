@@ -4,7 +4,8 @@
  */
 import { getPrisma } from '../../shared/database/prisma.js';
 import { fail, ok, type FlowResult } from '../service-flow/result.js';
-import { keyFromDbDate, todayKey, type DateKey } from '../vaccination/flock-age.rules.js';
+import { diffDays, keyFromDbDate, todayKey, type DateKey } from '../vaccination/flock-age.rules.js';
+import { loadNewAnimalPolicy } from '../care-plan/new-animal.service.js';
 import { loadSubject, type Actor } from '../vaccination/history.service.js';
 import type { SubjectKind } from '../vaccination/subject.adapter.js';
 
@@ -17,6 +18,7 @@ import {
   toOwnerDewormItemView,
   validateOverride,
   type OwnerDewormItemView,
+  startNotInPast,
   type PlanItemStatus,
 } from './deworm.plan.rules.js';
 import { DEWORM_ENGINE_VERSION, runDewormEngine, type DewormEngineItem, type DewormEngineOutput } from './deworming.engine.js';
@@ -39,6 +41,8 @@ export interface DewormPlanItemView {
   vetNoteBn: string | null;
   overrideReason: string | null;
   productId: string | null;
+  /** Brand chosen by the vet (display only). */
+  productBrandNameEn: string | null;
   reasonsBn: string[];
   basedOnUnverified: boolean;
 }
@@ -53,6 +57,8 @@ export interface DewormPlanView {
   authorizedAt: Date | null;
   /** Rules that apply but are not routine (e.g. broiler: treat on indication) — shown to the vet only. */
   notRoutineBn: string[];
+  /** Subject state at planning time; the vet app needs it to ask for product suggestions. */
+  subject: { groupCode: string | null; reproductiveState: string; lactationState: string };
   items: DewormPlanItemView[];
 }
 
@@ -61,12 +67,12 @@ type PlanRow = NonNullable<Awaited<ReturnType<typeof loadPlanRow>>>;
 async function loadPlanRow(planId: string) {
   return getPrisma().dewormPlan.findUnique({
     where: { id: planId },
-    include: { items: { orderBy: [{ plannedOn: 'asc' }, { createdAt: 'asc' }], include: { target: { select: { code: true, nameBn: true } } } } },
+    include: { items: { orderBy: [{ plannedOn: 'asc' }, { createdAt: 'asc' }], include: { target: { select: { code: true, nameBn: true } }, product: { select: { brandNameEn: true } } } } },
   });
 }
 
 function toPlanView(p: PlanRow): DewormPlanView {
-  const snap = (p.snapshotJson ?? {}) as { engine?: DewormEngineOutput };
+  const snap = (p.snapshotJson ?? {}) as { engine?: DewormEngineOutput; subject?: { groupCode?: string | null; reproductiveState?: string; lactationState?: string } };
   const engineItems = snap.engine?.items ?? [];
   return {
     id: p.id,
@@ -77,6 +83,7 @@ function toPlanView(p: PlanRow): DewormPlanView {
     vetNoteBn: p.vetNoteBn,
     authorizedAt: p.authorizedAt,
     notRoutineBn: engineItems.filter((e) => e.status === 'NOT_ROUTINE').map((e) => `${e.ruleCode}: ${DEWORM_REASON_LABEL_BN.ON_INDICATION_ONLY}`),
+    subject: { groupCode: snap.subject?.groupCode ?? null, reproductiveState: snap.subject?.reproductiveState ?? 'UNKNOWN', lactationState: snap.subject?.lactationState ?? 'UNKNOWN' },
     items: p.items.map((i) => {
       const e = findDewormEngineItem(engineItems, i.ruleVersionId, i.target.code, i.treatmentNo);
       return {
@@ -91,6 +98,7 @@ function toPlanView(p: PlanRow): DewormPlanView {
         vetNoteBn: i.vetNoteBn,
         overrideReason: i.overrideReason,
         productId: i.productId,
+        productBrandNameEn: i.product?.brandNameEn ?? null,
         reasonsBn: (e?.reasons ?? []).map((r) => DEWORM_REASON_LABEL_BN[r]),
         basedOnUnverified: e?.basedOnUnverified ?? false,
       };
@@ -101,14 +109,15 @@ function toPlanView(p: PlanRow): DewormPlanView {
 // ── generate ─────────────────────────────────────────────────────────────────
 
 /** Runs the engine and stores a new DRAFT plan. Earlier unauthorized drafts are cancelled. */
-export async function generatePlan(customerId: string, kind: SubjectKind, subjectId: string, actorUserId: string, now: Date = new Date()): Promise<FlowResult<DewormPlanView>> {
+export async function generatePlan(customerId: string, kind: SubjectKind, subjectId: string, actorUserId: string | null, now: Date = new Date()): Promise<FlowResult<DewormPlanView>> {
   const loaded = await loadSubject(customerId, kind, subjectId, now);
   if (!loaded.ok) return loaded;
   const { subject } = loaded.data;
   const today = todayKey(now);
 
   const [declaration, events, rules, weight] = await Promise.all([loadDeclaration(kind, subjectId), loadEngineEvents(kind, subjectId), loadDewormEngineRules(today), loadLatestWeight(kind, subjectId)]);
-  const out = runDewormEngine({ subject, historyDeclaration: declaration, events, rules, latestWeight: weight, asOfKey: today });
+  const policy = await loadNewAnimalPolicy();
+  const out = runDewormEngine({ subject, historyDeclaration: declaration, events, rules, latestWeight: weight, asOfKey: today, newAnimalWaitDays: policy.enabled ? policy.dewormWaitDays : 0 });
   if (out.blocker === 'GROUP_NOT_RESOLVED') return fail(409, 'GROUP_NOT_RESOLVED', 'আগে এই প্রাণী/ফ্লকের ধরন (গ্রুপ) নির্বাচন করুন।');
   if (out.blocker === 'SCHEDULE_UNAVAILABLE') return fail(409, 'SCHEDULE_UNAVAILABLE', 'এই প্রজাতির জন্য কৃমিনাশকের সময়সূচি এখনো চালু নয়।');
 
@@ -196,8 +205,14 @@ export async function reviewItem(planId: string, itemId: string, action: DewormR
     await prisma.dewormPlanItem.update({ where: { id: itemId }, data: { status: 'REMOVED', overrideReason: action.reason.trim() } });
   } else if (action.type === 'SET_PRODUCT') {
     if (action.productId) {
-      const snap = (plan.snapshotJson ?? {}) as { subject?: { groupCode?: string | null } };
-      const usable = await assertProductUsable(action.productId, item.target.code, snap.subject?.groupCode ?? null);
+      const snap = (plan.snapshotJson ?? {}) as { subject?: { groupCode?: string | null; reproductiveState?: string; lactationState?: string } };
+      const rs = snap.subject?.reproductiveState;
+      const ls = snap.subject?.lactationState;
+      const animal = {
+        reproductiveState: (rs === 'PREGNANT' || rs === 'NOT_PREGNANT' || rs === 'NOT_APPLICABLE' ? rs : 'UNKNOWN') as 'PREGNANT' | 'NOT_PREGNANT' | 'NOT_APPLICABLE' | 'UNKNOWN',
+        lactationState: (ls === 'LACTATING' || ls === 'NOT_LACTATING' || ls === 'NOT_APPLICABLE' ? ls : 'UNKNOWN') as 'LACTATING' | 'NOT_LACTATING' | 'NOT_APPLICABLE' | 'UNKNOWN',
+      };
+      const usable = await assertProductUsable(action.productId, item.target.code, snap.subject?.groupCode ?? null, animal);
       if (!usable.ok) return usable;
     }
     await prisma.dewormPlanItem.update({ where: { id: itemId }, data: { productId: action.productId } });
@@ -241,8 +256,10 @@ export async function latestPlanForVet(kind: SubjectKind, subjectId: string): Pr
 // ── owner view ───────────────────────────────────────────────────────────────
 
 export interface OwnerDewormPlanView {
-  /** False until a vet has authorized a plan. */
+  /** True when there are items to show: a vet-authorized plan, or the system's draft (see vetApproved). */
   available: boolean;
+  /** False when the items come from the system's draft that no vet has authorized yet — must be labelled so. */
+  vetApproved: boolean;
   /** A new plan is waiting for vet review (contents are not shown). */
   reviewPending: boolean;
   needsHistoryAnswer: boolean;
@@ -251,6 +268,8 @@ export interface OwnerDewormPlanView {
   needsLactationAnswer: boolean;
   authorizedAt: Date | null;
   vetNoteBn: string | null;
+  /** Latest known body weight (kg) the engine used; null = none on file. */
+  weight: { kg: number; measuredOnKey: string } | null;
   items: OwnerDewormItemView[];
 }
 
@@ -267,28 +286,48 @@ export async function getOwnerPlan(customerId: string, kind: SubjectKind, subjec
     needsHistoryAnswer: declaration === null,
     needsLactationAnswer: subject.unit === 'ANIMAL' && subject.sex !== 'MALE' && subject.lactationState === 'UNKNOWN',
   };
+  const include = { items: { orderBy: { plannedOn: 'asc' as const }, include: { target: { select: { code: true, nameBn: true } } } } };
   const [authorized, pending] = await Promise.all([
-    prisma.dewormPlan.findFirst({
-      where: { customerId, subjectKind: kind, subjectId, status: 'AUTHORIZED' },
-      orderBy: { versionNo: 'desc' },
-      include: { items: { orderBy: { plannedOn: 'asc' }, include: { target: { select: { code: true, nameBn: true } } } } },
-    }),
+    prisma.dewormPlan.findFirst({ where: { customerId, subjectKind: kind, subjectId, status: 'AUTHORIZED' }, orderBy: { versionNo: 'desc' }, include }),
     prisma.dewormPlan.count({ where: { customerId, subjectKind: kind, subjectId, status: 'DRAFT' } }),
   ]);
-  if (!authorized) return ok({ available: false, reviewPending: pending > 0, authorizedAt: null, vetNoteBn: null, items: [], ...base });
 
-  const snap = (authorized.snapshotJson ?? {}) as { engine?: DewormEngineOutput };
+  // No vet-authorized plan: show the system's draft, clearly labelled. Created on first need, refreshed when old and untouched.
+  let draft = authorized ? null : await prisma.dewormPlan.findFirst({ where: { customerId, subjectKind: kind, subjectId, status: 'DRAFT' }, orderBy: { versionNo: 'desc' }, include });
+  if (!authorized && !base.needsGroupSelection && !base.needsHistoryAnswer) {
+    const untouched = draft !== null && draft.createdByUserId === null && draft.vetNoteBn === null && draft.items.every((i) => i.vetNoteBn === null);
+    const draftAgeDays = draft ? diffDays(keyFromDbDate(draft.evaluatedOn), today) : 0;
+    // A draft is also out of date when the animal's weight changed after it was made (e.g. "weigh first" was shown, then the owner weighed).
+    const latestWeight = untouched ? await loadLatestWeight(kind, subjectId) : null;
+    const snapWeight = ((draft?.snapshotJson ?? {}) as { weight?: { kg?: number; measuredOnKey?: string } | null }).weight ?? null;
+    const weightChanged = untouched && ((latestWeight?.kg ?? null) !== (snapWeight?.kg ?? null) || (latestWeight?.measuredOnKey ?? null) !== (snapWeight?.measuredOnKey ?? null));
+    const stale = untouched && ((draftAgeDays ?? 0) >= SYSTEM_DRAFT_MAX_AGE_DAYS || weightChanged);
+    if (draft === null || stale) {
+      const g = await generatePlan(customerId, kind, subjectId, null, now);
+      if (g.ok) draft = await prisma.dewormPlan.findFirst({ where: { id: g.data.id }, include });
+    }
+  }
+
+  const shown = authorized ?? draft;
+  if (!shown) return ok({ available: false, vetApproved: false, reviewPending: pending > 0, authorizedAt: null, vetNoteBn: null, weight: null, items: [], ...base });
+
+  const snap = (shown.snapshotJson ?? {}) as { engine?: DewormEngineOutput; weight?: { kg?: number; measuredOnKey?: string } | null };
+  const weight = typeof snap.weight?.kg === 'number' && snap.weight.kg > 0 && typeof snap.weight.measuredOnKey === 'string' ? { kg: snap.weight.kg, measuredOnKey: snap.weight.measuredOnKey } : null;
   const items: OwnerDewormItemView[] = [];
-  for (const i of authorized.items) {
+  for (const i of shown.items) {
     const e = findDewormEngineItem(snap.engine?.items ?? [], i.ruleVersionId, i.target.code, i.treatmentNo);
+    // A system draft is a guideline from today: it never starts in the past. A vet-authorized plan keeps its dates.
+    const dates = authorized === null && i.status === 'PLANNED'
+      ? startNotInPast({ plannedOnKey: keyFromDbDate(i.plannedOn), windowEndKey: i.windowEndOn ? keyFromDbDate(i.windowEndOn) : null }, today)
+      : { plannedOnKey: keyFromDbDate(i.plannedOn), windowEndKey: i.windowEndOn ? keyFromDbDate(i.windowEndOn) : null };
     const view = toOwnerDewormItemView(
       {
         id: i.id,
         targetCode: i.target.code,
         targetNameBn: i.target.nameBn,
         treatmentNo: i.treatmentNo,
-        plannedOnKey: keyFromDbDate(i.plannedOn),
-        windowEndKey: i.windowEndOn ? keyFromDbDate(i.windowEndOn) : null,
+        plannedOnKey: dates.plannedOnKey,
+        windowEndKey: dates.windowEndKey,
         status: i.status,
         vetNoteBn: i.vetNoteBn,
         instructionsBn: e?.instructionsBn ?? null,
@@ -298,8 +337,11 @@ export async function getOwnerPlan(customerId: string, kind: SubjectKind, subjec
     );
     if (view) items.push(view);
   }
-  return ok({ available: true, reviewPending: pending > 0, authorizedAt: authorized.authorizedAt, vetNoteBn: authorized.vetNoteBn, items, ...base });
+  return ok({ available: true, vetApproved: authorized !== null, reviewPending: pending > 0, authorizedAt: authorized?.authorizedAt ?? null, vetNoteBn: shown.vetNoteBn, weight, items, ...base });
 }
+
+/** A system draft older than this (and untouched by any vet) is regenerated, so the shown schedule keeps up with age and rules. */
+const SYSTEM_DRAFT_MAX_AGE_DAYS = 7;
 
 // ── history ↔ plan sync ──────────────────────────────────────────────────────
 

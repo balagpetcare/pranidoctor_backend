@@ -10,6 +10,7 @@
  *
  * Pure: no database, no framework, no randomness.
  */
+import { caPhosphorusReport } from './ca-p-ratio.js';
 import { solveLp, type LpModel, type LpRow } from './simplex.js';
 import {
   EXCLUDED_CLASSES_DEFAULT,
@@ -49,7 +50,10 @@ interface Candidate {
 }
 
 const OWN_TIE_BREAK = 1e-3; // own stock is nearly free but not exactly, so the LP stays deterministic
-const PREFERRED_DISCOUNT = 0.9;
+/** DRAFT (vet to confirm): "use more" makes the feed look this much CHEAPER to the optimiser (was 0.9 — too weak to be noticed). The per-feed share ceilings still apply, so it is used up to its safe limit first. */
+export const PREFERRED_DISCOUNT = 0.25;
+/** DRAFT (vet to confirm): "use less" makes the feed look this much more expensive to the optimiser. */
+export const LIMITED_PENALTY = 1.6;
 
 function round(v: number, d: number): number {
   const f = 10 ** d;
@@ -172,7 +176,7 @@ function selectCandidates(
         ing,
         source: v.source,
         costPerDmKg: cashPerDm,
-        objPerDmKg: ing.preferred ? baseObj * PREFERRED_DISCOUNT : baseObj,
+        objPerDmKg: ing.preferred ? baseObj * (req.policy?.preferredDiscount ?? PREFERRED_DISCOUNT) : ing.limited ? baseObj * (req.policy?.limitedPenalty ?? LIMITED_PENALTY) : baseObj,
         cashPriceAsFed: v.cash,
         marketPriceAsFed: v.market,
         lb,
@@ -223,6 +227,8 @@ function buildModel(
   margin: number,
   budget: number | undefined,
   elastic: boolean,
+  pair?: { dryMinShare: number; dryMaxShare: number },
+  starchyMax?: number,
 ): Build {
   const n = cands.length;
   const rows: LpRow[] = [];
@@ -275,6 +281,28 @@ function buildModel(
     const c = zero(total);
     cands.forEach((cd, i) => (c[i] = cd.isRoughage ? 1 : 0));
     rows.push({ coeffs: c, rel: 'le', rhs: req.roughageMaxPercentDm / 100 });
+  }
+
+  // Starchy grains (maize, broken rice, wheat ... — not molasses) together: a hard safety ceiling on dry-matter share.
+  if (starchyMax != null) {
+    const c = zero(total);
+    cands.forEach((cd, i) => (c[i] = cd.ing.klass === 'ENERGY_CONCENTRATE' && !cd.ing.code.toUpperCase().includes('MOLASSES') ? 1 : 0));
+    rows.push({ coeffs: c, rel: 'le', rhs: starchyMax / 100 });
+  }
+
+  // Pairing of dry roughage with green fodder / silage (shares of the ROUGHAGE dry matter).
+  if (pair) {
+    const isDry = (cd: Candidate): boolean => cd.ing.klass === 'DRY_ROUGHAGE';
+    const lo = zero(total);
+    const hi = zero(total);
+    cands.forEach((cd, i) => {
+      if (!cd.isRoughage) return;
+      // dry - s*(roughage) >= 0   and   dry - S*(roughage) <= 0
+      lo[i] = (isDry(cd) ? 1 : 0) - pair.dryMinShare;
+      hi[i] = (isDry(cd) ? 1 : 0) - pair.dryMaxShare;
+    });
+    rows.push({ coeffs: lo, rel: 'ge', rhs: 0 });
+    rows.push({ coeffs: hi, rel: 'le', rhs: 0 });
   }
 
   // Inclusion limits of an ingredient that is split into OWN + PURCHASED apply to the two together.
@@ -418,6 +446,8 @@ function assemble(
     shortfalls,
     minCostTk: minCostTk != null ? round(minCostTk, 2) : undefined,
     roughagePercentDm: round(roughage * 100, 1),
+    // recomputed from the lines of THIS solution, so it follows every Ca / P source that enters or leaves the ration
+    caPhosphorus: caPhosphorusReport(achievedOf(cands, f, 'ca'), achievedOf(cands, f, 'p'), dm),
     warnings,
   };
 }
@@ -461,36 +491,43 @@ export function formulateRation(
     warnings.push({ code: 'NO_ROUGHAGE', message: 'কোনো আঁশজাতীয় খাদ্য (খড়/ঘাস/সাইলেজ) নেই' });
   }
 
+  const hasDry = cands.some((c) => c.ing.klass === 'DRY_ROUGHAGE');
+  const hasGreen = cands.some((c) => c.ing.klass === 'GREEN_FODDER' || c.ing.klass === 'SILAGE');
+  const pair = options.roughagePair && hasDry && hasGreen ? options.roughagePair : undefined;
+  if (options.roughagePair && !pair && (hasDry || hasGreen)) {
+    warnings.push({ code: 'ROUGHAGE_PAIR_MISSING', message: hasGreen ? 'কাঁচা ঘাস আছে কিন্তু খড় নেই — ঘাসের সাথে খড় দিন' : 'খড় আছে কিন্তু কাঁচা ঘাস নেই — সম্ভব হলে কাঁচা ঘাসও দিন' });
+  }
+
   // 1) cheapest ration meeting every enforced target (ignoring budget)
-  const strict = buildModel(cands, requirement, hard, margin, undefined, false);
+  const strict = buildModel(cands, requirement, hard, margin, undefined, false, pair, options.starchyGrainMaxPercentDm);
   const sr = solveLp(strict.model);
   if (sr.status === 'optimal') {
     const minCost = cashOf(cands, sr.x, requirement.dmIntakeKg);
     if (budget == null || minCost <= budget + 1e-6) {
       return assemble(cands, sr.x, requirement, hard, 'OPTIMAL', warnings, minCost);
     }
-    // 2) targets reachable, budget is not: best effort inside the budget
-    const within = solveLp(buildModel(cands, requirement, hard, margin, budget, true).model);
-    if (within.status === 'optimal') {
-      return assemble(
-        cands,
-        within.x.slice(0, cands.length),
-        requirement,
-        hard,
-        'BUDGET_TOO_LOW',
-        warnings,
-        minCost,
-      );
-    }
+    // 2) targets reachable, budget is not. Minimum requirements are never traded for a low budget (an under-fed
+    //    animal is the worse outcome): return the cheapest ration that meets them and flag that it exceeds the budget.
     return assemble(cands, sr.x, requirement, hard, 'BUDGET_TOO_LOW', warnings, minCost);
   }
 
+  // The pairing is a preference, never a reason to fail a requirement: when it makes the targets unreachable, drop it.
+  if (pair && options.noPairRelax) {
+    warnings.push({ code: 'ROUGHAGE_PAIR_UNMET', message: 'ঘাস-খড়ের অনুপাত রেখে সব চাহিদা মেটানো যায়নি' });
+    return emptyResult('INFEASIBLE', warnings);
+  }
+  if (pair) {
+    const plain = formulateRation(ingredients, requirement, { ...options, roughagePair: undefined });
+    plain.warnings.push({ code: 'ROUGHAGE_PAIR_RELAXED', message: 'ঘাস-খড়ের অনুপাত মেনে সব পুষ্টি মেলেনি, তাই অনুপাত ছাড়া রেশন দেখানো হয়েছে' });
+    return plain;
+  }
+
   // 3) targets cannot all be met: closest ration (smallest relative shortfall, then cheapest)
-  const el = solveLp(buildModel(cands, requirement, hard, margin, budget, true).model);
+  const el = solveLp(buildModel(cands, requirement, hard, margin, budget, true, pair, options.starchyGrainMaxPercentDm).model);
   if (el.status === 'optimal') {
     return assemble(cands, el.x.slice(0, cands.length), requirement, hard, 'RELAXED', warnings);
   }
-  const el2 = solveLp(buildModel(cands, requirement, hard, margin, undefined, true).model);
+  const el2 = solveLp(buildModel(cands, requirement, hard, margin, undefined, true, pair, options.starchyGrainMaxPercentDm).model);
   if (el2.status === 'optimal') {
     return assemble(cands, el2.x.slice(0, cands.length), requirement, hard, 'RELAXED', warnings);
   }

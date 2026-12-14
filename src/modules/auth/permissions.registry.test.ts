@@ -47,13 +47,36 @@ describe('permissions.registry', () => {
         'serviceInstance.publish',
         'serviceInstance.review',
         'serviceInstance.view',
+        'support.account.lock',
+        'support.account.suspend',
+        'support.account.view',
+        'support.ticket.view',
+        'support.ticket.write',
       ].sort(),
     );
     expect(caps(UserRole.SUPPORT).sort()).toEqual(
-      ['analytics.view', 'serviceInstance.view'].sort(),
+      [
+        'analytics.view',
+        'serviceInstance.view',
+        'support.account.lock',
+        'support.account.view',
+        'support.ticket.view',
+        'support.ticket.write',
+      ].sort(),
     );
     expect(adminCan(supportActor, 'analytics.view')).toBe(true);
     expect(adminCan(supportActor, 'analytics.export')).toBe(false);
     expect(caps(UserRole.DOCTOR)).toEqual([]);
+  });
+
+  it('support works tickets and temporary locks, but only an admin suspends permanently', () => {
+    expect(adminCan(supportActor, 'support.ticket.write')).toBe(true);
+    expect(adminCan(supportActor, 'support.account.lock')).toBe(true);
+    expect(adminCan(supportActor, 'support.account.suspend')).toBe(false);
+    expect(adminCan({ ...superAdminActor, role: UserRole.ADMIN }, 'support.account.suspend')).toBe(true);
+    // Doctors, technicians, customers and external organisation users never reach the support workspace.
+    for (const role of [UserRole.DOCTOR, UserRole.AI_TECHNICIAN, UserRole.CUSTOMER, UserRole.ORG_USER, UserRole.HEALTH_WORKER]) {
+      expect(adminCan({ ...supportActor, role }, 'support.ticket.view')).toBe(false);
+    }
   });
 });

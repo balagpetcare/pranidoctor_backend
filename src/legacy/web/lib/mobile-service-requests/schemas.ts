@@ -25,7 +25,7 @@ export function parseListServiceRequestsQuery(searchParams: URLSearchParams) {
 
 export const createServiceRequestBodySchema = z
   .object({
-    animalId: z.string().min(1),
+    animalId: z.string().min(1).optional().nullable(),
     serviceCategoryId: z.string().min(1),
     serviceType: serviceTypeSchema,
     problemOrSymptom: z.string().min(1).max(4000),

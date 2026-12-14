@@ -10,7 +10,8 @@ export type IdentityRoleSlug =
   | 'health_worker'
   | 'admin'
   | 'super_admin'
-  | 'support';
+  | 'support'
+  | 'org_user';
 
 export type LoginCapability = {
   method: LoginMethod;

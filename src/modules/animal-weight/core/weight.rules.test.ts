@@ -38,8 +38,8 @@ describe('config', () => {
 });
 
 describe('validity', () => {
-  it('fattening 14 days, others 30', () => {
-    expect(validityDaysFor('FATTENING', C)).toBe(14);
+  it('fattening 7 days, others 30', () => {
+    expect(validityDaysFor('FATTENING', C)).toBe(7);
     expect(validityDaysFor('FEED', C)).toBe(30);
     expect(validityDaysFor('VACCINE', C)).toBe(30);
   });
@@ -66,11 +66,15 @@ describe('currentWeight', () => {
     expect(currentWeight(p, NOW, 'FEED', C).status).toBe('OK');
     if (f.status !== 'MISSING') expect(f.kg).toBe(300);
   });
-  it('exact boundary day is still valid', () => expect(currentWeight([pt('a', 300, 14)], NOW, 'FATTENING', C).status).toBe('OK'));
+  it('exact boundary day is still valid, the day after is stale', () => {
+    const v = validityDaysFor('FATTENING', C);
+    expect(currentWeight([pt('a', 300, v)], NOW, 'FATTENING', C).status).toBe('OK');
+    expect(currentWeight([pt('a', 300, v + 1)], NOW, 'FATTENING', C).status).toBe('STALE');
+  });
   it('ignores zero/negative weights', () => expect(currentWeight([pt('a', 0, 1), pt('b', -4, 1)], NOW, 'FEED', C).status).toBe('MISSING'));
   it('daysLeft counts down', () => {
     const r = currentWeight([pt('a', 300, 4)], NOW, 'FATTENING', C);
-    if (r.status !== 'MISSING') expect(r.daysLeft).toBe(10);
+    if (r.status !== 'MISSING') expect(r.daysLeft).toBe(validityDaysFor('FATTENING', C) - 4);
   });
 });
 

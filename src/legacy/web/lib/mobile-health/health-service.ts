@@ -97,8 +97,8 @@ export async function createHealthForCustomer(
   body: CreateHealthBody,
 ): Promise<HealthEventJsonDto> {
   if (body.animalId) {
-    const animal = await prisma.animalProfile.findFirst({
-      where: { id: body.animalId, customerId: customerProfileId, active: true },
+    const animal = await prisma.animal.findFirst({
+      where: { id: body.animalId, ownerId: customerProfileId, deletedAt: null, status: "ACTIVE" },
     });
     if (!animal) throw new Error("ANIMAL_NOT_FOUND");
   }
@@ -145,8 +145,8 @@ export async function patchHealthForCustomer(
   if (!existing) return null;
 
   if (body.animalId) {
-    const animal = await prisma.animalProfile.findFirst({
-      where: { id: body.animalId, customerId: customerProfileId, active: true },
+    const animal = await prisma.animal.findFirst({
+      where: { id: body.animalId, ownerId: customerProfileId, deletedAt: null, status: "ACTIVE" },
     });
     if (!animal) throw new Error("ANIMAL_NOT_FOUND");
   }

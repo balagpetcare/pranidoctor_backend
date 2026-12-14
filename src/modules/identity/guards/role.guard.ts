@@ -17,6 +17,7 @@ const ROLE_SLUG_MAP: Record<UserRole, IdentityRoleSlug> = {
   [UserRole.ADMIN]: 'admin',
   [UserRole.SUPER_ADMIN]: 'super_admin',
   [UserRole.SUPPORT]: 'support',
+  [UserRole.ORG_USER]: 'org_user',
 };
 
 export function toRoleSlug(role: UserRole): IdentityRoleSlug {

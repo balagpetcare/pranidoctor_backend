@@ -34,7 +34,7 @@ const rule = (code: string, disease: string, over: Partial<RuleContent> = {}): E
   content: content(over),
 });
 const subject = (over: Partial<VaccinationSubject> = {}): VaccinationSubject => ({
-  kind: 'LIVESTOCK',
+  kind: 'ANIMAL',
   id: 's1',
   customerId: 'c1',
   unit: 'ANIMAL',

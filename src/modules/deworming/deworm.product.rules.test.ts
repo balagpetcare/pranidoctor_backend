@@ -38,3 +38,72 @@ describe('validateWithdrawalInput', () => {
     expect(validateWithdrawalInput({ meatDays: 99999, milkHours: null, eggDays: null })).not.toBeNull();
   });
 });
+
+import { classifyBulkRow, currentPrice, parseBulkPriceCsv, validatePack, validatePriceAmount, validateVocab } from './deworm.product.rules.js';
+
+describe('currentPrice', () => {
+  const rows = [
+    { priceKind: 'MRP', amountBdt: 7, effectiveFromKey: '2023-09-01' },
+    { priceKind: 'MRP', amountBdt: 8, effectiveFromKey: '2026-01-01' },
+    { priceKind: 'MRP', amountBdt: 9, effectiveFromKey: '2027-01-01' },
+    { priceKind: 'TRADE', amountBdt: 5, effectiveFromKey: '2026-01-01' },
+  ] as const;
+  it('picks the latest price not in the future, per kind', () => {
+    expect(currentPrice([...rows], '2026-11-14')?.amountBdt).toBe(8);
+    expect(currentPrice([...rows], '2026-11-14', 'TRADE')?.amountBdt).toBe(5);
+  });
+  it('null when nothing is in force yet', () => expect(currentPrice([...rows], '2020-01-01')).toBeNull());
+  it('price effective today counts', () => expect(currentPrice([...rows], '2027-01-01')?.amountBdt).toBe(9));
+});
+
+describe('validators', () => {
+  it('validatePack', () => {
+    expect(validatePack({ packType: 'VIAL', quantity: 100, unit: 'ML' })).toBeNull();
+    expect(validatePack({ packType: 'X', quantity: 1, unit: 'ML' })).not.toBeNull();
+    expect(validatePack({ packType: 'VIAL', quantity: 0, unit: 'ML' })).not.toBeNull();
+    expect(validatePack({ packType: 'VIAL', quantity: 1, unit: 'LITRE' })).not.toBeNull();
+  });
+  it('validatePriceAmount', () => {
+    expect(validatePriceAmount(7.67)).toBeNull();
+    for (const v of [0, -1, NaN, 1e9]) expect(validatePriceAmount(v)).not.toBeNull();
+  });
+  it('validateVocab', () => {
+    expect(validateVocab({ useCategories: ['POULTRY'], parasiteClasses: ['NEMATODE'], dosageForm: 'BOLUS', pregnancyPolicy: 'ALLOWED' })).toBeNull();
+    expect(validateVocab({ useCategories: ['COW'] })).not.toBeNull();
+    expect(validateVocab({ dosageForm: 'PILL' })).not.toBeNull();
+    expect(validateVocab({ lactationPolicy: 'MAYBE' })).not.toBeNull();
+  });
+});
+
+describe('parseBulkPriceCsv', () => {
+  const head = 'productCode,packType,quantity,unit,amountBdt,effectiveFrom,priceKind,source';
+  it('parses valid rows, BOM and quotes', () => {
+    const r = parseBulkPriceCsv(`﻿${head}\nDW_A,vial,100,ml,"1,150",2026-11-01,,"Company list, Nov"\n`.replace('"1,150"', '1150'));
+    expect(r.errors).toEqual([]);
+    expect(r.rows[0]).toMatchObject({ productCode: 'DW_A', packType: 'VIAL', quantity: 100, unit: 'ML', amountBdt: 1150, priceKind: 'MRP', source: 'Company list, Nov' });
+  });
+  it('reports row errors with line numbers and keeps good rows', () => {
+    const r = parseBulkPriceCsv(`${head}\nDW_A,VIAL,100,ML,10,2026-11-01\nDW_B,VIAL,0,ML,10,2026-11-01\nDW_C,VIAL,5,ML,abc,2026-11-01\nDW_D,VIAL,5,ML,10,01/11/2026`);
+    expect(r.rows).toHaveLength(1);
+    expect(r.errors.map((e) => e.line)).toEqual([3, 4, 5]);
+  });
+  it('rejects a wrong header or empty file', () => {
+    expect(parseBulkPriceCsv('a,b,c\n1,2,3').rows).toEqual([]);
+    expect(parseBulkPriceCsv('a,b,c\n1,2,3').errors).toHaveLength(1);
+    expect(parseBulkPriceCsv('').errors).toHaveLength(1);
+  });
+});
+
+describe('classifyBulkRow', () => {
+  const row = { amountBdt: 10, effectiveFromKey: '2026-11-01', priceKind: 'MRP' } as const;
+  it('unknown product', () => expect(classifyBulkRow(false, false, [], row)).toBe('UNKNOWN_PRODUCT'));
+  it('new pack', () => expect(classifyBulkRow(true, false, [], row)).toBe('NEW_PACK_AND_PRICE'));
+  it('adds a changed price; skips an identical latest one', () => {
+    expect(classifyBulkRow(true, true, [{ priceKind: 'MRP', amountBdt: 9, effectiveFromKey: '2026-01-01' }], row)).toBe('ADD_PRICE');
+    expect(classifyBulkRow(true, true, [{ priceKind: 'MRP', amountBdt: 10, effectiveFromKey: '2026-01-01' }], row)).toBe('UNCHANGED');
+  });
+  it('same date: same amount unchanged, different amount refused', () => {
+    expect(classifyBulkRow(true, true, [{ priceKind: 'MRP', amountBdt: 10, effectiveFromKey: '2026-11-01' }], row)).toBe('UNCHANGED');
+    expect(classifyBulkRow(true, true, [{ priceKind: 'MRP', amountBdt: 11, effectiveFromKey: '2026-11-01' }], row)).toBe('PRICE_EXISTS_DIFFERENT');
+  });
+});

@@ -87,7 +87,7 @@ export async function listCustomers(q: z.infer<typeof listCustomersQuerySchema>)
         primaryVillageName: true,
         createdAt: true,
         user: { select: userSafeSelect },
-        _count: { select: { animals: true, farms: true } },
+        _count: { select: { ownedAnimals: true, farms: true } },
       },
       orderBy: { createdAt: "desc" },
       take: q.limit,
@@ -98,7 +98,7 @@ export async function listCustomers(q: z.infer<typeof listCustomersQuerySchema>)
   return {
     customers: rows.map(({ _count, ...r }) => ({
       ...r,
-      animalCount: _count.animals,
+      animalCount: _count.ownedAnimals,
       farmCount: _count.farms,
     })),
     meta: { total, limit: q.limit, offset: q.offset },
@@ -106,44 +106,58 @@ export async function listCustomers(q: z.infer<typeof listCustomersQuerySchema>)
 }
 
 export async function listAnimals(q: z.infer<typeof listAnimalsQuerySchema>) {
-  const where: Prisma.AnimalProfileWhereInput = {
-    ...(q.species ? { species: { equals: q.species, mode: "insensitive" } } : {}),
-    ...(q.active ? { active: q.active === "true" } : {}),
+  const where: Prisma.AnimalWhereInput = {
+    deletedAt: null,
+    ...(q.species ? { species: { code: { equals: q.species, mode: "insensitive" } } } : {}),
+    ...(q.active ? { status: q.active === "true" ? "ACTIVE" : { not: "ACTIVE" } } : {}),
     ...(q.q
       ? {
           OR: [
             { name: { contains: q.q, mode: "insensitive" } },
-            { breed: { contains: q.q, mode: "insensitive" } },
-            { microchipOrTag: { contains: q.q, mode: "insensitive" } },
-            { customer: { displayName: { contains: q.q, mode: "insensitive" } } },
+            { breedNote: { contains: q.q, mode: "insensitive" } },
+            { breed: { labelBn: { contains: q.q, mode: "insensitive" } } },
+            { breed: { labelEn: { contains: q.q, mode: "insensitive" } } },
+            { tagNumber: { contains: q.q, mode: "insensitive" } },
+            { owner: { displayName: { contains: q.q, mode: "insensitive" } } },
           ],
         }
       : {}),
   };
   const [rows, total] = await Promise.all([
-    prisma.animalProfile.findMany({
+    prisma.animal.findMany({
       where,
       select: {
         id: true,
         name: true,
-        species: true,
-        breed: true,
-        category: true,
+        kind: true,
         sex: true,
-        active: true,
+        status: true,
         dateOfBirth: true,
-        weightKg: true,
         createdAt: true,
-        customer: { select: { id: true, displayName: true } },
+        breedNote: true,
+        species: { select: { code: true, labelBn: true, labelEn: true } },
+        breed: { select: { labelBn: true, labelEn: true } },
+        measurements: { where: { weightKg: { not: null } }, orderBy: { measuredAt: "desc" }, take: 1, select: { weightKg: true } },
+        owner: { select: { id: true, displayName: true } },
       },
       orderBy: { createdAt: "desc" },
       take: q.limit,
       skip: q.offset,
     }),
-    prisma.animalProfile.count({ where }),
+    prisma.animal.count({ where }),
   ]);
   return {
-    animals: rows.map((a) => ({ ...a, weightKg: a.weightKg == null ? null : Number(a.weightKg) })),
+    animals: rows.map(({ measurements, owner, status, breed, breedNote, species, ...a }) => ({
+      ...a,
+      species: species.code,
+      speciesLabelBn: species.labelBn,
+      speciesLabelEn: species.labelEn,
+      breed: breed?.labelBn ?? breedNote ?? null,
+      category: a.kind,
+      active: status === "ACTIVE",
+      weightKg: measurements[0]?.weightKg == null ? null : Number(measurements[0].weightKg),
+      customer: owner,
+    })),
     meta: { total, limit: q.limit, offset: q.offset },
   };
 }

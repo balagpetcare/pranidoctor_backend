@@ -2,7 +2,7 @@ import type { NextResponse } from "next/server";
 
 import { UserRole, UserStatus } from "@/generated/prisma/client";
 import { authJsonError } from "../../../../modules/auth/i18n/compat-error.js";
-import { ensureMinimalCustomerProfile } from "@/lib/mobile-customer/ensure-customer-profile";
+import { ensureMinimalCustomerProfile } from "../mobile-customer/ensure-customer-profile.js";
 import { prisma } from "@/lib/prisma";
 
 import { AUTH_CHANNELS } from "../../../../modules/auth/identity-core.js";
@@ -11,20 +11,20 @@ import {
   touchJwtSession,
 } from "../../../../modules/auth/session-guard.helper.js";
 
-import { verifyMobileJwt } from "./jwt";
+import { verifyMobileJwt } from "./jwt.js";
 import {
   getMobileLegalConsentStatusForUser,
   isPrivacyConsentEnforced,
   isPrivacyConsentExemptPath,
-} from "@/lib/mobile-settings/mobile-legal-consent";
-import { loadLegalConfig } from "@/lib/mobile-settings/legal-config";
+} from "../mobile-settings/mobile-legal-consent.js";
+import { loadLegalConfig } from "../mobile-settings/legal-config.js";
 
 export type MobileCustomerContext = {
   userId: string;
   customerProfileId: string;
   /** Panel/mobile JWT session id (`sid`) when issued with session binding. */
-  sessionId?: string;
-  profileLocale?: string | null;
+  sessionId?: string | undefined;
+  profileLocale?: string | null | undefined;
 };
 
 export type RequireMobileCustomerResult =

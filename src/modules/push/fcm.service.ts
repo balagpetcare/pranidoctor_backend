@@ -25,6 +25,33 @@ export function buildFcmMessage(token: string, p: PushPayload) {
   };
 }
 
+/**
+ * A call alert: data only (no `notification` block), so the app's background handler always runs and can show a
+ * full-screen, ringing call screen even when the phone is locked. High priority + short TTL: a call that
+ * nobody could receive within the ring time is dropped instead of ringing late.
+ */
+export function buildFcmDataMessage(token: string, data: Record<string, string>, ttlSeconds = 45) {
+  return {
+    message: {
+      token,
+      data,
+      android: { priority: 'HIGH' as const, ttl: `${ttlSeconds}s` },
+    },
+  };
+}
+
+/** A chat alert the system itself shows when the app is closed (title + body), tagged so a newer one replaces it. */
+export function buildFcmChatMessage(token: string, p: PushPayload, tag: string) {
+  return {
+    message: {
+      token,
+      notification: { title: p.title, body: p.body },
+      ...(p.data ? { data: p.data } : {}),
+      android: { priority: 'HIGH' as const, notification: { channel_id: 'pranidoctor_chat', tag, sound: 'default' } },
+    },
+  };
+}
+
 let cached: { token: string; exp: number } | null = null;
 
 async function accessToken(cfg: FcmConfig): Promise<string | null> {
@@ -53,6 +80,20 @@ async function accessToken(cfg: FcmConfig): Promise<string | null> {
 
 /** Best-effort push to all active devices of a user. Never throws. */
 export async function sendPushToUser(userId: string, payload: PushPayload): Promise<number> {
+  return sendMessageToUser(userId, (token) => buildFcmMessage(token, payload));
+}
+
+/** Data-only high-priority push (incoming call, call cancelled). Never throws. */
+export async function sendDataPushToUser(userId: string, data: Record<string, string>, ttlSeconds = 45): Promise<number> {
+  return sendMessageToUser(userId, (token) => buildFcmDataMessage(token, data, ttlSeconds));
+}
+
+/** Chat message alert. Never throws. */
+export async function sendChatPushToUser(userId: string, payload: PushPayload, tag: string): Promise<number> {
+  return sendMessageToUser(userId, (token) => buildFcmChatMessage(token, payload, tag));
+}
+
+async function sendMessageToUser(userId: string, build: (token: string) => object): Promise<number> {
   try {
     const cfg = readFcmConfig();
     if (!cfg) return 0;
@@ -71,7 +112,7 @@ export async function sendPushToUser(userId: string, payload: PushPayload): Prom
       const res = await fetch(`https://fcm.googleapis.com/v1/projects/${cfg.projectId}/messages:send`, {
         method: 'POST',
         headers: { Authorization: `Bearer ${at}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify(buildFcmMessage(d.pushToken, payload)),
+        body: JSON.stringify(build(d.pushToken)),
       });
       if (res.ok) sent += 1;
       else if (res.status === 404 || res.status === 400) {

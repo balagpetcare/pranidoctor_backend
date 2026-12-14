@@ -92,7 +92,11 @@ export async function issueMobileCredentials(
 /** Panel sessions — returns session id for JWT `sid` (P1-08). */
 export async function recordPanelSession(
   userId: string,
-  channel: typeof AUTH_CHANNELS.adminPanel | typeof AUTH_CHANNELS.doctorPanel | typeof AUTH_CHANNELS.technicianPanel,
+  channel:
+    | typeof AUTH_CHANNELS.adminPanel
+    | typeof AUTH_CHANNELS.doctorPanel
+    | typeof AUTH_CHANNELS.technicianPanel
+    | typeof AUTH_CHANNELS.orgPortal,
   request?: Request,
 ): Promise<string> {
   const ctx = authRequestContext(request);

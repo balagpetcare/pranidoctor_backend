@@ -207,7 +207,7 @@ export async function adminGetBillingRecord(
           completedAt: true,
           serviceType: true,
           problemOrSymptom: true,
-          animal: { select: { id: true, name: true, species: true } },
+          animal: { select: { id: true, name: true, species: { select: { labelBn: true } } } },
         },
       },
     },
@@ -260,7 +260,9 @@ export async function adminGetBillingRecord(
           completedAt: row.serviceRequest.completedAt?.toISOString() ?? null,
           serviceType: row.serviceRequest.serviceType,
           problemOrSymptom: row.serviceRequest.problemOrSymptom,
-          animal: row.serviceRequest.animal,
+          animal: row.serviceRequest.animal
+            ? { id: row.serviceRequest.animal.id, name: row.serviceRequest.animal.name ?? "", species: row.serviceRequest.animal.species.labelBn }
+            : null,
         }
       : null,
     treatmentCase: row.treatmentCase

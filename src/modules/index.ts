@@ -13,7 +13,6 @@ export { createAreaEngineModule, AreaEngineModule } from './area-engine/index.js
 export { createTreatmentWorkflowModule, TreatmentWorkflowModule } from './treatment-workflow/index.js';
 export { createVoiceAssistantModule, VoiceAssistantModule } from './voice-assistant/index.js';
 export { createSyncModule, SyncModule, createOfflineModule, OfflineModule } from './offline-architecture/index.js';
-export { createLivestockModule, LivestockModule } from './livestock/index.js';
 export { createFeedConsumptionModule, FeedConsumptionModule } from './feed-consumption/index.js';
 export { createFeedRecommendationModule, FeedRecommendationModule } from './feed-recommendation/index.js';
 export { createDiscoveryModule, DiscoveryModule } from './discovery/index.js';
@@ -24,7 +23,7 @@ import { createDoctorsModule } from './doctors/index.js';
 import { createLeadsModule } from './leads/index.js';
 import { createAnimalsModule } from './animals/index.js';
 import { createClinicsModule } from './clinics/index.js';
-import { createAiModule, createAiAdminModule, AiModule, AiAdminModule } from './ai/index.js';
+import { createAiModule, createAiAdminModule } from './ai/index.js';
 import { createNotificationsModule } from './notifications/index.js';
 import { createMediaModule } from './media/index.js';
 import { createIdentityModule } from './identity/index.js';
@@ -32,7 +31,6 @@ import { createAreaEngineModule } from './area-engine/index.js';
 import { createTreatmentWorkflowModule } from './treatment-workflow/index.js';
 import { createVoiceAssistantModule } from './voice-assistant/index.js';
 import { createSyncModule, createOfflineModule } from './offline-architecture/index.js';
-import { createLivestockModule } from './livestock/index.js';
 import { createFeedConsumptionModule } from './feed-consumption/index.js';
 import { createFeedRecommendationModule } from './feed-recommendation/index.js';
 import { createDiscoveryModule } from './discovery/index.js';
@@ -57,7 +55,6 @@ export function createAllModules(): ModuleDefinition[] {
     createAiModule(),
     createAiAdminModule(),
     createMediaModule(),
-    createLivestockModule(),
     createFeedConsumptionModule(),
     createFeedRecommendationModule(),
     createDiscoveryModule(),

@@ -109,15 +109,13 @@ describe('CompanyRegistryService', () => {
       expect(result?.id).toBe('comp-1');
     });
 
-    it('returns null when not found', async () => {
+    it('throws when not found', async () => {
       const { getPrisma } = await import('../../../../shared/database/prisma.js');
       const prisma = getPrisma();
 
       vi.mocked(prisma.vetCompany.findUnique).mockResolvedValue(null);
 
-      const result = await service.getById('non-existent');
-
-      expect(result).toBeNull();
+      await expect(service.getById('non-existent')).rejects.toThrow('VetCompany not found: non-existent');
     });
   });
 
@@ -172,9 +170,12 @@ describe('CompanyRegistryService', () => {
         createdAt: new Date(),
         updatedAt: new Date(),
         verifiedAt: new Date(),
-        verifiedByUserId: 'verifier-1',
+        verifiedById: 'verifier-1',
+        isVerified: true,
       };
 
+      // verify() first loads the company (getById), then updates it.
+      vi.mocked(prisma.vetCompany.findUnique).mockResolvedValue(mockCompany);
       vi.mocked(prisma.vetCompany.update).mockResolvedValue(mockCompany);
 
       const result = await service.verify('comp-1', 'verifier-1');
@@ -183,11 +184,12 @@ describe('CompanyRegistryService', () => {
         expect.objectContaining({
           where: { id: 'comp-1' },
           data: expect.objectContaining({
-            verifiedByUserId: 'verifier-1',
+            isVerified: true,
+            verifiedById: 'verifier-1',
           }),
         }),
       );
-      expect(result.verifiedByUserId).toBe('verifier-1');
+      expect(result.isVerified).toBe(true);
     });
   });
 
@@ -222,7 +224,8 @@ describe('CompanyRegistryService', () => {
           where: {
             OR: [
               { nameEn: { contains: 'ACI', mode: 'insensitive' } },
-              { nameBn: { contains: 'ACI' } },
+              { nameBn: { contains: 'ACI', mode: 'insensitive' } },
+              { companyCode: { contains: 'ACI', mode: 'insensitive' } },
               { shortNameEn: { contains: 'ACI', mode: 'insensitive' } },
             ],
           },

@@ -1,10 +1,9 @@
 import type { Prisma } from '../../../generated/prisma/index.js';
 import {
-  DEFAULT_DEMO_ID_PREFIXES,
   USER_APP_SEED_EMAIL_DOMAIN,
 } from '../demo-data.constants.js';
 
-import { daysAgo, hoursAgo, minutesAgo } from './escalation.helpers.js';
+import { daysAgo, minutesAgo } from './escalation.helpers.js';
 import {
   getMonitoringExcludeIdPrefixes,
   getMonitoringMaxRecordAgeDays,

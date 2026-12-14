@@ -163,7 +163,7 @@ export async function getQurbaniDashboardForCustomer(
   });
 
   const progressValues = animals.map((a) => a.progressPct);
-  const weightProgressPct =
+  const batchWeightProgressPct =
     progressValues.length > 0
       ? round2(
           progressValues.reduce((sum, v) => sum + v, 0) / progressValues.length,
@@ -173,10 +173,10 @@ export async function getQurbaniDashboardForCustomer(
   const timeProgressPct = computeTimeProgressPct(batch.startDate, batch.targetDate);
 
   let scorePct = 0;
-  if (weightProgressPct != null && timeProgressPct != null) {
-    scorePct = round2(weightProgressPct * 0.6 + timeProgressPct * 0.4);
-  } else if (weightProgressPct != null) {
-    scorePct = weightProgressPct;
+  if (batchWeightProgressPct != null && timeProgressPct != null) {
+    scorePct = round2(batchWeightProgressPct * 0.6 + timeProgressPct * 0.4);
+  } else if (batchWeightProgressPct != null) {
+    scorePct = batchWeightProgressPct;
   } else if (timeProgressPct != null) {
     scorePct = timeProgressPct;
   }
@@ -198,7 +198,7 @@ export async function getQurbaniDashboardForCustomer(
     readiness: {
       scorePct,
       status,
-      weightProgressPct,
+      weightProgressPct: batchWeightProgressPct,
       timeProgressPct,
       animalCount: animals.length,
       animalsWithWeights,

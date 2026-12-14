@@ -1,3 +1,4 @@
+import type { Prisma } from '@/generated/prisma/client';
 /** In-app legal summaries and default version strings (canonical policy: docs/compliance/legal/PRIVACY_POLICY.md). */
 
 export const LEGAL_SETTING_KEY = 'mobile.legal.config';
@@ -140,7 +141,7 @@ export function parseLegalConfigJson(j: unknown): LegalConfig {
   };
 }
 
-export function legalConfigToSettingJson(config: LegalConfig): Record<string, unknown> {
+export function legalConfigToSettingJson(config: LegalConfig): Prisma.InputJsonObject {
   return {
     privacyPolicyUrl: config.privacyPolicyUrl,
     termsOfServiceUrl: config.termsOfServiceUrl,
@@ -159,5 +160,5 @@ export function legalConfigToSettingJson(config: LegalConfig): Record<string, un
     aiConsentContent: config.aiConsentContent,
     enforcePrivacyConsent: config.enforcePrivacyConsent,
     legalGateEnabled: config.legalGateEnabled,
-  };
+  } as unknown as Prisma.InputJsonObject;
 }

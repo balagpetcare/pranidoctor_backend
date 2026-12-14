@@ -1,0 +1,7645 @@
+{
+ "_readme": "Structured doses transcribed from label text/standard label rates (see each row's source). Whole-kg label ranges are treated as [from, next-from). 1/4 and 1/12 bolus rows are NOT entered (those weights ask the doctor). Left out on purpose: powders, suspensions, solutions, pour-on, oxyclozanide/tetramisole boluses (labels give a 100-150 kg range), fenbendazole cattle, Helmiban, Alben suspension, and unusual combinations - a vet enters those.",
+ "rows": [
+  {
+   "code": "DW_ACME_BENAZOLE_BOLU_600_MG",
+   "entries": [
+    {
+     "speciesFamilies": [
+      "CATTLE"
+     ],
+     "targetCodes": [
+      "GI_HELMINTHS"
+     ],
+     "spec": {
+      "basis": "PER_KG",
+      "unitKind": "WHOLE_HALF",
+      "unitLabelBn": "বোলাস",
+      "ingredients": [
+       {
+        "name": "Albendazole",
+        "mgPerKg": 7.5,
+        "mgPerUnit": 600
+       }
+      ],
+      "toleranceOver": 0.2
+     }
+    },
+    {
+     "speciesFamilies": [
+      "CATTLE"
+     ],
+     "targetCodes": [
+      "FLUKES"
+     ],
+     "spec": {
+      "basis": "PER_KG",
+      "unitKind": "WHOLE_HALF",
+      "unitLabelBn": "বোলাস",
+      "ingredients": [
+       {
+        "name": "Albendazole",
+        "mgPerKg": 10,
+        "mgPerUnit": 600
+       }
+      ],
+      "toleranceOver": 0.2
+     }
+    },
+    {
+     "speciesFamilies": [
+      "SMALL_RUMINANT"
+     ],
+     "targetCodes": [
+      "GI_HELMINTHS"
+     ],
+     "spec": {
+      "basis": "PER_KG",
+      "unitKind": "WHOLE_HALF",
+      "unitLabelBn": "বোলাস",
+      "ingredients": [
+       {
+        "name": "Albendazole",
+        "mgPerKg": 5,
+        "mgPerUnit": 600
+       }
+      ],
+      "toleranceOver": 0.2
+     }
+    },
+    {
+     "speciesFamilies": [
+      "SMALL_RUMINANT"
+     ],
+     "targetCodes": [
+      "FLUKES"
+     ],
+     "spec": {
+      "basis": "PER_KG",
+      "unitKind": "WHOLE_HALF",
+      "unitLabelBn": "বোলাস",
+      "ingredients": [
+       {
+        "name": "Albendazole",
+        "mgPerKg": 7.5,
+        "mgPerUnit": 600
+       }
+      ],
+      "toleranceOver": 0.2
+     }
+    },
+    {
+     "speciesFamilies": [
+      "PET"
+     ],
+     "targetCodes": [
+      "GI_HELMINTHS"
+     ],
+     "spec": {
+      "basis": "PER_KG",
+      "unitKind": "WHOLE_HALF",
+      "unitLabelBn": "বোলাস",
+      "ingredients": [
+       {
+        "name": "Albendazole",
+        "mgPerKg": 15,
+        "mgPerUnit": 600
+       }
+      ],
+      "toleranceOver": 0.2
+     }
+    }
+   ],
+   "source": "albendazole bolus: cattle 7.5/fluke 10, small ruminant 5/7.5, pets 15 mg/kg (Almex-Vet and Benazole labels)"
+  },
+  {
+   "code": "DW_ADVENT_ADRIZOL_BOLU_600_MG",
+   "entries": [
+    {
+     "speciesFamilies": [
+      "CATTLE"
+     ],
+     "targetCodes": [
+      "GI_HELMINTHS"
+     ],
+     "spec": {
+      "basis": "PER_KG",
+      "unitKind": "WHOLE_HALF",
+      "unitLabelBn": "বোলাস",
+      "ingredients": [
+       {
+        "name": "Albendazole",
+        "mgPerKg": 7.5,
+        "mgPerUnit": 600
+       }
+      ],
+      "toleranceOver": 0.2
+     }
+    },
+    {
+     "speciesFamilies": [
+      "CATTLE"
+     ],
+     "targetCodes": [
+      "FLUKES"
+     ],
+     "spec": {
+      "basis": "PER_KG",
+      "unitKind": "WHOLE_HALF",
+      "unitLabelBn": "বোলাস",
+      "ingredients": [
+       {
+        "name": "Albendazole",
+        "mgPerKg": 10,
+        "mgPerUnit": 600
+       }
+      ],
+      "toleranceOver": 0.2
+     }
+    },
+    {
+     "speciesFamilies": [
+      "SMALL_RUMINANT"
+     ],
+     "targetCodes": [
+      "GI_HELMINTHS"
+     ],
+     "spec": {
+      "basis": "PER_KG",
+      "unitKind": "WHOLE_HALF",
+      "unitLabelBn": "বোলাস",
+      "ingredients": [
+       {
+        "name": "Albendazole",
+        "mgPerKg": 5,
+        "mgPerUnit": 600
+       }
+      ],
+      "toleranceOver": 0.2
+     }
+    },
+    {
+     "speciesFamilies": [
+      "SMALL_RUMINANT"
+     ],
+     "targetCodes": [
+      "FLUKES"
+     ],
+     "spec": {
+      "basis": "PER_KG",
+      "unitKind": "WHOLE_HALF",
+      "unitLabelBn": "বোলাস",
+      "ingredients": [
+       {
+        "name": "Albendazole",
+        "mgPerKg": 7.5,
+        "mgPerUnit": 600
+       }
+      ],
+      "toleranceOver": 0.2
+     }
+    },
+    {
+     "speciesFamilies": [
+      "PET"
+     ],
+     "targetCodes": [
+      "GI_HELMINTHS"
+     ],
+     "spec": {
+      "basis": "PER_KG",
+      "unitKind": "WHOLE_HALF",
+      "unitLabelBn": "বোলাস",
+      "ingredients": [
+       {
+        "name": "Albendazole",
+        "mgPerKg": 15,
+        "mgPerUnit": 600
+       }
+      ],
+      "toleranceOver": 0.2
+     }
+    }
+   ],
+   "source": "albendazole bolus: cattle 7.5/fluke 10, small ruminant 5/7.5, pets 15 mg/kg (Almex-Vet and Benazole labels)"
+  },
+  {
+   "code": "DW_AL_MADINA_WORMFREE_BOLU_600_MG",
+   "entries": [
+    {
+     "speciesFamilies": [
+      "CATTLE"
+     ],
+     "targetCodes": [
+      "GI_HELMINTHS"
+     ],
+     "spec": {
+      "basis": "PER_KG",
+      "unitKind": "WHOLE_HALF",
+      "unitLabelBn": "বোলাস",
+      "ingredients": [
+       {
+        "name": "Albendazole",
+        "mgPerKg": 7.5,
+        "mgPerUnit": 600
+       }
+      ],
+      "toleranceOver": 0.2
+     }
+    },
+    {
+     "speciesFamilies": [
+      "CATTLE"
+     ],
+     "targetCodes": [
+      "FLUKES"
+     ],
+     "spec": {
+      "basis": "PER_KG",
+      "unitKind": "WHOLE_HALF",
+      "unitLabelBn": "বোলাস",
+      "ingredients": [
+       {
+        "name": "Albendazole",
+        "mgPerKg": 10,
+        "mgPerUnit": 600
+       }
+      ],
+      "toleranceOver": 0.2
+     }
+    },
+    {
+     "speciesFamilies": [
+      "SMALL_RUMINANT"
+     ],
+     "targetCodes": [
+      "GI_HELMINTHS"
+     ],
+     "spec": {
+      "basis": "PER_KG",
+      "unitKind": "WHOLE_HALF",
+      "unitLabelBn": "বোলাস",
+      "ingredients": [
+       {
+        "name": "Albendazole",
+        "mgPerKg": 5,
+        "mgPerUnit": 600
+       }
+      ],
+      "toleranceOver": 0.2
+     }
+    },
+    {
+     "speciesFamilies": [
+      "SMALL_RUMINANT"
+     ],
+     "targetCodes": [
+      "FLUKES"
+     ],
+     "spec": {
+      "basis": "PER_KG",
+      "unitKind": "WHOLE_HALF",
+      "unitLabelBn": "বোলাস",
+      "ingredients": [
+       {
+        "name": "Albendazole",
+        "mgPerKg": 7.5,
+        "mgPerUnit": 600
+       }
+      ],
+      "toleranceOver": 0.2
+     }
+    },
+    {
+     "speciesFamilies": [
+      "PET"
+     ],
+     "targetCodes": [
+      "GI_HELMINTHS"
+     ],
+     "spec": {
+      "basis": "PER_KG",
+      "unitKind": "WHOLE_HALF",
+      "unitLabelBn": "বোলাস",
+      "ingredients": [
+       {
+        "name": "Albendazole",
+        "mgPerKg": 15,
+        "mgPerUnit": 600
+       }
+      ],
+      "toleranceOver": 0.2
+     }
+    }
+   ],
+   "source": "albendazole bolus: cattle 7.5/fluke 10, small ruminant 5/7.5, pets 15 mg/kg (Almex-Vet and Benazole labels)"
+  },
+  {
+   "code": "DW_ALBION_BENDOL_AL_BOLU_600_MG",
+   "entries": [
+    {
+     "speciesFamilies": [
+      "CATTLE"
+     ],
+     "targetCodes": [
+      "GI_HELMINTHS"
+     ],
+     "spec": {
+      "basis": "PER_KG",
+      "unitKind": "WHOLE_HALF",
+      "unitLabelBn": "বোলাস",
+      "ingredients": [
+       {
+        "name": "Albendazole",
+        "mgPerKg": 7.5,
+        "mgPerUnit": 600
+       }
+      ],
+      "toleranceOver": 0.2
+     }
+    },
+    {
+     "speciesFamilies": [
+      "CATTLE"
+     ],
+     "targetCodes": [
+      "FLUKES"
+     ],
+     "spec": {
+      "basis": "PER_KG",
+      "unitKind": "WHOLE_HALF",
+      "unitLabelBn": "বোলাস",
+      "ingredients": [
+       {
+        "name": "Albendazole",
+        "mgPerKg": 10,
+        "mgPerUnit": 600
+       }
+      ],
+      "toleranceOver": 0.2
+     }
+    },
+    {
+     "speciesFamilies": [
+      "SMALL_RUMINANT"
+     ],
+     "targetCodes": [
+      "GI_HELMINTHS"
+     ],
+     "spec": {
+      "basis": "PER_KG",
+      "unitKind": "WHOLE_HALF",
+      "unitLabelBn": "বোলাস",
+      "ingredients": [
+       {
+        "name": "Albendazole",
+        "mgPerKg": 5,
+        "mgPerUnit": 600
+       }
+      ],
+      "toleranceOver": 0.2
+     }
+    },
+    {
+     "speciesFamilies": [
+      "SMALL_RUMINANT"
+     ],
+     "targetCodes": [
+      "FLUKES"
+     ],
+     "spec": {
+      "basis": "PER_KG",
+      "unitKind": "WHOLE_HALF",
+      "unitLabelBn": "বোলাস",
+      "ingredients": [
+       {
+        "name": "Albendazole",
+        "mgPerKg": 7.5,
+        "mgPerUnit": 600
+       }
+      ],
+      "toleranceOver": 0.2
+     }
+    },
+    {
+     "speciesFamilies": [
+      "PET"
+     ],
+     "targetCodes": [
+      "GI_HELMINTHS"
+     ],
+     "spec": {
+      "basis": "PER_KG",
+      "unitKind": "WHOLE_HALF",
+      "unitLabelBn": "বোলাস",
+      "ingredients": [
+       {
+        "name": "Albendazole",
+        "mgPerKg": 15,
+        "mgPerUnit": 600
+       }
+      ],
+      "toleranceOver": 0.2
+     }
+    }
+   ],
+   "source": "albendazole bolus: cattle 7.5/fluke 10, small ruminant 5/7.5, pets 15 mg/kg (Almex-Vet and Benazole labels)"
+  },
+  {
+   "code": "DW_BENGAL_RELABEN_BOLU_600_MG",
+   "entries": [
+    {
+     "speciesFamilies": [
+      "CATTLE"
+     ],
+     "targetCodes": [
+      "GI_HELMINTHS"
+     ],
+     "spec": {
+      "basis": "PER_KG",
+      "unitKind": "WHOLE_HALF",
+      "unitLabelBn": "বোলাস",
+      "ingredients": [
+       {
+        "name": "Albendazole",
+        "mgPerKg": 7.5,
+        "mgPerUnit": 600
+       }
+      ],
+      "toleranceOver": 0.2
+     }
+    },
+    {
+     "speciesFamilies": [
+      "CATTLE"
+     ],
+     "targetCodes": [
+      "FLUKES"
+     ],
+     "spec": {
+      "basis": "PER_KG",
+      "unitKind": "WHOLE_HALF",
+      "unitLabelBn": "বোলাস",
+      "ingredients": [
+       {
+        "name": "Albendazole",
+        "mgPerKg": 10,
+        "mgPerUnit": 600
+       }
+      ],
+      "toleranceOver": 0.2
+     }
+    },
+    {
+     "speciesFamilies": [
+      "SMALL_RUMINANT"
+     ],
+     "targetCodes": [
+      "GI_HELMINTHS"
+     ],
+     "spec": {
+      "basis": "PER_KG",
+      "unitKind": "WHOLE_HALF",
+      "unitLabelBn": "বোলাস",
+      "ingredients": [
+       {
+        "name": "Albendazole",
+        "mgPerKg": 5,
+        "mgPerUnit": 600
+       }
+      ],
+      "toleranceOver": 0.2
+     }
+    },
+    {
+     "speciesFamilies": [
+      "SMALL_RUMINANT"
+     ],
+     "targetCodes": [
+      "FLUKES"
+     ],
+     "spec": {
+      "basis": "PER_KG",
+      "unitKind": "WHOLE_HALF",
+      "unitLabelBn": "বোলাস",
+      "ingredients": [
+       {
+        "name": "Albendazole",
+        "mgPerKg": 7.5,
+        "mgPerUnit": 600
+       }
+      ],
+      "toleranceOver": 0.2
+     }
+    },
+    {
+     "speciesFamilies": [
+      "PET"
+     ],
+     "targetCodes": [
+      "GI_HELMINTHS"
+     ],
+     "spec": {
+      "basis": "PER_KG",
+      "unitKind": "WHOLE_HALF",
+      "unitLabelBn": "বোলাস",
+      "ingredients": [
+       {
+        "name": "Albendazole",
+        "mgPerKg": 15,
+        "mgPerUnit": 600
+       }
+      ],
+      "toleranceOver": 0.2
+     }
+    }
+   ],
+   "source": "albendazole bolus: cattle 7.5/fluke 10, small ruminant 5/7.5, pets 15 mg/kg (Almex-Vet and Benazole labels)"
+  },
+  {
+   "code": "DW_BIOPHARMA_AZOLE_VET_BOLU_600_MG",
+   "entries": [
+    {
+     "speciesFamilies": [
+      "CATTLE"
+     ],
+     "targetCodes": [
+      "GI_HELMINTHS"
+     ],
+     "spec": {
+      "basis": "PER_KG",
+      "unitKind": "WHOLE_HALF",
+      "unitLabelBn": "বোলাস",
+      "ingredients": [
+       {
+        "name": "Albendazole",
+        "mgPerKg": 7.5,
+        "mgPerUnit": 600
+       }
+      ],
+      "toleranceOver": 0.2
+     }
+    },
+    {
+     "speciesFamilies": [
+      "CATTLE"
+     ],
+     "targetCodes": [
+      "FLUKES"
+     ],
+     "spec": {
+      "basis": "PER_KG",
+      "unitKind": "WHOLE_HALF",
+      "unitLabelBn": "বোলাস",
+      "ingredients": [
+       {
+        "name": "Albendazole",
+        "mgPerKg": 10,
+        "mgPerUnit": 600
+       }
+      ],
+      "toleranceOver": 0.2
+     }
+    },
+    {
+     "speciesFamilies": [
+      "SMALL_RUMINANT"
+     ],
+     "targetCodes": [
+      "GI_HELMINTHS"
+     ],
+     "spec": {
+      "basis": "PER_KG",
+      "unitKind": "WHOLE_HALF",
+      "unitLabelBn": "বোলাস",
+      "ingredients": [
+       {
+        "name": "Albendazole",
+        "mgPerKg": 5,
+        "mgPerUnit": 600
+       }
+      ],
+      "toleranceOver": 0.2
+     }
+    },
+    {
+     "speciesFamilies": [
+      "SMALL_RUMINANT"
+     ],
+     "targetCodes": [
+      "FLUKES"
+     ],
+     "spec": {
+      "basis": "PER_KG",
+      "unitKind": "WHOLE_HALF",
+      "unitLabelBn": "বোলাস",
+      "ingredients": [
+       {
+        "name": "Albendazole",
+        "mgPerKg": 7.5,
+        "mgPerUnit": 600
+       }
+      ],
+      "toleranceOver": 0.2
+     }
+    },
+    {
+     "speciesFamilies": [
+      "PET"
+     ],
+     "targetCodes": [
+      "GI_HELMINTHS"
+     ],
+     "spec": {
+      "basis": "PER_KG",
+      "unitKind": "WHOLE_HALF",
+      "unitLabelBn": "বোলাস",
+      "ingredients": [
+       {
+        "name": "Albendazole",
+        "mgPerKg": 15,
+        "mgPerUnit": 600
+       }
+      ],
+      "toleranceOver": 0.2
+     }
+    }
+   ],
+   "source": "albendazole bolus: cattle 7.5/fluke 10, small ruminant 5/7.5, pets 15 mg/kg (Almex-Vet and Benazole labels)"
+  },
+  {
+   "code": "DW_BRIDGE_BRE_ZOL_BOLU_600_MG",
+   "entries": [
+    {
+     "speciesFamilies": [
+      "CATTLE"
+     ],
+     "targetCodes": [
+      "GI_HELMINTHS"
+     ],
+     "spec": {
+      "basis": "PER_KG",
+      "unitKind": "WHOLE_HALF",
+      "unitLabelBn": "বোলাস",
+      "ingredients": [
+       {
+        "name": "Albendazole",
+        "mgPerKg": 7.5,
+        "mgPerUnit": 600
+       }
+      ],
+      "toleranceOver": 0.2
+     }
+    },
+    {
+     "speciesFamilies": [
+      "CATTLE"
+     ],
+     "targetCodes": [
+      "FLUKES"
+     ],
+     "spec": {
+      "basis": "PER_KG",
+      "unitKind": "WHOLE_HALF",
+      "unitLabelBn": "বোলাস",
+      "ingredients": [
+       {
+        "name": "Albendazole",
+        "mgPerKg": 10,
+        "mgPerUnit": 600
+       }
+      ],
+      "toleranceOver": 0.2
+     }
+    },
+    {
+     "speciesFamilies": [
+      "SMALL_RUMINANT"
+     ],
+     "targetCodes": [
+      "GI_HELMINTHS"
+     ],
+     "spec": {
+      "basis": "PER_KG",
+      "unitKind": "WHOLE_HALF",
+      "unitLabelBn": "বোলাস",
+      "ingredients": [
+       {
+        "name": "Albendazole",
+        "mgPerKg": 5,
+        "mgPerUnit": 600
+       }
+      ],
+      "toleranceOver": 0.2
+     }
+    },
+    {
+     "speciesFamilies": [
+      "SMALL_RUMINANT"
+     ],
+     "targetCodes": [
+      "FLUKES"
+     ],
+     "spec": {
+      "basis": "PER_KG",
+      "unitKind": "WHOLE_HALF",
+      "unitLabelBn": "বোলাস",
+      "ingredients": [
+       {
+        "name": "Albendazole",
+        "mgPerKg": 7.5,
+        "mgPerUnit": 600
+       }
+      ],
+      "toleranceOver": 0.2
+     }
+    },
+    {
+     "speciesFamilies": [
+      "PET"
+     ],
+     "targetCodes": [
+      "GI_HELMINTHS"
+     ],
+     "spec": {
+      "basis": "PER_KG",
+      "unitKind": "WHOLE_HALF",
+      "unitLabelBn": "বোলাস",
+      "ingredients": [
+       {
+        "name": "Albendazole",
+        "mgPerKg": 15,
+        "mgPerUnit": 600
+       }
+      ],
+      "toleranceOver": 0.2
+     }
+    }
+   ],
+   "source": "albendazole bolus: cattle 7.5/fluke 10, small ruminant 5/7.5, pets 15 mg/kg (Almex-Vet and Benazole labels)"
+  },
+  {
+   "code": "DW_CHEMIST_ALBENCID_BOLU_600_MG",
+   "entries": [
+    {
+     "speciesFamilies": [
+      "CATTLE"
+     ],
+     "targetCodes": [
+      "GI_HELMINTHS"
+     ],
+     "spec": {
+      "basis": "PER_KG",
+      "unitKind": "WHOLE_HALF",
+      "unitLabelBn": "বোলাস",
+      "ingredients": [
+       {
+        "name": "Albendazole",
+        "mgPerKg": 7.5,
+        "mgPerUnit": 600
+       }
+      ],
+      "toleranceOver": 0.2
+     }
+    },
+    {
+     "speciesFamilies": [
+      "CATTLE"
+     ],
+     "targetCodes": [
+      "FLUKES"
+     ],
+     "spec": {
+      "basis": "PER_KG",
+      "unitKind": "WHOLE_HALF",
+      "unitLabelBn": "বোলাস",
+      "ingredients": [
+       {
+        "name": "Albendazole",
+        "mgPerKg": 10,
+        "mgPerUnit": 600
+       }
+      ],
+      "toleranceOver": 0.2
+     }
+    },
+    {
+     "speciesFamilies": [
+      "SMALL_RUMINANT"
+     ],
+     "targetCodes": [
+      "GI_HELMINTHS"
+     ],
+     "spec": {
+      "basis": "PER_KG",
+      "unitKind": "WHOLE_HALF",
+      "unitLabelBn": "বোলাস",
+      "ingredients": [
+       {
+        "name": "Albendazole",
+        "mgPerKg": 5,
+        "mgPerUnit": 600
+       }
+      ],
+      "toleranceOver": 0.2
+     }
+    },
+    {
+     "speciesFamilies": [
+      "SMALL_RUMINANT"
+     ],
+     "targetCodes": [
+      "FLUKES"
+     ],
+     "spec": {
+      "basis": "PER_KG",
+      "unitKind": "WHOLE_HALF",
+      "unitLabelBn": "বোলাস",
+      "ingredients": [
+       {
+        "name": "Albendazole",
+        "mgPerKg": 7.5,
+        "mgPerUnit": 600
+       }
+      ],
+      "toleranceOver": 0.2
+     }
+    },
+    {
+     "speciesFamilies": [
+      "PET"
+     ],
+     "targetCodes": [
+      "GI_HELMINTHS"
+     ],
+     "spec": {
+      "basis": "PER_KG",
+      "unitKind": "WHOLE_HALF",
+      "unitLabelBn": "বোলাস",
+      "ingredients": [
+       {
+        "name": "Albendazole",
+        "mgPerKg": 15,
+        "mgPerUnit": 600
+       }
+      ],
+      "toleranceOver": 0.2
+     }
+    }
+   ],
+   "source": "albendazole bolus: cattle 7.5/fluke 10, small ruminant 5/7.5, pets 15 mg/kg (Almex-Vet and Benazole labels)"
+  },
+  {
+   "code": "DW_ETHICAL_ALZOL_BOLU_600_MG",
+   "entries": [
+    {
+     "speciesFamilies": [
+      "CATTLE"
+     ],
+     "targetCodes": [
+      "GI_HELMINTHS"
+     ],
+     "spec": {
+      "basis": "PER_KG",
+      "unitKind": "WHOLE_HALF",
+      "unitLabelBn": "বোলাস",
+      "ingredients": [
+       {
+        "name": "Albendazole",
+        "mgPerKg": 7.5,
+        "mgPerUnit": 600
+       }
+      ],
+      "toleranceOver": 0.2
+     }
+    },
+    {
+     "speciesFamilies": [
+      "CATTLE"
+     ],
+     "targetCodes": [
+      "FLUKES"
+     ],
+     "spec": {
+      "basis": "PER_KG",
+      "unitKind": "WHOLE_HALF",
+      "unitLabelBn": "বোলাস",
+      "ingredients": [
+       {
+        "name": "Albendazole",
+        "mgPerKg": 10,
+        "mgPerUnit": 600
+       }
+      ],
+      "toleranceOver": 0.2
+     }
+    },
+    {
+     "speciesFamilies": [
+      "SMALL_RUMINANT"
+     ],
+     "targetCodes": [
+      "GI_HELMINTHS"
+     ],
+     "spec": {
+      "basis": "PER_KG",
+      "unitKind": "WHOLE_HALF",
+      "unitLabelBn": "বোলাস",
+      "ingredients": [
+       {
+        "name": "Albendazole",
+        "mgPerKg": 5,
+        "mgPerUnit": 600
+       }
+      ],
+      "toleranceOver": 0.2
+     }
+    },
+    {
+     "speciesFamilies": [
+      "SMALL_RUMINANT"
+     ],
+     "targetCodes": [
+      "FLUKES"
+     ],
+     "spec": {
+      "basis": "PER_KG",
+      "unitKind": "WHOLE_HALF",
+      "unitLabelBn": "বোলাস",
+      "ingredients": [
+       {
+        "name": "Albendazole",
+        "mgPerKg": 7.5,
+        "mgPerUnit": 600
+       }
+      ],
+      "toleranceOver": 0.2
+     }
+    },
+    {
+     "speciesFamilies": [
+      "PET"
+     ],
+     "targetCodes": [
+      "GI_HELMINTHS"
+     ],
+     "spec": {
+      "basis": "PER_KG",
+      "unitKind": "WHOLE_HALF",
+      "unitLabelBn": "বোলাস",
+      "ingredients": [
+       {
+        "name": "Albendazole",
+        "mgPerKg": 15,
+        "mgPerUnit": 600
+       }
+      ],
+      "toleranceOver": 0.2
+     }
+    }
+   ],
+   "source": "albendazole bolus: cattle 7.5/fluke 10, small ruminant 5/7.5, pets 15 mg/kg (Almex-Vet and Benazole labels)"
+  },
+  {
+   "code": "DW_ESKAYEF_ALBEN_VET_BOLU_600_MG",
+   "entries": [
+    {
+     "speciesFamilies": [
+      "CATTLE"
+     ],
+     "targetCodes": [
+      "GI_HELMINTHS"
+     ],
+     "spec": {
+      "basis": "PER_KG",
+      "unitKind": "WHOLE_HALF",
+      "unitLabelBn": "বোলাস",
+      "ingredients": [
+       {
+        "name": "Albendazole",
+        "mgPerKg": 7.5,
+        "mgPerUnit": 600
+       }
+      ],
+      "toleranceOver": 0.2
+     }
+    },
+    {
+     "speciesFamilies": [
+      "CATTLE"
+     ],
+     "targetCodes": [
+      "FLUKES"
+     ],
+     "spec": {
+      "basis": "PER_KG",
+      "unitKind": "WHOLE_HALF",
+      "unitLabelBn": "বোলাস",
+      "ingredients": [
+       {
+        "name": "Albendazole",
+        "mgPerKg": 10,
+        "mgPerUnit": 600
+       }
+      ],
+      "toleranceOver": 0.2
+     }
+    },
+    {
+     "speciesFamilies": [
+      "SMALL_RUMINANT"
+     ],
+     "targetCodes": [
+      "GI_HELMINTHS"
+     ],
+     "spec": {
+      "basis": "PER_KG",
+      "unitKind": "WHOLE_HALF",
+      "unitLabelBn": "বোলাস",
+      "ingredients": [
+       {
+        "name": "Albendazole",
+        "mgPerKg": 5,
+        "mgPerUnit": 600
+       }
+      ],
+      "toleranceOver": 0.2
+     }
+    },
+    {
+     "speciesFamilies": [
+      "SMALL_RUMINANT"
+     ],
+     "targetCodes": [
+      "FLUKES"
+     ],
+     "spec": {
+      "basis": "PER_KG",
+      "unitKind": "WHOLE_HALF",
+      "unitLabelBn": "বোলাস",
+      "ingredients": [
+       {
+        "name": "Albendazole",
+        "mgPerKg": 7.5,
+        "mgPerUnit": 600
+       }
+      ],
+      "toleranceOver": 0.2
+     }
+    },
+    {
+     "speciesFamilies": [
+      "PET"
+     ],
+     "targetCodes": [
+      "GI_HELMINTHS"
+     ],
+     "spec": {
+      "basis": "PER_KG",
+      "unitKind": "WHOLE_HALF",
+      "unitLabelBn": "বোলাস",
+      "ingredients": [
+       {
+        "name": "Albendazole",
+        "mgPerKg": 15,
+        "mgPerUnit": 600
+       }
+      ],
+      "toleranceOver": 0.2
+     }
+    }
+   ],
+   "source": "albendazole bolus: cattle 7.5/fluke 10, small ruminant 5/7.5, pets 15 mg/kg (Almex-Vet and Benazole labels)"
+  },
+  {
+   "code": "DW_FNF_ALVET_BOLU_600_MG",
+   "entries": [
+    {
+     "speciesFamilies": [
+      "CATTLE"
+     ],
+     "targetCodes": [
+      "GI_HELMINTHS"
+     ],
+     "spec": {
+      "basis": "PER_KG",
+      "unitKind": "WHOLE_HALF",
+      "unitLabelBn": "বোলাস",
+      "ingredients": [
+       {
+        "name": "Albendazole",
+        "mgPerKg": 7.5,
+        "mgPerUnit": 600
+       }
+      ],
+      "toleranceOver": 0.2
+     }
+    },
+    {
+     "speciesFamilies": [
+      "CATTLE"
+     ],
+     "targetCodes": [
+      "FLUKES"
+     ],
+     "spec": {
+      "basis": "PER_KG",
+      "unitKind": "WHOLE_HALF",
+      "unitLabelBn": "বোলাস",
+      "ingredients": [
+       {
+        "name": "Albendazole",
+        "mgPerKg": 10,
+        "mgPerUnit": 600
+       }
+      ],
+      "toleranceOver": 0.2
+     }
+    },
+    {
+     "speciesFamilies": [
+      "SMALL_RUMINANT"
+     ],
+     "targetCodes": [
+      "GI_HELMINTHS"
+     ],
+     "spec": {
+      "basis": "PER_KG",
+      "unitKind": "WHOLE_HALF",
+      "unitLabelBn": "বোলাস",
+      "ingredients": [
+       {
+        "name": "Albendazole",
+        "mgPerKg": 5,
+        "mgPerUnit": 600
+       }
+      ],
+      "toleranceOver": 0.2
+     }
+    },
+    {
+     "speciesFamilies": [
+      "SMALL_RUMINANT"
+     ],
+     "targetCodes": [
+      "FLUKES"
+     ],
+     "spec": {
+      "basis": "PER_KG",
+      "unitKind": "WHOLE_HALF",
+      "unitLabelBn": "বোলাস",
+      "ingredients": [
+       {
+        "name": "Albendazole",
+        "mgPerKg": 7.5,
+        "mgPerUnit": 600
+       }
+      ],
+      "toleranceOver": 0.2
+     }
+    },
+    {
+     "speciesFamilies": [
+      "PET"
+     ],
+     "targetCodes": [
+      "GI_HELMINTHS"
+     ],
+     "spec": {
+      "basis": "PER_KG",
+      "unitKind": "WHOLE_HALF",
+      "unitLabelBn": "বোলাস",
+      "ingredients": [
+       {
+        "name": "Albendazole",
+        "mgPerKg": 15,
+        "mgPerUnit": 600
+       }
+      ],
+      "toleranceOver": 0.2
+     }
+    }
+   ],
+   "source": "albendazole bolus: cattle 7.5/fluke 10, small ruminant 5/7.5, pets 15 mg/kg (Almex-Vet and Benazole labels)"
+  },
+  {
+   "code": "DW_GENTRY_ALREXVET_BOLU_600_MG",
+   "entries": [
+    {
+     "speciesFamilies": [
+      "CATTLE"
+     ],
+     "targetCodes": [
+      "GI_HELMINTHS"
+     ],
+     "spec": {
+      "basis": "PER_KG",
+      "unitKind": "WHOLE_HALF",
+      "unitLabelBn": "বোলাস",
+      "ingredients": [
+       {
+        "name": "Albendazole",
+        "mgPerKg": 7.5,
+        "mgPerUnit": 600
+       }
+      ],
+      "toleranceOver": 0.2
+     }
+    },
+    {
+     "speciesFamilies": [
+      "CATTLE"
+     ],
+     "targetCodes": [
+      "FLUKES"
+     ],
+     "spec": {
+      "basis": "PER_KG",
+      "unitKind": "WHOLE_HALF",
+      "unitLabelBn": "বোলাস",
+      "ingredients": [
+       {
+        "name": "Albendazole",
+        "mgPerKg": 10,
+        "mgPerUnit": 600
+       }
+      ],
+      "toleranceOver": 0.2
+     }
+    },
+    {
+     "speciesFamilies": [
+      "SMALL_RUMINANT"
+     ],
+     "targetCodes": [
+      "GI_HELMINTHS"
+     ],
+     "spec": {
+      "basis": "PER_KG",
+      "unitKind": "WHOLE_HALF",
+      "unitLabelBn": "বোলাস",
+      "ingredients": [
+       {
+        "name": "Albendazole",
+        "mgPerKg": 5,
+        "mgPerUnit": 600
+       }
+      ],
+      "toleranceOver": 0.2
+     }
+    },
+    {
+     "speciesFamilies": [
+      "SMALL_RUMINANT"
+     ],
+     "targetCodes": [
+      "FLUKES"
+     ],
+     "spec": {
+      "basis": "PER_KG",
+      "unitKind": "WHOLE_HALF",
+      "unitLabelBn": "বোলাস",
+      "ingredients": [
+       {
+        "name": "Albendazole",
+        "mgPerKg": 7.5,
+        "mgPerUnit": 600
+       }
+      ],
+      "toleranceOver": 0.2
+     }
+    },
+    {
+     "speciesFamilies": [
+      "PET"
+     ],
+     "targetCodes": [
+      "GI_HELMINTHS"
+     ],
+     "spec": {
+      "basis": "PER_KG",
+      "unitKind": "WHOLE_HALF",
+      "unitLabelBn": "বোলাস",
+      "ingredients": [
+       {
+        "name": "Albendazole",
+        "mgPerKg": 15,
+        "mgPerUnit": 600
+       }
+      ],
+      "toleranceOver": 0.2
+     }
+    }
+   ],
+   "source": "albendazole bolus: cattle 7.5/fluke 10, small ruminant 5/7.5, pets 15 mg/kg (Almex-Vet and Benazole labels)"
+  },
+  {
+   "code": "DW_GLOBE_ALMAVET_BOLU_600_MG",
+   "entries": [
+    {
+     "speciesFamilies": [
+      "CATTLE"
+     ],
+     "targetCodes": [
+      "GI_HELMINTHS"
+     ],
+     "spec": {
+      "basis": "PER_KG",
+      "unitKind": "WHOLE_HALF",
+      "unitLabelBn": "বোলাস",
+      "ingredients": [
+       {
+        "name": "Albendazole",
+        "mgPerKg": 7.5,
+        "mgPerUnit": 600
+       }
+      ],
+      "toleranceOver": 0.2
+     }
+    },
+    {
+     "speciesFamilies": [
+      "CATTLE"
+     ],
+     "targetCodes": [
+      "FLUKES"
+     ],
+     "spec": {
+      "basis": "PER_KG",
+      "unitKind": "WHOLE_HALF",
+      "unitLabelBn": "বোলাস",
+      "ingredients": [
+       {
+        "name": "Albendazole",
+        "mgPerKg": 10,
+        "mgPerUnit": 600
+       }
+      ],
+      "toleranceOver": 0.2
+     }
+    },
+    {
+     "speciesFamilies": [
+      "SMALL_RUMINANT"
+     ],
+     "targetCodes": [
+      "GI_HELMINTHS"
+     ],
+     "spec": {
+      "basis": "PER_KG",
+      "unitKind": "WHOLE_HALF",
+      "unitLabelBn": "বোলাস",
+      "ingredients": [
+       {
+        "name": "Albendazole",
+        "mgPerKg": 5,
+        "mgPerUnit": 600
+       }
+      ],
+      "toleranceOver": 0.2
+     }
+    },
+    {
+     "speciesFamilies": [
+      "SMALL_RUMINANT"
+     ],
+     "targetCodes": [
+      "FLUKES"
+     ],
+     "spec": {
+      "basis": "PER_KG",
+      "unitKind": "WHOLE_HALF",
+      "unitLabelBn": "বোলাস",
+      "ingredients": [
+       {
+        "name": "Albendazole",
+        "mgPerKg": 7.5,
+        "mgPerUnit": 600
+       }
+      ],
+      "toleranceOver": 0.2
+     }
+    },
+    {
+     "speciesFamilies": [
+      "PET"
+     ],
+     "targetCodes": [
+      "GI_HELMINTHS"
+     ],
+     "spec": {
+      "basis": "PER_KG",
+      "unitKind": "WHOLE_HALF",
+      "unitLabelBn": "বোলাস",
+      "ingredients": [
+       {
+        "name": "Albendazole",
+        "mgPerKg": 15,
+        "mgPerUnit": 600
+       }
+      ],
+      "toleranceOver": 0.2
+     }
+    }
+   ],
+   "source": "albendazole bolus: cattle 7.5/fluke 10, small ruminant 5/7.5, pets 15 mg/kg (Almex-Vet and Benazole labels)"
+  },
+  {
+   "code": "DW_INCEPTA_HELMIBAN_VET_BOLU_600_MG",
+   "entries": [
+    {
+     "speciesFamilies": [
+      "CATTLE"
+     ],
+     "targetCodes": [
+      "GI_HELMINTHS"
+     ],
+     "spec": {
+      "basis": "PER_KG",
+      "unitKind": "WHOLE_HALF",
+      "unitLabelBn": "বোলাস",
+      "ingredients": [
+       {
+        "name": "Albendazole",
+        "mgPerKg": 7.5,
+        "mgPerUnit": 600
+       }
+      ],
+      "toleranceOver": 0.2
+     }
+    },
+    {
+     "speciesFamilies": [
+      "CATTLE"
+     ],
+     "targetCodes": [
+      "FLUKES"
+     ],
+     "spec": {
+      "basis": "PER_KG",
+      "unitKind": "WHOLE_HALF",
+      "unitLabelBn": "বোলাস",
+      "ingredients": [
+       {
+        "name": "Albendazole",
+        "mgPerKg": 10,
+        "mgPerUnit": 600
+       }
+      ],
+      "toleranceOver": 0.2
+     }
+    },
+    {
+     "speciesFamilies": [
+      "SMALL_RUMINANT"
+     ],
+     "targetCodes": [
+      "GI_HELMINTHS"
+     ],
+     "spec": {
+      "basis": "PER_KG",
+      "unitKind": "WHOLE_HALF",
+      "unitLabelBn": "বোলাস",
+      "ingredients": [
+       {
+        "name": "Albendazole",
+        "mgPerKg": 5,
+        "mgPerUnit": 600
+       }
+      ],
+      "toleranceOver": 0.2
+     }
+    },
+    {
+     "speciesFamilies": [
+      "SMALL_RUMINANT"
+     ],
+     "targetCodes": [
+      "FLUKES"
+     ],
+     "spec": {
+      "basis": "PER_KG",
+      "unitKind": "WHOLE_HALF",
+      "unitLabelBn": "বোলাস",
+      "ingredients": [
+       {
+        "name": "Albendazole",
+        "mgPerKg": 7.5,
+        "mgPerUnit": 600
+       }
+      ],
+      "toleranceOver": 0.2
+     }
+    },
+    {
+     "speciesFamilies": [
+      "PET"
+     ],
+     "targetCodes": [
+      "GI_HELMINTHS"
+     ],
+     "spec": {
+      "basis": "PER_KG",
+      "unitKind": "WHOLE_HALF",
+      "unitLabelBn": "বোলাস",
+      "ingredients": [
+       {
+        "name": "Albendazole",
+        "mgPerKg": 15,
+        "mgPerUnit": 600
+       }
+      ],
+      "toleranceOver": 0.2
+     }
+    }
+   ],
+   "source": "albendazole bolus: cattle 7.5/fluke 10, small ruminant 5/7.5, pets 15 mg/kg (Almex-Vet and Benazole labels)"
+  },
+  {
+   "code": "DW_JAYSON_ELMIN_BOLU_600_MG",
+   "entries": [
+    {
+     "speciesFamilies": [
+      "CATTLE"
+     ],
+     "targetCodes": [
+      "GI_HELMINTHS"
+     ],
+     "spec": {
+      "basis": "PER_KG",
+      "unitKind": "WHOLE_HALF",
+      "unitLabelBn": "বোলাস",
+      "ingredients": [
+       {
+        "name": "Albendazole",
+        "mgPerKg": 7.5,
+        "mgPerUnit": 600
+       }
+      ],
+      "toleranceOver": 0.2
+     }
+    },
+    {
+     "speciesFamilies": [
+      "CATTLE"
+     ],
+     "targetCodes": [
+      "FLUKES"
+     ],
+     "spec": {
+      "basis": "PER_KG",
+      "unitKind": "WHOLE_HALF",
+      "unitLabelBn": "বোলাস",
+      "ingredients": [
+       {
+        "name": "Albendazole",
+        "mgPerKg": 10,
+        "mgPerUnit": 600
+       }
+      ],
+      "toleranceOver": 0.2
+     }
+    },
+    {
+     "speciesFamilies": [
+      "SMALL_RUMINANT"
+     ],
+     "targetCodes": [
+      "GI_HELMINTHS"
+     ],
+     "spec": {
+      "basis": "PER_KG",
+      "unitKind": "WHOLE_HALF",
+      "unitLabelBn": "বোলাস",
+      "ingredients": [
+       {
+        "name": "Albendazole",
+        "mgPerKg": 5,
+        "mgPerUnit": 600
+       }
+      ],
+      "toleranceOver": 0.2
+     }
+    },
+    {
+     "speciesFamilies": [
+      "SMALL_RUMINANT"
+     ],
+     "targetCodes": [
+      "FLUKES"
+     ],
+     "spec": {
+      "basis": "PER_KG",
+      "unitKind": "WHOLE_HALF",
+      "unitLabelBn": "বোলাস",
+      "ingredients": [
+       {
+        "name": "Albendazole",
+        "mgPerKg": 7.5,
+        "mgPerUnit": 600
+       }
+      ],
+      "toleranceOver": 0.2
+     }
+    },
+    {
+     "speciesFamilies": [
+      "PET"
+     ],
+     "targetCodes": [
+      "GI_HELMINTHS"
+     ],
+     "spec": {
+      "basis": "PER_KG",
+      "unitKind": "WHOLE_HALF",
+      "unitLabelBn": "বোলাস",
+      "ingredients": [
+       {
+        "name": "Albendazole",
+        "mgPerKg": 15,
+        "mgPerUnit": 600
+       }
+      ],
+      "toleranceOver": 0.2
+     }
+    }
+   ],
+   "source": "albendazole bolus: cattle 7.5/fluke 10, small ruminant 5/7.5, pets 15 mg/kg (Almex-Vet and Benazole labels)"
+  },
+  {
+   "code": "DW_KEMIKO_ADZE_VET_BOLU_600_MG",
+   "entries": [
+    {
+     "speciesFamilies": [
+      "CATTLE"
+     ],
+     "targetCodes": [
+      "GI_HELMINTHS"
+     ],
+     "spec": {
+      "basis": "PER_KG",
+      "unitKind": "WHOLE_HALF",
+      "unitLabelBn": "বোলাস",
+      "ingredients": [
+       {
+        "name": "Albendazole",
+        "mgPerKg": 7.5,
+        "mgPerUnit": 600
+       }
+      ],
+      "toleranceOver": 0.2
+     }
+    },
+    {
+     "speciesFamilies": [
+      "CATTLE"
+     ],
+     "targetCodes": [
+      "FLUKES"
+     ],
+     "spec": {
+      "basis": "PER_KG",
+      "unitKind": "WHOLE_HALF",
+      "unitLabelBn": "বোলাস",
+      "ingredients": [
+       {
+        "name": "Albendazole",
+        "mgPerKg": 10,
+        "mgPerUnit": 600
+       }
+      ],
+      "toleranceOver": 0.2
+     }
+    },
+    {
+     "speciesFamilies": [
+      "SMALL_RUMINANT"
+     ],
+     "targetCodes": [
+      "GI_HELMINTHS"
+     ],
+     "spec": {
+      "basis": "PER_KG",
+      "unitKind": "WHOLE_HALF",
+      "unitLabelBn": "বোলাস",
+      "ingredients": [
+       {
+        "name": "Albendazole",
+        "mgPerKg": 5,
+        "mgPerUnit": 600
+       }
+      ],
+      "toleranceOver": 0.2
+     }
+    },
+    {
+     "speciesFamilies": [
+      "SMALL_RUMINANT"
+     ],
+     "targetCodes": [
+      "FLUKES"
+     ],
+     "spec": {
+      "basis": "PER_KG",
+      "unitKind": "WHOLE_HALF",
+      "unitLabelBn": "বোলাস",
+      "ingredients": [
+       {
+        "name": "Albendazole",
+        "mgPerKg": 7.5,
+        "mgPerUnit": 600
+       }
+      ],
+      "toleranceOver": 0.2
+     }
+    },
+    {
+     "speciesFamilies": [
+      "PET"
+     ],
+     "targetCodes": [
+      "GI_HELMINTHS"
+     ],
+     "spec": {
+      "basis": "PER_KG",
+      "unitKind": "WHOLE_HALF",
+      "unitLabelBn": "বোলাস",
+      "ingredients": [
+       {
+        "name": "Albendazole",
+        "mgPerKg": 15,
+        "mgPerUnit": 600
+       }
+      ],
+      "toleranceOver": 0.2
+     }
+    }
+   ],
+   "source": "albendazole bolus: cattle 7.5/fluke 10, small ruminant 5/7.5, pets 15 mg/kg (Almex-Vet and Benazole labels)"
+  },
+  {
+   "code": "DW_MEDIVET_WORMET_VET_BOLU_600_MG",
+   "entries": [
+    {
+     "speciesFamilies": [
+      "CATTLE"
+     ],
+     "targetCodes": [
+      "GI_HELMINTHS"
+     ],
+     "spec": {
+      "basis": "PER_KG",
+      "unitKind": "WHOLE_HALF",
+      "unitLabelBn": "বোলাস",
+      "ingredients": [
+       {
+        "name": "Albendazole",
+        "mgPerKg": 7.5,
+        "mgPerUnit": 600
+       }
+      ],
+      "toleranceOver": 0.2
+     }
+    },
+    {
+     "speciesFamilies": [
+      "CATTLE"
+     ],
+     "targetCodes": [
+      "FLUKES"
+     ],
+     "spec": {
+      "basis": "PER_KG",
+      "unitKind": "WHOLE_HALF",
+      "unitLabelBn": "বোলাস",
+      "ingredients": [
+       {
+        "name": "Albendazole",
+        "mgPerKg": 10,
+        "mgPerUnit": 600
+       }
+      ],
+      "toleranceOver": 0.2
+     }
+    },
+    {
+     "speciesFamilies": [
+      "SMALL_RUMINANT"
+     ],
+     "targetCodes": [
+      "GI_HELMINTHS"
+     ],
+     "spec": {
+      "basis": "PER_KG",
+      "unitKind": "WHOLE_HALF",
+      "unitLabelBn": "বোলাস",
+      "ingredients": [
+       {
+        "name": "Albendazole",
+        "mgPerKg": 5,
+        "mgPerUnit": 600
+       }
+      ],
+      "toleranceOver": 0.2
+     }
+    },
+    {
+     "speciesFamilies": [
+      "SMALL_RUMINANT"
+     ],
+     "targetCodes": [
+      "FLUKES"
+     ],
+     "spec": {
+      "basis": "PER_KG",
+      "unitKind": "WHOLE_HALF",
+      "unitLabelBn": "বোলাস",
+      "ingredients": [
+       {
+        "name": "Albendazole",
+        "mgPerKg": 7.5,
+        "mgPerUnit": 600
+       }
+      ],
+      "toleranceOver": 0.2
+     }
+    },
+    {
+     "speciesFamilies": [
+      "PET"
+     ],
+     "targetCodes": [
+      "GI_HELMINTHS"
+     ],
+     "spec": {
+      "basis": "PER_KG",
+      "unitKind": "WHOLE_HALF",
+      "unitLabelBn": "বোলাস",
+      "ingredients": [
+       {
+        "name": "Albendazole",
+        "mgPerKg": 15,
+        "mgPerUnit": 600
+       }
+      ],
+      "toleranceOver": 0.2
+     }
+    }
+   ],
+   "source": "albendazole bolus: cattle 7.5/fluke 10, small ruminant 5/7.5, pets 15 mg/kg (Almex-Vet and Benazole labels)"
+  },
+  {
+   "code": "DW_NAVANA_WORM_KILL_BOLU_600_MG",
+   "entries": [
+    {
+     "speciesFamilies": [
+      "CATTLE"
+     ],
+     "targetCodes": [
+      "GI_HELMINTHS"
+     ],
+     "spec": {
+      "basis": "PER_KG",
+      "unitKind": "WHOLE_HALF",
+      "unitLabelBn": "বোলাস",
+      "ingredients": [
+       {
+        "name": "Albendazole",
+        "mgPerKg": 7.5,
+        "mgPerUnit": 600
+       }
+      ],
+      "toleranceOver": 0.2
+     }
+    },
+    {
+     "speciesFamilies": [
+      "CATTLE"
+     ],
+     "targetCodes": [
+      "FLUKES"
+     ],
+     "spec": {
+      "basis": "PER_KG",
+      "unitKind": "WHOLE_HALF",
+      "unitLabelBn": "বোলাস",
+      "ingredients": [
+       {
+        "name": "Albendazole",
+        "mgPerKg": 10,
+        "mgPerUnit": 600
+       }
+      ],
+      "toleranceOver": 0.2
+     }
+    },
+    {
+     "speciesFamilies": [
+      "SMALL_RUMINANT"
+     ],
+     "targetCodes": [
+      "GI_HELMINTHS"
+     ],
+     "spec": {
+      "basis": "PER_KG",
+      "unitKind": "WHOLE_HALF",
+      "unitLabelBn": "বোলাস",
+      "ingredients": [
+       {
+        "name": "Albendazole",
+        "mgPerKg": 5,
+        "mgPerUnit": 600
+       }
+      ],
+      "toleranceOver": 0.2
+     }
+    },
+    {
+     "speciesFamilies": [
+      "SMALL_RUMINANT"
+     ],
+     "targetCodes": [
+      "FLUKES"
+     ],
+     "spec": {
+      "basis": "PER_KG",
+      "unitKind": "WHOLE_HALF",
+      "unitLabelBn": "বোলাস",
+      "ingredients": [
+       {
+        "name": "Albendazole",
+        "mgPerKg": 7.5,
+        "mgPerUnit": 600
+       }
+      ],
+      "toleranceOver": 0.2
+     }
+    },
+    {
+     "speciesFamilies": [
+      "PET"
+     ],
+     "targetCodes": [
+      "GI_HELMINTHS"
+     ],
+     "spec": {
+      "basis": "PER_KG",
+      "unitKind": "WHOLE_HALF",
+      "unitLabelBn": "বোলাস",
+      "ingredients": [
+       {
+        "name": "Albendazole",
+        "mgPerKg": 15,
+        "mgPerUnit": 600
+       }
+      ],
+      "toleranceOver": 0.2
+     }
+    }
+   ],
+   "source": "albendazole bolus: cattle 7.5/fluke 10, small ruminant 5/7.5, pets 15 mg/kg (Almex-Vet and Benazole labels)"
+  },
+  {
+   "code": "DW_NEWTECH_NEW_DAZOLE_BOLU_600_MG",
+   "entries": [
+    {
+     "speciesFamilies": [
+      "CATTLE"
+     ],
+     "targetCodes": [
+      "GI_HELMINTHS"
+     ],
+     "spec": {
+      "basis": "PER_KG",
+      "unitKind": "WHOLE_HALF",
+      "unitLabelBn": "বোলাস",
+      "ingredients": [
+       {
+        "name": "Albendazole",
+        "mgPerKg": 7.5,
+        "mgPerUnit": 600
+       }
+      ],
+      "toleranceOver": 0.2
+     }
+    },
+    {
+     "speciesFamilies": [
+      "CATTLE"
+     ],
+     "targetCodes": [
+      "FLUKES"
+     ],
+     "spec": {
+      "basis": "PER_KG",
+      "unitKind": "WHOLE_HALF",
+      "unitLabelBn": "বোলাস",
+      "ingredients": [
+       {
+        "name": "Albendazole",
+        "mgPerKg": 10,
+        "mgPerUnit": 600
+       }
+      ],
+      "toleranceOver": 0.2
+     }
+    },
+    {
+     "speciesFamilies": [
+      "SMALL_RUMINANT"
+     ],
+     "targetCodes": [
+      "GI_HELMINTHS"
+     ],
+     "spec": {
+      "basis": "PER_KG",
+      "unitKind": "WHOLE_HALF",
+      "unitLabelBn": "বোলাস",
+      "ingredients": [
+       {
+        "name": "Albendazole",
+        "mgPerKg": 5,
+        "mgPerUnit": 600
+       }
+      ],
+      "toleranceOver": 0.2
+     }
+    },
+    {
+     "speciesFamilies": [
+      "SMALL_RUMINANT"
+     ],
+     "targetCodes": [
+      "FLUKES"
+     ],
+     "spec": {
+      "basis": "PER_KG",
+      "unitKind": "WHOLE_HALF",
+      "unitLabelBn": "বোলাস",
+      "ingredients": [
+       {
+        "name": "Albendazole",
+        "mgPerKg": 7.5,
+        "mgPerUnit": 600
+       }
+      ],
+      "toleranceOver": 0.2
+     }
+    },
+    {
+     "speciesFamilies": [
+      "PET"
+     ],
+     "targetCodes": [
+      "GI_HELMINTHS"
+     ],
+     "spec": {
+      "basis": "PER_KG",
+      "unitKind": "WHOLE_HALF",
+      "unitLabelBn": "বোলাস",
+      "ingredients": [
+       {
+        "name": "Albendazole",
+        "mgPerKg": 15,
+        "mgPerUnit": 600
+       }
+      ],
+      "toleranceOver": 0.2
+     }
+    }
+   ],
+   "source": "albendazole bolus: cattle 7.5/fluke 10, small ruminant 5/7.5, pets 15 mg/kg (Almex-Vet and Benazole labels)"
+  },
+  {
+   "code": "DW_ONE_PHARMA_DESTROALL_VET_BOLU_600_MG",
+   "entries": [
+    {
+     "speciesFamilies": [
+      "CATTLE"
+     ],
+     "targetCodes": [
+      "GI_HELMINTHS"
+     ],
+     "spec": {
+      "basis": "PER_KG",
+      "unitKind": "WHOLE_HALF",
+      "unitLabelBn": "বোলাস",
+      "ingredients": [
+       {
+        "name": "Albendazole",
+        "mgPerKg": 7.5,
+        "mgPerUnit": 600
+       }
+      ],
+      "toleranceOver": 0.2
+     }
+    },
+    {
+     "speciesFamilies": [
+      "CATTLE"
+     ],
+     "targetCodes": [
+      "FLUKES"
+     ],
+     "spec": {
+      "basis": "PER_KG",
+      "unitKind": "WHOLE_HALF",
+      "unitLabelBn": "বোলাস",
+      "ingredients": [
+       {
+        "name": "Albendazole",
+        "mgPerKg": 10,
+        "mgPerUnit": 600
+       }
+      ],
+      "toleranceOver": 0.2
+     }
+    },
+    {
+     "speciesFamilies": [
+      "SMALL_RUMINANT"
+     ],
+     "targetCodes": [
+      "GI_HELMINTHS"
+     ],
+     "spec": {
+      "basis": "PER_KG",
+      "unitKind": "WHOLE_HALF",
+      "unitLabelBn": "বোলাস",
+      "ingredients": [
+       {
+        "name": "Albendazole",
+        "mgPerKg": 5,
+        "mgPerUnit": 600
+       }
+      ],
+      "toleranceOver": 0.2
+     }
+    },
+    {
+     "speciesFamilies": [
+      "SMALL_RUMINANT"
+     ],
+     "targetCodes": [
+      "FLUKES"
+     ],
+     "spec": {
+      "basis": "PER_KG",
+      "unitKind": "WHOLE_HALF",
+      "unitLabelBn": "বোলাস",
+      "ingredients": [
+       {
+        "name": "Albendazole",
+        "mgPerKg": 7.5,
+        "mgPerUnit": 600
+       }
+      ],
+      "toleranceOver": 0.2
+     }
+    },
+    {
+     "speciesFamilies": [
+      "PET"
+     ],
+     "targetCodes": [
+      "GI_HELMINTHS"
+     ],
+     "spec": {
+      "basis": "PER_KG",
+      "unitKind": "WHOLE_HALF",
+      "unitLabelBn": "বোলাস",
+      "ingredients": [
+       {
+        "name": "Albendazole",
+        "mgPerKg": 15,
+        "mgPerUnit": 600
+       }
+      ],
+      "toleranceOver": 0.2
+     }
+    }
+   ],
+   "source": "albendazole bolus: cattle 7.5/fluke 10, small ruminant 5/7.5, pets 15 mg/kg (Almex-Vet and Benazole labels)"
+  },
+  {
+   "code": "DW_OPSONIN_HELVIZOL_BOLU_600_MG",
+   "entries": [
+    {
+     "speciesFamilies": [
+      "CATTLE"
+     ],
+     "targetCodes": [
+      "GI_HELMINTHS"
+     ],
+     "spec": {
+      "basis": "PER_KG",
+      "unitKind": "WHOLE_HALF",
+      "unitLabelBn": "বোলাস",
+      "ingredients": [
+       {
+        "name": "Albendazole",
+        "mgPerKg": 7.5,
+        "mgPerUnit": 600
+       }
+      ],
+      "toleranceOver": 0.2
+     }
+    },
+    {
+     "speciesFamilies": [
+      "CATTLE"
+     ],
+     "targetCodes": [
+      "FLUKES"
+     ],
+     "spec": {
+      "basis": "PER_KG",
+      "unitKind": "WHOLE_HALF",
+      "unitLabelBn": "বোলাস",
+      "ingredients": [
+       {
+        "name": "Albendazole",
+        "mgPerKg": 10,
+        "mgPerUnit": 600
+       }
+      ],
+      "toleranceOver": 0.2
+     }
+    },
+    {
+     "speciesFamilies": [
+      "SMALL_RUMINANT"
+     ],
+     "targetCodes": [
+      "GI_HELMINTHS"
+     ],
+     "spec": {
+      "basis": "PER_KG",
+      "unitKind": "WHOLE_HALF",
+      "unitLabelBn": "বোলাস",
+      "ingredients": [
+       {
+        "name": "Albendazole",
+        "mgPerKg": 5,
+        "mgPerUnit": 600
+       }
+      ],
+      "toleranceOver": 0.2
+     }
+    },
+    {
+     "speciesFamilies": [
+      "SMALL_RUMINANT"
+     ],
+     "targetCodes": [
+      "FLUKES"
+     ],
+     "spec": {
+      "basis": "PER_KG",
+      "unitKind": "WHOLE_HALF",
+      "unitLabelBn": "বোলাস",
+      "ingredients": [
+       {
+        "name": "Albendazole",
+        "mgPerKg": 7.5,
+        "mgPerUnit": 600
+       }
+      ],
+      "toleranceOver": 0.2
+     }
+    },
+    {
+     "speciesFamilies": [
+      "PET"
+     ],
+     "targetCodes": [
+      "GI_HELMINTHS"
+     ],
+     "spec": {
+      "basis": "PER_KG",
+      "unitKind": "WHOLE_HALF",
+      "unitLabelBn": "বোলাস",
+      "ingredients": [
+       {
+        "name": "Albendazole",
+        "mgPerKg": 15,
+        "mgPerUnit": 600
+       }
+      ],
+      "toleranceOver": 0.2
+     }
+    }
+   ],
+   "source": "albendazole bolus: cattle 7.5/fluke 10, small ruminant 5/7.5, pets 15 mg/kg (Almex-Vet and Benazole labels)"
+  },
+  {
+   "code": "DW_POPULAR_ALBENTIC_VET_BOLU_600_MG",
+   "entries": [
+    {
+     "speciesFamilies": [
+      "CATTLE"
+     ],
+     "targetCodes": [
+      "GI_HELMINTHS"
+     ],
+     "spec": {
+      "basis": "PER_KG",
+      "unitKind": "WHOLE_HALF",
+      "unitLabelBn": "বোলাস",
+      "ingredients": [
+       {
+        "name": "Albendazole",
+        "mgPerKg": 7.5,
+        "mgPerUnit": 600
+       }
+      ],
+      "toleranceOver": 0.2
+     }
+    },
+    {
+     "speciesFamilies": [
+      "CATTLE"
+     ],
+     "targetCodes": [
+      "FLUKES"
+     ],
+     "spec": {
+      "basis": "PER_KG",
+      "unitKind": "WHOLE_HALF",
+      "unitLabelBn": "বোলাস",
+      "ingredients": [
+       {
+        "name": "Albendazole",
+        "mgPerKg": 10,
+        "mgPerUnit": 600
+       }
+      ],
+      "toleranceOver": 0.2
+     }
+    },
+    {
+     "speciesFamilies": [
+      "SMALL_RUMINANT"
+     ],
+     "targetCodes": [
+      "GI_HELMINTHS"
+     ],
+     "spec": {
+      "basis": "PER_KG",
+      "unitKind": "WHOLE_HALF",
+      "unitLabelBn": "বোলাস",
+      "ingredients": [
+       {
+        "name": "Albendazole",
+        "mgPerKg": 5,
+        "mgPerUnit": 600
+       }
+      ],
+      "toleranceOver": 0.2
+     }
+    },
+    {
+     "speciesFamilies": [
+      "SMALL_RUMINANT"
+     ],
+     "targetCodes": [
+      "FLUKES"
+     ],
+     "spec": {
+      "basis": "PER_KG",
+      "unitKind": "WHOLE_HALF",
+      "unitLabelBn": "বোলাস",
+      "ingredients": [
+       {
+        "name": "Albendazole",
+        "mgPerKg": 7.5,
+        "mgPerUnit": 600
+       }
+      ],
+      "toleranceOver": 0.2
+     }
+    },
+    {
+     "speciesFamilies": [
+      "PET"
+     ],
+     "targetCodes": [
+      "GI_HELMINTHS"
+     ],
+     "spec": {
+      "basis": "PER_KG",
+      "unitKind": "WHOLE_HALF",
+      "unitLabelBn": "বোলাস",
+      "ingredients": [
+       {
+        "name": "Albendazole",
+        "mgPerKg": 15,
+        "mgPerUnit": 600
+       }
+      ],
+      "toleranceOver": 0.2
+     }
+    }
+   ],
+   "source": "albendazole bolus: cattle 7.5/fluke 10, small ruminant 5/7.5, pets 15 mg/kg (Almex-Vet and Benazole labels)"
+  },
+  {
+   "code": "DW_RENATA_HELMEX_VET_BOLU_600_MG",
+   "entries": [
+    {
+     "speciesFamilies": [
+      "CATTLE"
+     ],
+     "targetCodes": [
+      "GI_HELMINTHS"
+     ],
+     "spec": {
+      "basis": "PER_KG",
+      "unitKind": "WHOLE_HALF",
+      "unitLabelBn": "বোলাস",
+      "ingredients": [
+       {
+        "name": "Albendazole",
+        "mgPerKg": 7.5,
+        "mgPerUnit": 600
+       }
+      ],
+      "toleranceOver": 0.2
+     }
+    },
+    {
+     "speciesFamilies": [
+      "CATTLE"
+     ],
+     "targetCodes": [
+      "FLUKES"
+     ],
+     "spec": {
+      "basis": "PER_KG",
+      "unitKind": "WHOLE_HALF",
+      "unitLabelBn": "বোলাস",
+      "ingredients": [
+       {
+        "name": "Albendazole",
+        "mgPerKg": 10,
+        "mgPerUnit": 600
+       }
+      ],
+      "toleranceOver": 0.2
+     }
+    },
+    {
+     "speciesFamilies": [
+      "SMALL_RUMINANT"
+     ],
+     "targetCodes": [
+      "GI_HELMINTHS"
+     ],
+     "spec": {
+      "basis": "PER_KG",
+      "unitKind": "WHOLE_HALF",
+      "unitLabelBn": "বোলাস",
+      "ingredients": [
+       {
+        "name": "Albendazole",
+        "mgPerKg": 5,
+        "mgPerUnit": 600
+       }
+      ],
+      "toleranceOver": 0.2
+     }
+    },
+    {
+     "speciesFamilies": [
+      "SMALL_RUMINANT"
+     ],
+     "targetCodes": [
+      "FLUKES"
+     ],
+     "spec": {
+      "basis": "PER_KG",
+      "unitKind": "WHOLE_HALF",
+      "unitLabelBn": "বোলাস",
+      "ingredients": [
+       {
+        "name": "Albendazole",
+        "mgPerKg": 7.5,
+        "mgPerUnit": 600
+       }
+      ],
+      "toleranceOver": 0.2
+     }
+    },
+    {
+     "speciesFamilies": [
+      "PET"
+     ],
+     "targetCodes": [
+      "GI_HELMINTHS"
+     ],
+     "spec": {
+      "basis": "PER_KG",
+      "unitKind": "WHOLE_HALF",
+      "unitLabelBn": "বোলাস",
+      "ingredients": [
+       {
+        "name": "Albendazole",
+        "mgPerKg": 15,
+        "mgPerUnit": 600
+       }
+      ],
+      "toleranceOver": 0.2
+     }
+    }
+   ],
+   "source": "albendazole bolus: cattle 7.5/fluke 10, small ruminant 5/7.5, pets 15 mg/kg (Almex-Vet and Benazole labels)"
+  },
+  {
+   "code": "DW_SQUARE_ALMEX_VET_BOLU_600_MG",
+   "entries": [
+    {
+     "speciesFamilies": [
+      "CATTLE"
+     ],
+     "targetCodes": [
+      "GI_HELMINTHS"
+     ],
+     "spec": {
+      "basis": "PER_KG",
+      "unitKind": "WHOLE_HALF",
+      "unitLabelBn": "বোলাস",
+      "ingredients": [
+       {
+        "name": "Albendazole",
+        "mgPerKg": 7.5,
+        "mgPerUnit": 600
+       }
+      ],
+      "toleranceOver": 0.2
+     }
+    },
+    {
+     "speciesFamilies": [
+      "CATTLE"
+     ],
+     "targetCodes": [
+      "FLUKES"
+     ],
+     "spec": {
+      "basis": "PER_KG",
+      "unitKind": "WHOLE_HALF",
+      "unitLabelBn": "বোলাস",
+      "ingredients": [
+       {
+        "name": "Albendazole",
+        "mgPerKg": 10,
+        "mgPerUnit": 600
+       }
+      ],
+      "toleranceOver": 0.2
+     }
+    },
+    {
+     "speciesFamilies": [
+      "SMALL_RUMINANT"
+     ],
+     "targetCodes": [
+      "GI_HELMINTHS"
+     ],
+     "spec": {
+      "basis": "PER_KG",
+      "unitKind": "WHOLE_HALF",
+      "unitLabelBn": "বোলাস",
+      "ingredients": [
+       {
+        "name": "Albendazole",
+        "mgPerKg": 5,
+        "mgPerUnit": 600
+       }
+      ],
+      "toleranceOver": 0.2
+     }
+    },
+    {
+     "speciesFamilies": [
+      "SMALL_RUMINANT"
+     ],
+     "targetCodes": [
+      "FLUKES"
+     ],
+     "spec": {
+      "basis": "PER_KG",
+      "unitKind": "WHOLE_HALF",
+      "unitLabelBn": "বোলাস",
+      "ingredients": [
+       {
+        "name": "Albendazole",
+        "mgPerKg": 7.5,
+        "mgPerUnit": 600
+       }
+      ],
+      "toleranceOver": 0.2
+     }
+    },
+    {
+     "speciesFamilies": [
+      "PET"
+     ],
+     "targetCodes": [
+      "GI_HELMINTHS"
+     ],
+     "spec": {
+      "basis": "PER_KG",
+      "unitKind": "WHOLE_HALF",
+      "unitLabelBn": "বোলাস",
+      "ingredients": [
+       {
+        "name": "Albendazole",
+        "mgPerKg": 15,
+        "mgPerUnit": 600
+       }
+      ],
+      "toleranceOver": 0.2
+     }
+    }
+   ],
+   "source": "albendazole bolus: cattle 7.5/fluke 10, small ruminant 5/7.5, pets 15 mg/kg (Almex-Vet and Benazole labels)"
+  },
+  {
+   "code": "DW_SUPER_POWER_SP_BEN_BOLU_600_MG",
+   "entries": [
+    {
+     "speciesFamilies": [
+      "CATTLE"
+     ],
+     "targetCodes": [
+      "GI_HELMINTHS"
+     ],
+     "spec": {
+      "basis": "PER_KG",
+      "unitKind": "WHOLE_HALF",
+      "unitLabelBn": "বোলাস",
+      "ingredients": [
+       {
+        "name": "Albendazole",
+        "mgPerKg": 7.5,
+        "mgPerUnit": 600
+       }
+      ],
+      "toleranceOver": 0.2
+     }
+    },
+    {
+     "speciesFamilies": [
+      "CATTLE"
+     ],
+     "targetCodes": [
+      "FLUKES"
+     ],
+     "spec": {
+      "basis": "PER_KG",
+      "unitKind": "WHOLE_HALF",
+      "unitLabelBn": "বোলাস",
+      "ingredients": [
+       {
+        "name": "Albendazole",
+        "mgPerKg": 10,
+        "mgPerUnit": 600
+       }
+      ],
+      "toleranceOver": 0.2
+     }
+    },
+    {
+     "speciesFamilies": [
+      "SMALL_RUMINANT"
+     ],
+     "targetCodes": [
+      "GI_HELMINTHS"
+     ],
+     "spec": {
+      "basis": "PER_KG",
+      "unitKind": "WHOLE_HALF",
+      "unitLabelBn": "বোলাস",
+      "ingredients": [
+       {
+        "name": "Albendazole",
+        "mgPerKg": 5,
+        "mgPerUnit": 600
+       }
+      ],
+      "toleranceOver": 0.2
+     }
+    },
+    {
+     "speciesFamilies": [
+      "SMALL_RUMINANT"
+     ],
+     "targetCodes": [
+      "FLUKES"
+     ],
+     "spec": {
+      "basis": "PER_KG",
+      "unitKind": "WHOLE_HALF",
+      "unitLabelBn": "বোলাস",
+      "ingredients": [
+       {
+        "name": "Albendazole",
+        "mgPerKg": 7.5,
+        "mgPerUnit": 600
+       }
+      ],
+      "toleranceOver": 0.2
+     }
+    },
+    {
+     "speciesFamilies": [
+      "PET"
+     ],
+     "targetCodes": [
+      "GI_HELMINTHS"
+     ],
+     "spec": {
+      "basis": "PER_KG",
+      "unitKind": "WHOLE_HALF",
+      "unitLabelBn": "বোলাস",
+      "ingredients": [
+       {
+        "name": "Albendazole",
+        "mgPerKg": 15,
+        "mgPerUnit": 600
+       }
+      ],
+      "toleranceOver": 0.2
+     }
+    }
+   ],
+   "source": "albendazole bolus: cattle 7.5/fluke 10, small ruminant 5/7.5, pets 15 mg/kg (Almex-Vet and Benazole labels)"
+  },
+  {
+   "code": "DW_TECHNO_ALDAZOLE_BOLU_600_MG",
+   "entries": [
+    {
+     "speciesFamilies": [
+      "CATTLE"
+     ],
+     "targetCodes": [
+      "GI_HELMINTHS"
+     ],
+     "spec": {
+      "basis": "PER_KG",
+      "unitKind": "WHOLE_HALF",
+      "unitLabelBn": "বোলাস",
+      "ingredients": [
+       {
+        "name": "Albendazole",
+        "mgPerKg": 7.5,
+        "mgPerUnit": 600
+       }
+      ],
+      "toleranceOver": 0.2
+     }
+    },
+    {
+     "speciesFamilies": [
+      "CATTLE"
+     ],
+     "targetCodes": [
+      "FLUKES"
+     ],
+     "spec": {
+      "basis": "PER_KG",
+      "unitKind": "WHOLE_HALF",
+      "unitLabelBn": "বোলাস",
+      "ingredients": [
+       {
+        "name": "Albendazole",
+        "mgPerKg": 10,
+        "mgPerUnit": 600
+       }
+      ],
+      "toleranceOver": 0.2
+     }
+    },
+    {
+     "speciesFamilies": [
+      "SMALL_RUMINANT"
+     ],
+     "targetCodes": [
+      "GI_HELMINTHS"
+     ],
+     "spec": {
+      "basis": "PER_KG",
+      "unitKind": "WHOLE_HALF",
+      "unitLabelBn": "বোলাস",
+      "ingredients": [
+       {
+        "name": "Albendazole",
+        "mgPerKg": 5,
+        "mgPerUnit": 600
+       }
+      ],
+      "toleranceOver": 0.2
+     }
+    },
+    {
+     "speciesFamilies": [
+      "SMALL_RUMINANT"
+     ],
+     "targetCodes": [
+      "FLUKES"
+     ],
+     "spec": {
+      "basis": "PER_KG",
+      "unitKind": "WHOLE_HALF",
+      "unitLabelBn": "বোলাস",
+      "ingredients": [
+       {
+        "name": "Albendazole",
+        "mgPerKg": 7.5,
+        "mgPerUnit": 600
+       }
+      ],
+      "toleranceOver": 0.2
+     }
+    },
+    {
+     "speciesFamilies": [
+      "PET"
+     ],
+     "targetCodes": [
+      "GI_HELMINTHS"
+     ],
+     "spec": {
+      "basis": "PER_KG",
+      "unitKind": "WHOLE_HALF",
+      "unitLabelBn": "বোলাস",
+      "ingredients": [
+       {
+        "name": "Albendazole",
+        "mgPerKg": 15,
+        "mgPerUnit": 600
+       }
+      ],
+      "toleranceOver": 0.2
+     }
+    }
+   ],
+   "source": "albendazole bolus: cattle 7.5/fluke 10, small ruminant 5/7.5, pets 15 mg/kg (Almex-Vet and Benazole labels)"
+  },
+  {
+   "code": "DW_VISION_VIONZOLE_BOLUS_BOLU_600_MG",
+   "entries": [
+    {
+     "speciesFamilies": [
+      "CATTLE"
+     ],
+     "targetCodes": [
+      "GI_HELMINTHS"
+     ],
+     "spec": {
+      "basis": "PER_KG",
+      "unitKind": "WHOLE_HALF",
+      "unitLabelBn": "বোলাস",
+      "ingredients": [
+       {
+        "name": "Albendazole",
+        "mgPerKg": 7.5,
+        "mgPerUnit": 600
+       }
+      ],
+      "toleranceOver": 0.2
+     }
+    },
+    {
+     "speciesFamilies": [
+      "CATTLE"
+     ],
+     "targetCodes": [
+      "FLUKES"
+     ],
+     "spec": {
+      "basis": "PER_KG",
+      "unitKind": "WHOLE_HALF",
+      "unitLabelBn": "বোলাস",
+      "ingredients": [
+       {
+        "name": "Albendazole",
+        "mgPerKg": 10,
+        "mgPerUnit": 600
+       }
+      ],
+      "toleranceOver": 0.2
+     }
+    },
+    {
+     "speciesFamilies": [
+      "SMALL_RUMINANT"
+     ],
+     "targetCodes": [
+      "GI_HELMINTHS"
+     ],
+     "spec": {
+      "basis": "PER_KG",
+      "unitKind": "WHOLE_HALF",
+      "unitLabelBn": "বোলাস",
+      "ingredients": [
+       {
+        "name": "Albendazole",
+        "mgPerKg": 5,
+        "mgPerUnit": 600
+       }
+      ],
+      "toleranceOver": 0.2
+     }
+    },
+    {
+     "speciesFamilies": [
+      "SMALL_RUMINANT"
+     ],
+     "targetCodes": [
+      "FLUKES"
+     ],
+     "spec": {
+      "basis": "PER_KG",
+      "unitKind": "WHOLE_HALF",
+      "unitLabelBn": "বোলাস",
+      "ingredients": [
+       {
+        "name": "Albendazole",
+        "mgPerKg": 7.5,
+        "mgPerUnit": 600
+       }
+      ],
+      "toleranceOver": 0.2
+     }
+    },
+    {
+     "speciesFamilies": [
+      "PET"
+     ],
+     "targetCodes": [
+      "GI_HELMINTHS"
+     ],
+     "spec": {
+      "basis": "PER_KG",
+      "unitKind": "WHOLE_HALF",
+      "unitLabelBn": "বোলাস",
+      "ingredients": [
+       {
+        "name": "Albendazole",
+        "mgPerKg": 15,
+        "mgPerUnit": 600
+       }
+      ],
+      "toleranceOver": 0.2
+     }
+    }
+   ],
+   "source": "albendazole bolus: cattle 7.5/fluke 10, small ruminant 5/7.5, pets 15 mg/kg (Almex-Vet and Benazole labels)"
+  },
+  {
+   "code": "DW_VISION_IPC_BOLUS_BOLU_600_MG",
+   "entries": [
+    {
+     "speciesFamilies": [
+      "CATTLE"
+     ],
+     "targetCodes": [
+      "GI_HELMINTHS"
+     ],
+     "spec": {
+      "basis": "PER_KG",
+      "unitKind": "WHOLE_HALF",
+      "unitLabelBn": "বোলাস",
+      "ingredients": [
+       {
+        "name": "Albendazole",
+        "mgPerKg": 7.5,
+        "mgPerUnit": 600
+       }
+      ],
+      "toleranceOver": 0.2
+     }
+    },
+    {
+     "speciesFamilies": [
+      "CATTLE"
+     ],
+     "targetCodes": [
+      "FLUKES"
+     ],
+     "spec": {
+      "basis": "PER_KG",
+      "unitKind": "WHOLE_HALF",
+      "unitLabelBn": "বোলাস",
+      "ingredients": [
+       {
+        "name": "Albendazole",
+        "mgPerKg": 10,
+        "mgPerUnit": 600
+       }
+      ],
+      "toleranceOver": 0.2
+     }
+    },
+    {
+     "speciesFamilies": [
+      "SMALL_RUMINANT"
+     ],
+     "targetCodes": [
+      "GI_HELMINTHS"
+     ],
+     "spec": {
+      "basis": "PER_KG",
+      "unitKind": "WHOLE_HALF",
+      "unitLabelBn": "বোলাস",
+      "ingredients": [
+       {
+        "name": "Albendazole",
+        "mgPerKg": 5,
+        "mgPerUnit": 600
+       }
+      ],
+      "toleranceOver": 0.2
+     }
+    },
+    {
+     "speciesFamilies": [
+      "SMALL_RUMINANT"
+     ],
+     "targetCodes": [
+      "FLUKES"
+     ],
+     "spec": {
+      "basis": "PER_KG",
+      "unitKind": "WHOLE_HALF",
+      "unitLabelBn": "বোলাস",
+      "ingredients": [
+       {
+        "name": "Albendazole",
+        "mgPerKg": 7.5,
+        "mgPerUnit": 600
+       }
+      ],
+      "toleranceOver": 0.2
+     }
+    },
+    {
+     "speciesFamilies": [
+      "PET"
+     ],
+     "targetCodes": [
+      "GI_HELMINTHS"
+     ],
+     "spec": {
+      "basis": "PER_KG",
+      "unitKind": "WHOLE_HALF",
+      "unitLabelBn": "বোলাস",
+      "ingredients": [
+       {
+        "name": "Albendazole",
+        "mgPerKg": 15,
+        "mgPerUnit": 600
+       }
+      ],
+      "toleranceOver": 0.2
+     }
+    }
+   ],
+   "source": "albendazole bolus: cattle 7.5/fluke 10, small ruminant 5/7.5, pets 15 mg/kg (Almex-Vet and Benazole labels)"
+  },
+  {
+   "code": "DW_RN_ABANDI_VET_BOLU_600_MG",
+   "entries": [
+    {
+     "speciesFamilies": [
+      "CATTLE"
+     ],
+     "targetCodes": [
+      "GI_HELMINTHS"
+     ],
+     "spec": {
+      "basis": "PER_KG",
+      "unitKind": "WHOLE_HALF",
+      "unitLabelBn": "বোলাস",
+      "ingredients": [
+       {
+        "name": "Albendazole",
+        "mgPerKg": 7.5,
+        "mgPerUnit": 600
+       }
+      ],
+      "toleranceOver": 0.2
+     }
+    },
+    {
+     "speciesFamilies": [
+      "CATTLE"
+     ],
+     "targetCodes": [
+      "FLUKES"
+     ],
+     "spec": {
+      "basis": "PER_KG",
+      "unitKind": "WHOLE_HALF",
+      "unitLabelBn": "বোলাস",
+      "ingredients": [
+       {
+        "name": "Albendazole",
+        "mgPerKg": 10,
+        "mgPerUnit": 600
+       }
+      ],
+      "toleranceOver": 0.2
+     }
+    },
+    {
+     "speciesFamilies": [
+      "SMALL_RUMINANT"
+     ],
+     "targetCodes": [
+      "GI_HELMINTHS"
+     ],
+     "spec": {
+      "basis": "PER_KG",
+      "unitKind": "WHOLE_HALF",
+      "unitLabelBn": "বোলাস",
+      "ingredients": [
+       {
+        "name": "Albendazole",
+        "mgPerKg": 5,
+        "mgPerUnit": 600
+       }
+      ],
+      "toleranceOver": 0.2
+     }
+    },
+    {
+     "speciesFamilies": [
+      "SMALL_RUMINANT"
+     ],
+     "targetCodes": [
+      "FLUKES"
+     ],
+     "spec": {
+      "basis": "PER_KG",
+      "unitKind": "WHOLE_HALF",
+      "unitLabelBn": "বোলাস",
+      "ingredients": [
+       {
+        "name": "Albendazole",
+        "mgPerKg": 7.5,
+        "mgPerUnit": 600
+       }
+      ],
+      "toleranceOver": 0.2
+     }
+    },
+    {
+     "speciesFamilies": [
+      "PET"
+     ],
+     "targetCodes": [
+      "GI_HELMINTHS"
+     ],
+     "spec": {
+      "basis": "PER_KG",
+      "unitKind": "WHOLE_HALF",
+      "unitLabelBn": "বোলাস",
+      "ingredients": [
+       {
+        "name": "Albendazole",
+        "mgPerKg": 15,
+        "mgPerUnit": 600
+       }
+      ],
+      "toleranceOver": 0.2
+     }
+    }
+   ],
+   "source": "albendazole bolus: cattle 7.5/fluke 10, small ruminant 5/7.5, pets 15 mg/kg (Almex-Vet and Benazole labels)"
+  },
+  {
+   "code": "DW_ADOVA_ADMINTH_BOLUS_BOLU_600_MG",
+   "entries": [
+    {
+     "speciesFamilies": [
+      "CATTLE"
+     ],
+     "targetCodes": [
+      "GI_HELMINTHS"
+     ],
+     "spec": {
+      "basis": "PER_KG",
+      "unitKind": "WHOLE_HALF",
+      "unitLabelBn": "বোলাস",
+      "ingredients": [
+       {
+        "name": "Albendazole",
+        "mgPerKg": 7.5,
+        "mgPerUnit": 600
+       }
+      ],
+      "toleranceOver": 0.2
+     }
+    },
+    {
+     "speciesFamilies": [
+      "CATTLE"
+     ],
+     "targetCodes": [
+      "FLUKES"
+     ],
+     "spec": {
+      "basis": "PER_KG",
+      "unitKind": "WHOLE_HALF",
+      "unitLabelBn": "বোলাস",
+      "ingredients": [
+       {
+        "name": "Albendazole",
+        "mgPerKg": 10,
+        "mgPerUnit": 600
+       }
+      ],
+      "toleranceOver": 0.2
+     }
+    },
+    {
+     "speciesFamilies": [
+      "SMALL_RUMINANT"
+     ],
+     "targetCodes": [
+      "GI_HELMINTHS"
+     ],
+     "spec": {
+      "basis": "PER_KG",
+      "unitKind": "WHOLE_HALF",
+      "unitLabelBn": "বোলাস",
+      "ingredients": [
+       {
+        "name": "Albendazole",
+        "mgPerKg": 5,
+        "mgPerUnit": 600
+       }
+      ],
+      "toleranceOver": 0.2
+     }
+    },
+    {
+     "speciesFamilies": [
+      "SMALL_RUMINANT"
+     ],
+     "targetCodes": [
+      "FLUKES"
+     ],
+     "spec": {
+      "basis": "PER_KG",
+      "unitKind": "WHOLE_HALF",
+      "unitLabelBn": "বোলাস",
+      "ingredients": [
+       {
+        "name": "Albendazole",
+        "mgPerKg": 7.5,
+        "mgPerUnit": 600
+       }
+      ],
+      "toleranceOver": 0.2
+     }
+    },
+    {
+     "speciesFamilies": [
+      "PET"
+     ],
+     "targetCodes": [
+      "GI_HELMINTHS"
+     ],
+     "spec": {
+      "basis": "PER_KG",
+      "unitKind": "WHOLE_HALF",
+      "unitLabelBn": "বোলাস",
+      "ingredients": [
+       {
+        "name": "Albendazole",
+        "mgPerKg": 15,
+        "mgPerUnit": 600
+       }
+      ],
+      "toleranceOver": 0.2
+     }
+    }
+   ],
+   "source": "albendazole bolus: cattle 7.5/fluke 10, small ruminant 5/7.5, pets 15 mg/kg (Almex-Vet and Benazole labels)"
+  },
+  {
+   "code": "DW_GURDIAN_GULBEN_VET_BOLU_600_MG",
+   "entries": [
+    {
+     "speciesFamilies": [
+      "CATTLE"
+     ],
+     "targetCodes": [
+      "GI_HELMINTHS"
+     ],
+     "spec": {
+      "basis": "PER_KG",
+      "unitKind": "WHOLE_HALF",
+      "unitLabelBn": "বোলাস",
+      "ingredients": [
+       {
+        "name": "Albendazole",
+        "mgPerKg": 7.5,
+        "mgPerUnit": 600
+       }
+      ],
+      "toleranceOver": 0.2
+     }
+    },
+    {
+     "speciesFamilies": [
+      "CATTLE"
+     ],
+     "targetCodes": [
+      "FLUKES"
+     ],
+     "spec": {
+      "basis": "PER_KG",
+      "unitKind": "WHOLE_HALF",
+      "unitLabelBn": "বোলাস",
+      "ingredients": [
+       {
+        "name": "Albendazole",
+        "mgPerKg": 10,
+        "mgPerUnit": 600
+       }
+      ],
+      "toleranceOver": 0.2
+     }
+    },
+    {
+     "speciesFamilies": [
+      "SMALL_RUMINANT"
+     ],
+     "targetCodes": [
+      "GI_HELMINTHS"
+     ],
+     "spec": {
+      "basis": "PER_KG",
+      "unitKind": "WHOLE_HALF",
+      "unitLabelBn": "বোলাস",
+      "ingredients": [
+       {
+        "name": "Albendazole",
+        "mgPerKg": 5,
+        "mgPerUnit": 600
+       }
+      ],
+      "toleranceOver": 0.2
+     }
+    },
+    {
+     "speciesFamilies": [
+      "SMALL_RUMINANT"
+     ],
+     "targetCodes": [
+      "FLUKES"
+     ],
+     "spec": {
+      "basis": "PER_KG",
+      "unitKind": "WHOLE_HALF",
+      "unitLabelBn": "বোলাস",
+      "ingredients": [
+       {
+        "name": "Albendazole",
+        "mgPerKg": 7.5,
+        "mgPerUnit": 600
+       }
+      ],
+      "toleranceOver": 0.2
+     }
+    },
+    {
+     "speciesFamilies": [
+      "PET"
+     ],
+     "targetCodes": [
+      "GI_HELMINTHS"
+     ],
+     "spec": {
+      "basis": "PER_KG",
+      "unitKind": "WHOLE_HALF",
+      "unitLabelBn": "বোলাস",
+      "ingredients": [
+       {
+        "name": "Albendazole",
+        "mgPerKg": 15,
+        "mgPerUnit": 600
+       }
+      ],
+      "toleranceOver": 0.2
+     }
+    }
+   ],
+   "source": "albendazole bolus: cattle 7.5/fluke 10, small ruminant 5/7.5, pets 15 mg/kg (Almex-Vet and Benazole labels)"
+  },
+  {
+   "code": "DW_INCEPTA_HELMIBAN_DS_VET_BOLU_1200_MG",
+   "entries": [
+    {
+     "speciesFamilies": [
+      "CATTLE"
+     ],
+     "targetCodes": [
+      "GI_HELMINTHS"
+     ],
+     "spec": {
+      "basis": "PER_KG",
+      "unitKind": "WHOLE_HALF",
+      "unitLabelBn": "বোলাস",
+      "ingredients": [
+       {
+        "name": "Albendazole",
+        "mgPerKg": 7.5,
+        "mgPerUnit": 1200
+       }
+      ],
+      "toleranceOver": 0.2
+     }
+    },
+    {
+     "speciesFamilies": [
+      "CATTLE"
+     ],
+     "targetCodes": [
+      "FLUKES"
+     ],
+     "spec": {
+      "basis": "PER_KG",
+      "unitKind": "WHOLE_HALF",
+      "unitLabelBn": "বোলাস",
+      "ingredients": [
+       {
+        "name": "Albendazole",
+        "mgPerKg": 10,
+        "mgPerUnit": 1200
+       }
+      ],
+      "toleranceOver": 0.2
+     }
+    },
+    {
+     "speciesFamilies": [
+      "SMALL_RUMINANT"
+     ],
+     "targetCodes": [
+      "GI_HELMINTHS"
+     ],
+     "spec": {
+      "basis": "PER_KG",
+      "unitKind": "WHOLE_HALF",
+      "unitLabelBn": "বোলাস",
+      "ingredients": [
+       {
+        "name": "Albendazole",
+        "mgPerKg": 5,
+        "mgPerUnit": 1200
+       }
+      ],
+      "toleranceOver": 0.2
+     }
+    },
+    {
+     "speciesFamilies": [
+      "SMALL_RUMINANT"
+     ],
+     "targetCodes": [
+      "FLUKES"
+     ],
+     "spec": {
+      "basis": "PER_KG",
+      "unitKind": "WHOLE_HALF",
+      "unitLabelBn": "বোলাস",
+      "ingredients": [
+       {
+        "name": "Albendazole",
+        "mgPerKg": 7.5,
+        "mgPerUnit": 1200
+       }
+      ],
+      "toleranceOver": 0.2
+     }
+    },
+    {
+     "speciesFamilies": [
+      "PET"
+     ],
+     "targetCodes": [
+      "GI_HELMINTHS"
+     ],
+     "spec": {
+      "basis": "PER_KG",
+      "unitKind": "WHOLE_HALF",
+      "unitLabelBn": "বোলাস",
+      "ingredients": [
+       {
+        "name": "Albendazole",
+        "mgPerKg": 15,
+        "mgPerUnit": 1200
+       }
+      ],
+      "toleranceOver": 0.2
+     }
+    }
+   ],
+   "source": "albendazole bolus: cattle 7.5/fluke 10, small ruminant 5/7.5, pets 15 mg/kg (Almex-Vet and Benazole labels)"
+  },
+  {
+   "code": "DW_SUPER_POWER_SP_BEN_DS_BOLU_1200_MG",
+   "entries": [
+    {
+     "speciesFamilies": [
+      "CATTLE"
+     ],
+     "targetCodes": [
+      "GI_HELMINTHS"
+     ],
+     "spec": {
+      "basis": "PER_KG",
+      "unitKind": "WHOLE_HALF",
+      "unitLabelBn": "বোলাস",
+      "ingredients": [
+       {
+        "name": "Albendazole",
+        "mgPerKg": 7.5,
+        "mgPerUnit": 1200
+       }
+      ],
+      "toleranceOver": 0.2
+     }
+    },
+    {
+     "speciesFamilies": [
+      "CATTLE"
+     ],
+     "targetCodes": [
+      "FLUKES"
+     ],
+     "spec": {
+      "basis": "PER_KG",
+      "unitKind": "WHOLE_HALF",
+      "unitLabelBn": "বোলাস",
+      "ingredients": [
+       {
+        "name": "Albendazole",
+        "mgPerKg": 10,
+        "mgPerUnit": 1200
+       }
+      ],
+      "toleranceOver": 0.2
+     }
+    },
+    {
+     "speciesFamilies": [
+      "SMALL_RUMINANT"
+     ],
+     "targetCodes": [
+      "GI_HELMINTHS"
+     ],
+     "spec": {
+      "basis": "PER_KG",
+      "unitKind": "WHOLE_HALF",
+      "unitLabelBn": "বোলাস",
+      "ingredients": [
+       {
+        "name": "Albendazole",
+        "mgPerKg": 5,
+        "mgPerUnit": 1200
+       }
+      ],
+      "toleranceOver": 0.2
+     }
+    },
+    {
+     "speciesFamilies": [
+      "SMALL_RUMINANT"
+     ],
+     "targetCodes": [
+      "FLUKES"
+     ],
+     "spec": {
+      "basis": "PER_KG",
+      "unitKind": "WHOLE_HALF",
+      "unitLabelBn": "বোলাস",
+      "ingredients": [
+       {
+        "name": "Albendazole",
+        "mgPerKg": 7.5,
+        "mgPerUnit": 1200
+       }
+      ],
+      "toleranceOver": 0.2
+     }
+    },
+    {
+     "speciesFamilies": [
+      "PET"
+     ],
+     "targetCodes": [
+      "GI_HELMINTHS"
+     ],
+     "spec": {
+      "basis": "PER_KG",
+      "unitKind": "WHOLE_HALF",
+      "unitLabelBn": "বোলাস",
+      "ingredients": [
+       {
+        "name": "Albendazole",
+        "mgPerKg": 15,
+        "mgPerUnit": 1200
+       }
+      ],
+      "toleranceOver": 0.2
+     }
+    }
+   ],
+   "source": "albendazole bolus: cattle 7.5/fluke 10, small ruminant 5/7.5, pets 15 mg/kg (Almex-Vet and Benazole labels)"
+  },
+  {
+   "code": "DW_AL_MADINA_ALVASOL_BOLU_600_MG",
+   "entries": [
+    {
+     "speciesFamilies": [
+      "CATTLE"
+     ],
+     "spec": {
+      "basis": "WEIGHT_BANDS",
+      "unitKind": "WHOLE_HALF",
+      "unitLabelBn": "বোলাস",
+      "bands": [
+       {
+        "fromKg": 21,
+        "toKg": 41,
+        "units": 0.5
+       },
+       {
+        "fromKg": 41,
+        "toKg": 76,
+        "units": 1
+       },
+       {
+        "fromKg": 76,
+        "toKg": 151,
+        "units": 2
+       },
+       {
+        "fromKg": 151,
+        "toKg": 226,
+        "units": 3
+       },
+       {
+        "fromKg": 226,
+        "toKg": 301,
+        "units": 4
+       },
+       {
+        "fromKg": 301,
+        "toKg": 376,
+        "units": 5
+       },
+       {
+        "fromKg": 376,
+        "toKg": 451,
+        "units": 6
+       }
+      ],
+      "extendUnitsPerKg": 0.013333333333333334
+     }
+    }
+   ],
+   "source": "levamisole 600 mg bolus: 8 mg/kg weight table 21-450 kg (Levavet label via Medex), 1 bolus per 75 kg above"
+  },
+  {
+   "code": "DW_ALBION_AL_LEV_VET_BOLU_600_MG",
+   "entries": [
+    {
+     "speciesFamilies": [
+      "CATTLE"
+     ],
+     "spec": {
+      "basis": "WEIGHT_BANDS",
+      "unitKind": "WHOLE_HALF",
+      "unitLabelBn": "বোলাস",
+      "bands": [
+       {
+        "fromKg": 21,
+        "toKg": 41,
+        "units": 0.5
+       },
+       {
+        "fromKg": 41,
+        "toKg": 76,
+        "units": 1
+       },
+       {
+        "fromKg": 76,
+        "toKg": 151,
+        "units": 2
+       },
+       {
+        "fromKg": 151,
+        "toKg": 226,
+        "units": 3
+       },
+       {
+        "fromKg": 226,
+        "toKg": 301,
+        "units": 4
+       },
+       {
+        "fromKg": 301,
+        "toKg": 376,
+        "units": 5
+       },
+       {
+        "fromKg": 376,
+        "toKg": 451,
+        "units": 6
+       }
+      ],
+      "extendUnitsPerKg": 0.013333333333333334
+     }
+    }
+   ],
+   "source": "levamisole 600 mg bolus: 8 mg/kg weight table 21-450 kg (Levavet label via Medex), 1 bolus per 75 kg above"
+  },
+  {
+   "code": "DW_ETHICAL_EMITREX_BOLU_600_MG",
+   "entries": [
+    {
+     "speciesFamilies": [
+      "CATTLE"
+     ],
+     "spec": {
+      "basis": "WEIGHT_BANDS",
+      "unitKind": "WHOLE_HALF",
+      "unitLabelBn": "বোলাস",
+      "bands": [
+       {
+        "fromKg": 21,
+        "toKg": 41,
+        "units": 0.5
+       },
+       {
+        "fromKg": 41,
+        "toKg": 76,
+        "units": 1
+       },
+       {
+        "fromKg": 76,
+        "toKg": 151,
+        "units": 2
+       },
+       {
+        "fromKg": 151,
+        "toKg": 226,
+        "units": 3
+       },
+       {
+        "fromKg": 226,
+        "toKg": 301,
+        "units": 4
+       },
+       {
+        "fromKg": 301,
+        "toKg": 376,
+        "units": 5
+       },
+       {
+        "fromKg": 376,
+        "toKg": 451,
+        "units": 6
+       }
+      ],
+      "extendUnitsPerKg": 0.013333333333333334
+     }
+    }
+   ],
+   "source": "levamisole 600 mg bolus: 8 mg/kg weight table 21-450 kg (Levavet label via Medex), 1 bolus per 75 kg above"
+  },
+  {
+   "code": "DW_MEDRX_MEDMISOL_BOLUS_BOLU_600_MG",
+   "entries": [
+    {
+     "speciesFamilies": [
+      "CATTLE"
+     ],
+     "spec": {
+      "basis": "WEIGHT_BANDS",
+      "unitKind": "WHOLE_HALF",
+      "unitLabelBn": "বোলাস",
+      "bands": [
+       {
+        "fromKg": 21,
+        "toKg": 41,
+        "units": 0.5
+       },
+       {
+        "fromKg": 41,
+        "toKg": 76,
+        "units": 1
+       },
+       {
+        "fromKg": 76,
+        "toKg": 151,
+        "units": 2
+       },
+       {
+        "fromKg": 151,
+        "toKg": 226,
+        "units": 3
+       },
+       {
+        "fromKg": 226,
+        "toKg": 301,
+        "units": 4
+       },
+       {
+        "fromKg": 301,
+        "toKg": 376,
+        "units": 5
+       },
+       {
+        "fromKg": 376,
+        "toKg": 451,
+        "units": 6
+       }
+      ],
+      "extendUnitsPerKg": 0.013333333333333334
+     }
+    }
+   ],
+   "source": "levamisole 600 mg bolus: 8 mg/kg weight table 21-450 kg (Levavet label via Medex), 1 bolus per 75 kg above"
+  },
+  {
+   "code": "DW_NOVARTIS_RALNEX_600_BOLU_600_MG",
+   "entries": [
+    {
+     "speciesFamilies": [
+      "CATTLE"
+     ],
+     "spec": {
+      "basis": "WEIGHT_BANDS",
+      "unitKind": "WHOLE_HALF",
+      "unitLabelBn": "বোলাস",
+      "bands": [
+       {
+        "fromKg": 21,
+        "toKg": 41,
+        "units": 0.5
+       },
+       {
+        "fromKg": 41,
+        "toKg": 76,
+        "units": 1
+       },
+       {
+        "fromKg": 76,
+        "toKg": 151,
+        "units": 2
+       },
+       {
+        "fromKg": 151,
+        "toKg": 226,
+        "units": 3
+       },
+       {
+        "fromKg": 226,
+        "toKg": 301,
+        "units": 4
+       },
+       {
+        "fromKg": 301,
+        "toKg": 376,
+        "units": 5
+       },
+       {
+        "fromKg": 376,
+        "toKg": 451,
+        "units": 6
+       }
+      ],
+      "extendUnitsPerKg": 0.013333333333333334
+     }
+    }
+   ],
+   "source": "levamisole 600 mg bolus: 8 mg/kg weight table 21-450 kg (Levavet label via Medex), 1 bolus per 75 kg above"
+  },
+  {
+   "code": "DW_POPULAR_VAMINIL_VET_BOLU_600_MG",
+   "entries": [
+    {
+     "speciesFamilies": [
+      "CATTLE"
+     ],
+     "spec": {
+      "basis": "WEIGHT_BANDS",
+      "unitKind": "WHOLE_HALF",
+      "unitLabelBn": "বোলাস",
+      "bands": [
+       {
+        "fromKg": 21,
+        "toKg": 41,
+        "units": 0.5
+       },
+       {
+        "fromKg": 41,
+        "toKg": 76,
+        "units": 1
+       },
+       {
+        "fromKg": 76,
+        "toKg": 151,
+        "units": 2
+       },
+       {
+        "fromKg": 151,
+        "toKg": 226,
+        "units": 3
+       },
+       {
+        "fromKg": 226,
+        "toKg": 301,
+        "units": 4
+       },
+       {
+        "fromKg": 301,
+        "toKg": 376,
+        "units": 5
+       },
+       {
+        "fromKg": 376,
+        "toKg": 451,
+        "units": 6
+       }
+      ],
+      "extendUnitsPerKg": 0.013333333333333334
+     }
+    }
+   ],
+   "source": "levamisole 600 mg bolus: 8 mg/kg weight table 21-450 kg (Levavet label via Medex), 1 bolus per 75 kg above"
+  },
+  {
+   "code": "DW_TECHNO_TECHNOMYSOL_BOLU_600_MG",
+   "entries": [
+    {
+     "speciesFamilies": [
+      "CATTLE"
+     ],
+     "spec": {
+      "basis": "WEIGHT_BANDS",
+      "unitKind": "WHOLE_HALF",
+      "unitLabelBn": "বোলাস",
+      "bands": [
+       {
+        "fromKg": 21,
+        "toKg": 41,
+        "units": 0.5
+       },
+       {
+        "fromKg": 41,
+        "toKg": 76,
+        "units": 1
+       },
+       {
+        "fromKg": 76,
+        "toKg": 151,
+        "units": 2
+       },
+       {
+        "fromKg": 151,
+        "toKg": 226,
+        "units": 3
+       },
+       {
+        "fromKg": 226,
+        "toKg": 301,
+        "units": 4
+       },
+       {
+        "fromKg": 301,
+        "toKg": 376,
+        "units": 5
+       },
+       {
+        "fromKg": 376,
+        "toKg": 451,
+        "units": 6
+       }
+      ],
+      "extendUnitsPerKg": 0.013333333333333334
+     }
+    }
+   ],
+   "source": "levamisole 600 mg bolus: 8 mg/kg weight table 21-450 kg (Levavet label via Medex), 1 bolus per 75 kg above"
+  },
+  {
+   "code": "DW_ACME_NEOTRAX_BOLU_600_MG",
+   "entries": [
+    {
+     "speciesFamilies": [
+      "CATTLE"
+     ],
+     "spec": {
+      "basis": "WEIGHT_BANDS",
+      "unitKind": "WHOLE_HALF",
+      "unitLabelBn": "বোলাস",
+      "bands": [
+       {
+        "fromKg": 21,
+        "toKg": 41,
+        "units": 0.5
+       },
+       {
+        "fromKg": 41,
+        "toKg": 76,
+        "units": 1
+       },
+       {
+        "fromKg": 76,
+        "toKg": 151,
+        "units": 2
+       },
+       {
+        "fromKg": 151,
+        "toKg": 226,
+        "units": 3
+       },
+       {
+        "fromKg": 226,
+        "toKg": 301,
+        "units": 4
+       },
+       {
+        "fromKg": 301,
+        "toKg": 376,
+        "units": 5
+       },
+       {
+        "fromKg": 376,
+        "toKg": 451,
+        "units": 6
+       }
+      ],
+      "extendUnitsPerKg": 0.013333333333333334
+     }
+    }
+   ],
+   "source": "levamisole 600 mg bolus: 8 mg/kg weight table 21-450 kg (Levavet label via Medex), 1 bolus per 75 kg above"
+  },
+  {
+   "code": "DW_VISION_LERIDE_BOLUS_VET_BOLU_600_MG",
+   "entries": [
+    {
+     "speciesFamilies": [
+      "CATTLE"
+     ],
+     "spec": {
+      "basis": "WEIGHT_BANDS",
+      "unitKind": "WHOLE_HALF",
+      "unitLabelBn": "বোলাস",
+      "bands": [
+       {
+        "fromKg": 21,
+        "toKg": 41,
+        "units": 0.5
+       },
+       {
+        "fromKg": 41,
+        "toKg": 76,
+        "units": 1
+       },
+       {
+        "fromKg": 76,
+        "toKg": 151,
+        "units": 2
+       },
+       {
+        "fromKg": 151,
+        "toKg": 226,
+        "units": 3
+       },
+       {
+        "fromKg": 226,
+        "toKg": 301,
+        "units": 4
+       },
+       {
+        "fromKg": 301,
+        "toKg": 376,
+        "units": 5
+       },
+       {
+        "fromKg": 376,
+        "toKg": 451,
+        "units": 6
+       }
+      ],
+      "extendUnitsPerKg": 0.013333333333333334
+     }
+    }
+   ],
+   "source": "levamisole 600 mg bolus: 8 mg/kg weight table 21-450 kg (Levavet label via Medex), 1 bolus per 75 kg above"
+  },
+  {
+   "code": "DW_NAVANA_NAVAMECTIN_VET_INJE_10_MG_ML",
+   "entries": [
+    {
+     "speciesFamilies": [
+      "CATTLE",
+      "SMALL_RUMINANT"
+     ],
+     "spec": {
+      "basis": "PER_KG",
+      "unitKind": "VOLUME",
+      "unitLabelBn": "মি.লি.",
+      "unitsPerKg": 0.02
+     }
+    }
+   ],
+   "source": "ivermectin 1% injection: 1 ml per 50 kg SC = 200 mcg/kg (Parasitin-Vet label; cattle, sheep, goats)"
+  },
+  {
+   "code": "DW_ACI_ACIMEC_1_INJECTION_INJE_1",
+   "entries": [
+    {
+     "speciesFamilies": [
+      "CATTLE",
+      "SMALL_RUMINANT"
+     ],
+     "spec": {
+      "basis": "PER_KG",
+      "unitKind": "VOLUME",
+      "unitLabelBn": "মি.লি.",
+      "unitsPerKg": 0.02
+     }
+    }
+   ],
+   "source": "ivermectin 1% injection: 1 ml per 50 kg SC = 200 mcg/kg (Parasitin-Vet label; cattle, sheep, goats)"
+  },
+  {
+   "code": "DW_BENGAL_REMEDIE_INTERMECTIN_VET_INJE_1",
+   "entries": [
+    {
+     "speciesFamilies": [
+      "CATTLE",
+      "SMALL_RUMINANT"
+     ],
+     "spec": {
+      "basis": "PER_KG",
+      "unitKind": "VOLUME",
+      "unitLabelBn": "মি.লি.",
+      "unitsPerKg": 0.02
+     }
+    }
+   ],
+   "source": "ivermectin 1% injection: 1 ml per 50 kg SC = 200 mcg/kg (Parasitin-Vet label; cattle, sheep, goats)"
+  },
+  {
+   "code": "DW_CHEMIST_IVERTIN_INJE_1",
+   "entries": [
+    {
+     "speciesFamilies": [
+      "CATTLE",
+      "SMALL_RUMINANT"
+     ],
+     "spec": {
+      "basis": "PER_KG",
+      "unitKind": "VOLUME",
+      "unitLabelBn": "মি.লি.",
+      "unitsPerKg": 0.02
+     }
+    }
+   ],
+   "source": "ivermectin 1% injection: 1 ml per 50 kg SC = 200 mcg/kg (Parasitin-Vet label; cattle, sheep, goats)"
+  },
+  {
+   "code": "DW_ETHICAL_IVERMEC_INJE_1",
+   "entries": [
+    {
+     "speciesFamilies": [
+      "CATTLE",
+      "SMALL_RUMINANT"
+     ],
+     "spec": {
+      "basis": "PER_KG",
+      "unitKind": "VOLUME",
+      "unitLabelBn": "মি.লি.",
+      "unitsPerKg": 0.02
+     }
+    }
+   ],
+   "source": "ivermectin 1% injection: 1 ml per 50 kg SC = 200 mcg/kg (Parasitin-Vet label; cattle, sheep, goats)"
+  },
+  {
+   "code": "DW_GLOBE_I_VER_INJE_1",
+   "entries": [
+    {
+     "speciesFamilies": [
+      "CATTLE",
+      "SMALL_RUMINANT"
+     ],
+     "spec": {
+      "basis": "PER_KG",
+      "unitKind": "VOLUME",
+      "unitLabelBn": "মি.লি.",
+      "unitsPerKg": 0.02
+     }
+    }
+   ],
+   "source": "ivermectin 1% injection: 1 ml per 50 kg SC = 200 mcg/kg (Parasitin-Vet label; cattle, sheep, goats)"
+  },
+  {
+   "code": "DW_GUARDIAN_IVERGARD_INJE_1",
+   "entries": [
+    {
+     "speciesFamilies": [
+      "CATTLE",
+      "SMALL_RUMINANT"
+     ],
+     "spec": {
+      "basis": "PER_KG",
+      "unitKind": "VOLUME",
+      "unitLabelBn": "মি.লি.",
+      "unitsPerKg": 0.02
+     }
+    }
+   ],
+   "source": "ivermectin 1% injection: 1 ml per 50 kg SC = 200 mcg/kg (Parasitin-Vet label; cattle, sheep, goats)"
+  },
+  {
+   "code": "DW_INCEPTA_PARAKIL_VET_INJE_1",
+   "entries": [
+    {
+     "speciesFamilies": [
+      "CATTLE",
+      "SMALL_RUMINANT"
+     ],
+     "spec": {
+      "basis": "PER_KG",
+      "unitKind": "VOLUME",
+      "unitLabelBn": "মি.লি.",
+      "unitsPerKg": 0.02
+     }
+    }
+   ],
+   "source": "ivermectin 1% injection: 1 ml per 50 kg SC = 200 mcg/kg (Parasitin-Vet label; cattle, sheep, goats)"
+  },
+  {
+   "code": "DW_POPULAR_INVET_INJE_1",
+   "entries": [
+    {
+     "speciesFamilies": [
+      "CATTLE",
+      "SMALL_RUMINANT"
+     ],
+     "spec": {
+      "basis": "PER_KG",
+      "unitKind": "VOLUME",
+      "unitLabelBn": "মি.লি.",
+      "unitsPerKg": 0.02
+     }
+    }
+   ],
+   "source": "ivermectin 1% injection: 1 ml per 50 kg SC = 200 mcg/kg (Parasitin-Vet label; cattle, sheep, goats)"
+  },
+  {
+   "code": "DW_SQUARE_PARASITIN_VET_INJE_1",
+   "entries": [
+    {
+     "speciesFamilies": [
+      "CATTLE",
+      "SMALL_RUMINANT"
+     ],
+     "spec": {
+      "basis": "PER_KG",
+      "unitKind": "VOLUME",
+      "unitLabelBn": "মি.লি.",
+      "unitsPerKg": 0.02
+     }
+    }
+   ],
+   "source": "ivermectin 1% injection: 1 ml per 50 kg SC = 200 mcg/kg (Parasitin-Vet label; cattle, sheep, goats)"
+  },
+  {
+   "code": "DW_TECHNO_VERMIC_INJE_1",
+   "entries": [
+    {
+     "speciesFamilies": [
+      "CATTLE",
+      "SMALL_RUMINANT"
+     ],
+     "spec": {
+      "basis": "PER_KG",
+      "unitKind": "VOLUME",
+      "unitLabelBn": "মি.লি.",
+      "unitsPerKg": 0.02
+     }
+    }
+   ],
+   "source": "ivermectin 1% injection: 1 ml per 50 kg SC = 200 mcg/kg (Parasitin-Vet label; cattle, sheep, goats)"
+  },
+  {
+   "code": "DW_ACME_A_MECTIN_INJE_1",
+   "entries": [
+    {
+     "speciesFamilies": [
+      "CATTLE",
+      "SMALL_RUMINANT"
+     ],
+     "spec": {
+      "basis": "PER_KG",
+      "unitKind": "VOLUME",
+      "unitLabelBn": "মি.লি.",
+      "unitsPerKg": 0.02
+     }
+    }
+   ],
+   "source": "ivermectin 1% injection: 1 ml per 50 kg SC = 200 mcg/kg (Parasitin-Vet label; cattle, sheep, goats)"
+  },
+  {
+   "code": "DW_SHINIL_VERMISHIN_INJ_INJE_1",
+   "entries": [
+    {
+     "speciesFamilies": [
+      "CATTLE",
+      "SMALL_RUMINANT"
+     ],
+     "spec": {
+      "basis": "PER_KG",
+      "unitKind": "VOLUME",
+      "unitLabelBn": "মি.লি.",
+      "unitsPerKg": 0.02
+     }
+    }
+   ],
+   "source": "ivermectin 1% injection: 1 ml per 50 kg SC = 200 mcg/kg (Parasitin-Vet label; cattle, sheep, goats)"
+  },
+  {
+   "code": "DW_BRIDGE_CLORMECTIN_INJE_500_MG_50_",
+   "entries": [
+    {
+     "speciesFamilies": [
+      "CATTLE"
+     ],
+     "spec": {
+      "basis": "PER_KG",
+      "unitKind": "VOLUME",
+      "unitLabelBn": "মি.লি.",
+      "unitsPerKg": 0.02
+     }
+    }
+   ],
+   "source": "ivermectin 1% + clorsulon 10%: 1 ml per 50 kg SC (standard label dose; not brand-confirmed)"
+  },
+  {
+   "code": "DW_CHEMIST_IVERTIN_PLUS_INJE_500_MG_50_",
+   "entries": [
+    {
+     "speciesFamilies": [
+      "CATTLE"
+     ],
+     "spec": {
+      "basis": "PER_KG",
+      "unitKind": "VOLUME",
+      "unitLabelBn": "মি.লি.",
+      "unitsPerKg": 0.02
+     }
+    }
+   ],
+   "source": "ivermectin 1% + clorsulon 10%: 1 ml per 50 kg SC (standard label dose; not brand-confirmed)"
+  },
+  {
+   "code": "DW_ACME_A_MEETIN_PLUS_INJE_3_G_300_MG",
+   "entries": [
+    {
+     "speciesFamilies": [
+      "CATTLE"
+     ],
+     "spec": {
+      "basis": "PER_KG",
+      "unitKind": "VOLUME",
+      "unitLabelBn": "মি.লি.",
+      "unitsPerKg": 0.02
+     }
+    }
+   ],
+   "source": "ivermectin 1% + clorsulon 10%: 1 ml per 50 kg SC (standard label dose; not brand-confirmed)"
+  },
+  {
+   "code": "DW_INCEPTA_PARAKIL_PLUS_VET_INJE_500_MG_50_",
+   "entries": [
+    {
+     "speciesFamilies": [
+      "CATTLE"
+     ],
+     "spec": {
+      "basis": "PER_KG",
+      "unitKind": "VOLUME",
+      "unitLabelBn": "মি.লি.",
+      "unitsPerKg": 0.02
+     }
+    }
+   ],
+   "source": "ivermectin 1% + clorsulon 10%: 1 ml per 50 kg SC (standard label dose; not brand-confirmed)"
+  },
+  {
+   "code": "DW_RENATA_IVECLOR_VET_INJE_500_MG_50_",
+   "entries": [
+    {
+     "speciesFamilies": [
+      "CATTLE"
+     ],
+     "spec": {
+      "basis": "PER_KG",
+      "unitKind": "VOLUME",
+      "unitLabelBn": "মি.লি.",
+      "unitsPerKg": 0.02
+     }
+    }
+   ],
+   "source": "ivermectin 1% + clorsulon 10%: 1 ml per 50 kg SC (standard label dose; not brand-confirmed)"
+  },
+  {
+   "code": "DW_SHINIL_VERMISHIN_PUS_INJE_500_MG_50_",
+   "entries": [
+    {
+     "speciesFamilies": [
+      "CATTLE"
+     ],
+     "spec": {
+      "basis": "PER_KG",
+      "unitKind": "VOLUME",
+      "unitLabelBn": "মি.লি.",
+      "unitsPerKg": 0.02
+     }
+    }
+   ],
+   "source": "ivermectin 1% + clorsulon 10%: 1 ml per 50 kg SC (standard label dose; not brand-confirmed)"
+  },
+  {
+   "code": "DW_TECHNO_VERMIC_PLUS_INJE_500_MG_50_",
+   "entries": [
+    {
+     "speciesFamilies": [
+      "CATTLE"
+     ],
+     "spec": {
+      "basis": "PER_KG",
+      "unitKind": "VOLUME",
+      "unitLabelBn": "মি.লি.",
+      "unitsPerKg": 0.02
+     }
+    }
+   ],
+   "source": "ivermectin 1% + clorsulon 10%: 1 ml per 50 kg SC (standard label dose; not brand-confirmed)"
+  },
+  {
+   "code": "DW_ACI_ACINEX_VET_BOLU_900_MG",
+   "entries": [
+    {
+     "speciesFamilies": [
+      "CATTLE"
+     ],
+     "spec": {
+      "basis": "PER_KG",
+      "unitKind": "WHOLE_HALF",
+      "unitLabelBn": "বোলাস",
+      "ingredients": [
+       {
+        "name": "Triclabendazole",
+        "mgPerKg": 12,
+        "mgPerUnit": 900
+       }
+      ]
+     }
+    },
+    {
+     "speciesFamilies": [
+      "SMALL_RUMINANT"
+     ],
+     "spec": {
+      "basis": "PER_KG",
+      "unitKind": "WHOLE_HALF",
+      "unitLabelBn": "বোলাস",
+      "ingredients": [
+       {
+        "name": "Triclabendazole",
+        "mgPerKg": 10,
+        "mgPerUnit": 900
+       }
+      ]
+     }
+    }
+   ],
+   "source": "triclabendazole bolus: cattle 12 mg/kg, sheep 10 mg/kg (standard label dose; not brand-confirmed)"
+  },
+  {
+   "code": "DW_FNF_FLUCIDE_BOLU_900_MG",
+   "entries": [
+    {
+     "speciesFamilies": [
+      "CATTLE"
+     ],
+     "spec": {
+      "basis": "PER_KG",
+      "unitKind": "WHOLE_HALF",
+      "unitLabelBn": "বোলাস",
+      "ingredients": [
+       {
+        "name": "Triclabendazole",
+        "mgPerKg": 12,
+        "mgPerUnit": 900
+       }
+      ]
+     }
+    },
+    {
+     "speciesFamilies": [
+      "SMALL_RUMINANT"
+     ],
+     "spec": {
+      "basis": "PER_KG",
+      "unitKind": "WHOLE_HALF",
+      "unitLabelBn": "বোলাস",
+      "ingredients": [
+       {
+        "name": "Triclabendazole",
+        "mgPerKg": 10,
+        "mgPerUnit": 900
+       }
+      ]
+     }
+    }
+   ],
+   "source": "triclabendazole bolus: cattle 12 mg/kg, sheep 10 mg/kg (standard label dose; not brand-confirmed)"
+  },
+  {
+   "code": "DW_GLOBE_CLABEN_BOLU_900_MG",
+   "entries": [
+    {
+     "speciesFamilies": [
+      "CATTLE"
+     ],
+     "spec": {
+      "basis": "PER_KG",
+      "unitKind": "WHOLE_HALF",
+      "unitLabelBn": "বোলাস",
+      "ingredients": [
+       {
+        "name": "Triclabendazole",
+        "mgPerKg": 12,
+        "mgPerUnit": 900
+       }
+      ]
+     }
+    },
+    {
+     "speciesFamilies": [
+      "SMALL_RUMINANT"
+     ],
+     "spec": {
+      "basis": "PER_KG",
+      "unitKind": "WHOLE_HALF",
+      "unitLabelBn": "বোলাস",
+      "ingredients": [
+       {
+        "name": "Triclabendazole",
+        "mgPerKg": 10,
+        "mgPerUnit": 900
+       }
+      ]
+     }
+    }
+   ],
+   "source": "triclabendazole bolus: cattle 12 mg/kg, sheep 10 mg/kg (standard label dose; not brand-confirmed)"
+  },
+  {
+   "code": "DW_NOVARTIS_FASINEX_BOLU_900_MG",
+   "entries": [
+    {
+     "speciesFamilies": [
+      "CATTLE"
+     ],
+     "spec": {
+      "basis": "PER_KG",
+      "unitKind": "WHOLE_HALF",
+      "unitLabelBn": "বোলাস",
+      "ingredients": [
+       {
+        "name": "Triclabendazole",
+        "mgPerKg": 12,
+        "mgPerUnit": 900
+       }
+      ]
+     }
+    },
+    {
+     "speciesFamilies": [
+      "SMALL_RUMINANT"
+     ],
+     "spec": {
+      "basis": "PER_KG",
+      "unitKind": "WHOLE_HALF",
+      "unitLabelBn": "বোলাস",
+      "ingredients": [
+       {
+        "name": "Triclabendazole",
+        "mgPerKg": 10,
+        "mgPerUnit": 900
+       }
+      ]
+     }
+    }
+   ],
+   "source": "triclabendazole bolus: cattle 12 mg/kg, sheep 10 mg/kg (standard label dose; not brand-confirmed)"
+  },
+  {
+   "code": "DW_RAMPART_FASINASOL_BOLU_900_MG",
+   "entries": [
+    {
+     "speciesFamilies": [
+      "CATTLE"
+     ],
+     "spec": {
+      "basis": "PER_KG",
+      "unitKind": "WHOLE_HALF",
+      "unitLabelBn": "বোলাস",
+      "ingredients": [
+       {
+        "name": "Triclabendazole",
+        "mgPerKg": 12,
+        "mgPerUnit": 900
+       }
+      ]
+     }
+    },
+    {
+     "speciesFamilies": [
+      "SMALL_RUMINANT"
+     ],
+     "spec": {
+      "basis": "PER_KG",
+      "unitKind": "WHOLE_HALF",
+      "unitLabelBn": "বোলাস",
+      "ingredients": [
+       {
+        "name": "Triclabendazole",
+        "mgPerKg": 10,
+        "mgPerUnit": 900
+       }
+      ]
+     }
+    }
+   ],
+   "source": "triclabendazole bolus: cattle 12 mg/kg, sheep 10 mg/kg (standard label dose; not brand-confirmed)"
+  },
+  {
+   "code": "DW_TECHNO_FASINIL_BOLU_900_MG",
+   "entries": [
+    {
+     "speciesFamilies": [
+      "CATTLE"
+     ],
+     "spec": {
+      "basis": "PER_KG",
+      "unitKind": "WHOLE_HALF",
+      "unitLabelBn": "বোলাস",
+      "ingredients": [
+       {
+        "name": "Triclabendazole",
+        "mgPerKg": 12,
+        "mgPerUnit": 900
+       }
+      ]
+     }
+    },
+    {
+     "speciesFamilies": [
+      "SMALL_RUMINANT"
+     ],
+     "spec": {
+      "basis": "PER_KG",
+      "unitKind": "WHOLE_HALF",
+      "unitLabelBn": "বোলাস",
+      "ingredients": [
+       {
+        "name": "Triclabendazole",
+        "mgPerKg": 10,
+        "mgPerUnit": 900
+       }
+      ]
+     }
+    }
+   ],
+   "source": "triclabendazole bolus: cattle 12 mg/kg, sheep 10 mg/kg (standard label dose; not brand-confirmed)"
+  },
+  {
+   "code": "DW_AL_MADINA_AN_WORM_VET_BOLU_TRICLABEND",
+   "entries": [
+    {
+     "speciesFamilies": [
+      "CATTLE"
+     ],
+     "spec": {
+      "basis": "WEIGHT_BANDS",
+      "unitKind": "WHOLE_HALF",
+      "unitLabelBn": "বোলাস",
+      "bands": [
+       {
+        "fromKg": 21,
+        "toKg": 41,
+        "units": 0.5
+       },
+       {
+        "fromKg": 41,
+        "toKg": 76,
+        "units": 1
+       },
+       {
+        "fromKg": 76,
+        "toKg": 151,
+        "units": 2
+       },
+       {
+        "fromKg": 151,
+        "toKg": 226,
+        "units": 3
+       },
+       {
+        "fromKg": 226,
+        "toKg": 301,
+        "units": 4
+       },
+       {
+        "fromKg": 301,
+        "toKg": 376,
+        "units": 5
+       },
+       {
+        "fromKg": 376,
+        "toKg": 451,
+        "units": 6
+       }
+      ],
+      "extendUnitsPerKg": 0.013333333333333334
+     }
+    }
+   ],
+   "source": "triclabendazole 900 + levamisole 600 bolus: label weight table 21-450 kg, 1 bolus per 75 kg above (LT-Vet, Trilev-Vet, Doubledex M labels)"
+  },
+  {
+   "code": "DW_BENGAL_REMEDIE_LEVATRIM_VET_BOLU_TRICLABEND",
+   "entries": [
+    {
+     "speciesFamilies": [
+      "CATTLE"
+     ],
+     "spec": {
+      "basis": "WEIGHT_BANDS",
+      "unitKind": "WHOLE_HALF",
+      "unitLabelBn": "বোলাস",
+      "bands": [
+       {
+        "fromKg": 21,
+        "toKg": 41,
+        "units": 0.5
+       },
+       {
+        "fromKg": 41,
+        "toKg": 76,
+        "units": 1
+       },
+       {
+        "fromKg": 76,
+        "toKg": 151,
+        "units": 2
+       },
+       {
+        "fromKg": 151,
+        "toKg": 226,
+        "units": 3
+       },
+       {
+        "fromKg": 226,
+        "toKg": 301,
+        "units": 4
+       },
+       {
+        "fromKg": 301,
+        "toKg": 376,
+        "units": 5
+       },
+       {
+        "fromKg": 376,
+        "toKg": 451,
+        "units": 6
+       }
+      ],
+      "extendUnitsPerKg": 0.013333333333333334
+     }
+    }
+   ],
+   "source": "triclabendazole 900 + levamisole 600 bolus: label weight table 21-450 kg, 1 bolus per 75 kg above (LT-Vet, Trilev-Vet, Doubledex M labels)"
+  },
+  {
+   "code": "DW_BIOPHARMA_LEVA_PLUS_BOLU_TRICLABEND",
+   "entries": [
+    {
+     "speciesFamilies": [
+      "CATTLE"
+     ],
+     "spec": {
+      "basis": "WEIGHT_BANDS",
+      "unitKind": "WHOLE_HALF",
+      "unitLabelBn": "বোলাস",
+      "bands": [
+       {
+        "fromKg": 21,
+        "toKg": 41,
+        "units": 0.5
+       },
+       {
+        "fromKg": 41,
+        "toKg": 76,
+        "units": 1
+       },
+       {
+        "fromKg": 76,
+        "toKg": 151,
+        "units": 2
+       },
+       {
+        "fromKg": 151,
+        "toKg": 226,
+        "units": 3
+       },
+       {
+        "fromKg": 226,
+        "toKg": 301,
+        "units": 4
+       },
+       {
+        "fromKg": 301,
+        "toKg": 376,
+        "units": 5
+       },
+       {
+        "fromKg": 376,
+        "toKg": 451,
+        "units": 6
+       }
+      ],
+      "extendUnitsPerKg": 0.013333333333333334
+     }
+    }
+   ],
+   "source": "triclabendazole 900 + levamisole 600 bolus: label weight table 21-450 kg, 1 bolus per 75 kg above (LT-Vet, Trilev-Vet, Doubledex M labels)"
+  },
+  {
+   "code": "DW_BRIDGE_L_TRIVET_BOLU_TRICLABEND",
+   "entries": [
+    {
+     "speciesFamilies": [
+      "CATTLE"
+     ],
+     "spec": {
+      "basis": "WEIGHT_BANDS",
+      "unitKind": "WHOLE_HALF",
+      "unitLabelBn": "বোলাস",
+      "bands": [
+       {
+        "fromKg": 21,
+        "toKg": 41,
+        "units": 0.5
+       },
+       {
+        "fromKg": 41,
+        "toKg": 76,
+        "units": 1
+       },
+       {
+        "fromKg": 76,
+        "toKg": 151,
+        "units": 2
+       },
+       {
+        "fromKg": 151,
+        "toKg": 226,
+        "units": 3
+       },
+       {
+        "fromKg": 226,
+        "toKg": 301,
+        "units": 4
+       },
+       {
+        "fromKg": 301,
+        "toKg": 376,
+        "units": 5
+       },
+       {
+        "fromKg": 376,
+        "toKg": 451,
+        "units": 6
+       }
+      ],
+      "extendUnitsPerKg": 0.013333333333333334
+     }
+    }
+   ],
+   "source": "triclabendazole 900 + levamisole 600 bolus: label weight table 21-450 kg, 1 bolus per 75 kg above (LT-Vet, Trilev-Vet, Doubledex M labels)"
+  },
+  {
+   "code": "DW_CHEMIST_TRIOLEV_BOLU_TRICLABEND",
+   "entries": [
+    {
+     "speciesFamilies": [
+      "CATTLE"
+     ],
+     "spec": {
+      "basis": "WEIGHT_BANDS",
+      "unitKind": "WHOLE_HALF",
+      "unitLabelBn": "বোলাস",
+      "bands": [
+       {
+        "fromKg": 21,
+        "toKg": 41,
+        "units": 0.5
+       },
+       {
+        "fromKg": 41,
+        "toKg": 76,
+        "units": 1
+       },
+       {
+        "fromKg": 76,
+        "toKg": 151,
+        "units": 2
+       },
+       {
+        "fromKg": 151,
+        "toKg": 226,
+        "units": 3
+       },
+       {
+        "fromKg": 226,
+        "toKg": 301,
+        "units": 4
+       },
+       {
+        "fromKg": 301,
+        "toKg": 376,
+        "units": 5
+       },
+       {
+        "fromKg": 376,
+        "toKg": 451,
+        "units": 6
+       }
+      ],
+      "extendUnitsPerKg": 0.013333333333333334
+     }
+    }
+   ],
+   "source": "triclabendazole 900 + levamisole 600 bolus: label weight table 21-450 kg, 1 bolus per 75 kg above (LT-Vet, Trilev-Vet, Doubledex M labels)"
+  },
+  {
+   "code": "DW_EON_LEVABEN_VET_BOLU_TRICLABEND",
+   "entries": [
+    {
+     "speciesFamilies": [
+      "CATTLE"
+     ],
+     "spec": {
+      "basis": "WEIGHT_BANDS",
+      "unitKind": "WHOLE_HALF",
+      "unitLabelBn": "বোলাস",
+      "bands": [
+       {
+        "fromKg": 21,
+        "toKg": 41,
+        "units": 0.5
+       },
+       {
+        "fromKg": 41,
+        "toKg": 76,
+        "units": 1
+       },
+       {
+        "fromKg": 76,
+        "toKg": 151,
+        "units": 2
+       },
+       {
+        "fromKg": 151,
+        "toKg": 226,
+        "units": 3
+       },
+       {
+        "fromKg": 226,
+        "toKg": 301,
+        "units": 4
+       },
+       {
+        "fromKg": 301,
+        "toKg": 376,
+        "units": 5
+       },
+       {
+        "fromKg": 376,
+        "toKg": 451,
+        "units": 6
+       }
+      ],
+      "extendUnitsPerKg": 0.013333333333333334
+     }
+    }
+   ],
+   "source": "triclabendazole 900 + levamisole 600 bolus: label weight table 21-450 kg, 1 bolus per 75 kg above (LT-Vet, Trilev-Vet, Doubledex M labels)"
+  },
+  {
+   "code": "DW_ETHICAL_TRIBEN_L_BOLU_TRICLABEND",
+   "entries": [
+    {
+     "speciesFamilies": [
+      "CATTLE"
+     ],
+     "spec": {
+      "basis": "WEIGHT_BANDS",
+      "unitKind": "WHOLE_HALF",
+      "unitLabelBn": "বোলাস",
+      "bands": [
+       {
+        "fromKg": 21,
+        "toKg": 41,
+        "units": 0.5
+       },
+       {
+        "fromKg": 41,
+        "toKg": 76,
+        "units": 1
+       },
+       {
+        "fromKg": 76,
+        "toKg": 151,
+        "units": 2
+       },
+       {
+        "fromKg": 151,
+        "toKg": 226,
+        "units": 3
+       },
+       {
+        "fromKg": 226,
+        "toKg": 301,
+        "units": 4
+       },
+       {
+        "fromKg": 301,
+        "toKg": 376,
+        "units": 5
+       },
+       {
+        "fromKg": 376,
+        "toKg": 451,
+        "units": 6
+       }
+      ],
+      "extendUnitsPerKg": 0.013333333333333334
+     }
+    }
+   ],
+   "source": "triclabendazole 900 + levamisole 600 bolus: label weight table 21-450 kg, 1 bolus per 75 kg above (LT-Vet, Trilev-Vet, Doubledex M labels)"
+  },
+  {
+   "code": "DW_FNF_LEZOL_BOLU_TRICLABEND",
+   "entries": [
+    {
+     "speciesFamilies": [
+      "CATTLE"
+     ],
+     "spec": {
+      "basis": "WEIGHT_BANDS",
+      "unitKind": "WHOLE_HALF",
+      "unitLabelBn": "বোলাস",
+      "bands": [
+       {
+        "fromKg": 21,
+        "toKg": 41,
+        "units": 0.5
+       },
+       {
+        "fromKg": 41,
+        "toKg": 76,
+        "units": 1
+       },
+       {
+        "fromKg": 76,
+        "toKg": 151,
+        "units": 2
+       },
+       {
+        "fromKg": 151,
+        "toKg": 226,
+        "units": 3
+       },
+       {
+        "fromKg": 226,
+        "toKg": 301,
+        "units": 4
+       },
+       {
+        "fromKg": 301,
+        "toKg": 376,
+        "units": 5
+       },
+       {
+        "fromKg": 376,
+        "toKg": 451,
+        "units": 6
+       }
+      ],
+      "extendUnitsPerKg": 0.013333333333333334
+     }
+    }
+   ],
+   "source": "triclabendazole 900 + levamisole 600 bolus: label weight table 21-450 kg, 1 bolus per 75 kg above (LT-Vet, Trilev-Vet, Doubledex M labels)"
+  },
+  {
+   "code": "DW_GENTRY_POLIVA_T_VET_BOLU_TRICLABEND",
+   "entries": [
+    {
+     "speciesFamilies": [
+      "CATTLE"
+     ],
+     "spec": {
+      "basis": "WEIGHT_BANDS",
+      "unitKind": "WHOLE_HALF",
+      "unitLabelBn": "বোলাস",
+      "bands": [
+       {
+        "fromKg": 21,
+        "toKg": 41,
+        "units": 0.5
+       },
+       {
+        "fromKg": 41,
+        "toKg": 76,
+        "units": 1
+       },
+       {
+        "fromKg": 76,
+        "toKg": 151,
+        "units": 2
+       },
+       {
+        "fromKg": 151,
+        "toKg": 226,
+        "units": 3
+       },
+       {
+        "fromKg": 226,
+        "toKg": 301,
+        "units": 4
+       },
+       {
+        "fromKg": 301,
+        "toKg": 376,
+        "units": 5
+       },
+       {
+        "fromKg": 376,
+        "toKg": 451,
+        "units": 6
+       }
+      ],
+      "extendUnitsPerKg": 0.013333333333333334
+     }
+    }
+   ],
+   "source": "triclabendazole 900 + levamisole 600 bolus: label weight table 21-450 kg, 1 bolus per 75 kg above (LT-Vet, Trilev-Vet, Doubledex M labels)"
+  },
+  {
+   "code": "DW_GLOBE_TRISOL_BOLU_TRICLABEND",
+   "entries": [
+    {
+     "speciesFamilies": [
+      "CATTLE"
+     ],
+     "spec": {
+      "basis": "WEIGHT_BANDS",
+      "unitKind": "WHOLE_HALF",
+      "unitLabelBn": "বোলাস",
+      "bands": [
+       {
+        "fromKg": 21,
+        "toKg": 41,
+        "units": 0.5
+       },
+       {
+        "fromKg": 41,
+        "toKg": 76,
+        "units": 1
+       },
+       {
+        "fromKg": 76,
+        "toKg": 151,
+        "units": 2
+       },
+       {
+        "fromKg": 151,
+        "toKg": 226,
+        "units": 3
+       },
+       {
+        "fromKg": 226,
+        "toKg": 301,
+        "units": 4
+       },
+       {
+        "fromKg": 301,
+        "toKg": 376,
+        "units": 5
+       },
+       {
+        "fromKg": 376,
+        "toKg": 451,
+        "units": 6
+       }
+      ],
+      "extendUnitsPerKg": 0.013333333333333334
+     }
+    }
+   ],
+   "source": "triclabendazole 900 + levamisole 600 bolus: label weight table 21-450 kg, 1 bolus per 75 kg above (LT-Vet, Trilev-Vet, Doubledex M labels)"
+  },
+  {
+   "code": "DW_GUARDIAN_TRICAL_VET_BOLU_TRICLABEND",
+   "entries": [
+    {
+     "speciesFamilies": [
+      "CATTLE"
+     ],
+     "spec": {
+      "basis": "WEIGHT_BANDS",
+      "unitKind": "WHOLE_HALF",
+      "unitLabelBn": "বোলাস",
+      "bands": [
+       {
+        "fromKg": 21,
+        "toKg": 41,
+        "units": 0.5
+       },
+       {
+        "fromKg": 41,
+        "toKg": 76,
+        "units": 1
+       },
+       {
+        "fromKg": 76,
+        "toKg": 151,
+        "units": 2
+       },
+       {
+        "fromKg": 151,
+        "toKg": 226,
+        "units": 3
+       },
+       {
+        "fromKg": 226,
+        "toKg": 301,
+        "units": 4
+       },
+       {
+        "fromKg": 301,
+        "toKg": 376,
+        "units": 5
+       },
+       {
+        "fromKg": 376,
+        "toKg": 451,
+        "units": 6
+       }
+      ],
+      "extendUnitsPerKg": 0.013333333333333334
+     }
+    }
+   ],
+   "source": "triclabendazole 900 + levamisole 600 bolus: label weight table 21-450 kg, 1 bolus per 75 kg above (LT-Vet, Trilev-Vet, Doubledex M labels)"
+  },
+  {
+   "code": "DW_INCEPTA_DUOZOL_VET_BOLU_TRICLABEND",
+   "entries": [
+    {
+     "speciesFamilies": [
+      "CATTLE"
+     ],
+     "spec": {
+      "basis": "WEIGHT_BANDS",
+      "unitKind": "WHOLE_HALF",
+      "unitLabelBn": "বোলাস",
+      "bands": [
+       {
+        "fromKg": 21,
+        "toKg": 41,
+        "units": 0.5
+       },
+       {
+        "fromKg": 41,
+        "toKg": 76,
+        "units": 1
+       },
+       {
+        "fromKg": 76,
+        "toKg": 151,
+        "units": 2
+       },
+       {
+        "fromKg": 151,
+        "toKg": 226,
+        "units": 3
+       },
+       {
+        "fromKg": 226,
+        "toKg": 301,
+        "units": 4
+       },
+       {
+        "fromKg": 301,
+        "toKg": 376,
+        "units": 5
+       },
+       {
+        "fromKg": 376,
+        "toKg": 451,
+        "units": 6
+       }
+      ],
+      "extendUnitsPerKg": 0.013333333333333334
+     }
+    }
+   ],
+   "source": "triclabendazole 900 + levamisole 600 bolus: label weight table 21-450 kg, 1 bolus per 75 kg above (LT-Vet, Trilev-Vet, Doubledex M labels)"
+  },
+  {
+   "code": "DW_KEMIKO_KEMIDEX_VET_BOLU_TRICLABEND",
+   "entries": [
+    {
+     "speciesFamilies": [
+      "CATTLE"
+     ],
+     "spec": {
+      "basis": "WEIGHT_BANDS",
+      "unitKind": "WHOLE_HALF",
+      "unitLabelBn": "বোলাস",
+      "bands": [
+       {
+        "fromKg": 21,
+        "toKg": 41,
+        "units": 0.5
+       },
+       {
+        "fromKg": 41,
+        "toKg": 76,
+        "units": 1
+       },
+       {
+        "fromKg": 76,
+        "toKg": 151,
+        "units": 2
+       },
+       {
+        "fromKg": 151,
+        "toKg": 226,
+        "units": 3
+       },
+       {
+        "fromKg": 226,
+        "toKg": 301,
+        "units": 4
+       },
+       {
+        "fromKg": 301,
+        "toKg": 376,
+        "units": 5
+       },
+       {
+        "fromKg": 376,
+        "toKg": 451,
+        "units": 6
+       }
+      ],
+      "extendUnitsPerKg": 0.013333333333333334
+     }
+    }
+   ],
+   "source": "triclabendazole 900 + levamisole 600 bolus: label weight table 21-450 kg, 1 bolus per 75 kg above (LT-Vet, Trilev-Vet, Doubledex M labels)"
+  },
+  {
+   "code": "DW_MEDICON_SOLBEN_BOLU_TRICLABEND",
+   "entries": [
+    {
+     "speciesFamilies": [
+      "CATTLE"
+     ],
+     "spec": {
+      "basis": "WEIGHT_BANDS",
+      "unitKind": "WHOLE_HALF",
+      "unitLabelBn": "বোলাস",
+      "bands": [
+       {
+        "fromKg": 21,
+        "toKg": 41,
+        "units": 0.5
+       },
+       {
+        "fromKg": 41,
+        "toKg": 76,
+        "units": 1
+       },
+       {
+        "fromKg": 76,
+        "toKg": 151,
+        "units": 2
+       },
+       {
+        "fromKg": 151,
+        "toKg": 226,
+        "units": 3
+       },
+       {
+        "fromKg": 226,
+        "toKg": 301,
+        "units": 4
+       },
+       {
+        "fromKg": 301,
+        "toKg": 376,
+        "units": 5
+       },
+       {
+        "fromKg": 376,
+        "toKg": 451,
+        "units": 6
+       }
+      ],
+      "extendUnitsPerKg": 0.013333333333333334
+     }
+    }
+   ],
+   "source": "triclabendazole 900 + levamisole 600 bolus: label weight table 21-450 kg, 1 bolus per 75 kg above (LT-Vet, Trilev-Vet, Doubledex M labels)"
+  },
+  {
+   "code": "DW_NAVANA_NAVADEX_BOLU_TRICLABEND",
+   "entries": [
+    {
+     "speciesFamilies": [
+      "CATTLE"
+     ],
+     "spec": {
+      "basis": "WEIGHT_BANDS",
+      "unitKind": "WHOLE_HALF",
+      "unitLabelBn": "বোলাস",
+      "bands": [
+       {
+        "fromKg": 21,
+        "toKg": 41,
+        "units": 0.5
+       },
+       {
+        "fromKg": 41,
+        "toKg": 76,
+        "units": 1
+       },
+       {
+        "fromKg": 76,
+        "toKg": 151,
+        "units": 2
+       },
+       {
+        "fromKg": 151,
+        "toKg": 226,
+        "units": 3
+       },
+       {
+        "fromKg": 226,
+        "toKg": 301,
+        "units": 4
+       },
+       {
+        "fromKg": 301,
+        "toKg": 376,
+        "units": 5
+       },
+       {
+        "fromKg": 376,
+        "toKg": 451,
+        "units": 6
+       }
+      ],
+      "extendUnitsPerKg": 0.013333333333333334
+     }
+    }
+   ],
+   "source": "triclabendazole 900 + levamisole 600 bolus: label weight table 21-450 kg, 1 bolus per 75 kg above (LT-Vet, Trilev-Vet, Doubledex M labels)"
+  },
+  {
+   "code": "DW_NAAFCO_ENDEX_BOLU_TRICLABEND",
+   "entries": [
+    {
+     "speciesFamilies": [
+      "CATTLE"
+     ],
+     "spec": {
+      "basis": "WEIGHT_BANDS",
+      "unitKind": "WHOLE_HALF",
+      "unitLabelBn": "বোলাস",
+      "bands": [
+       {
+        "fromKg": 21,
+        "toKg": 41,
+        "units": 0.5
+       },
+       {
+        "fromKg": 41,
+        "toKg": 76,
+        "units": 1
+       },
+       {
+        "fromKg": 76,
+        "toKg": 151,
+        "units": 2
+       },
+       {
+        "fromKg": 151,
+        "toKg": 226,
+        "units": 3
+       },
+       {
+        "fromKg": 226,
+        "toKg": 301,
+        "units": 4
+       },
+       {
+        "fromKg": 301,
+        "toKg": 376,
+        "units": 5
+       },
+       {
+        "fromKg": 376,
+        "toKg": 451,
+        "units": 6
+       }
+      ],
+      "extendUnitsPerKg": 0.013333333333333334
+     }
+    }
+   ],
+   "source": "triclabendazole 900 + levamisole 600 bolus: label weight table 21-450 kg, 1 bolus per 75 kg above (LT-Vet, Trilev-Vet, Doubledex M labels)"
+  },
+  {
+   "code": "DW_ONE_PHARMA_OT_LEV_BOLU_TRICLABEND",
+   "entries": [
+    {
+     "speciesFamilies": [
+      "CATTLE"
+     ],
+     "spec": {
+      "basis": "WEIGHT_BANDS",
+      "unitKind": "WHOLE_HALF",
+      "unitLabelBn": "বোলাস",
+      "bands": [
+       {
+        "fromKg": 21,
+        "toKg": 41,
+        "units": 0.5
+       },
+       {
+        "fromKg": 41,
+        "toKg": 76,
+        "units": 1
+       },
+       {
+        "fromKg": 76,
+        "toKg": 151,
+        "units": 2
+       },
+       {
+        "fromKg": 151,
+        "toKg": 226,
+        "units": 3
+       },
+       {
+        "fromKg": 226,
+        "toKg": 301,
+        "units": 4
+       },
+       {
+        "fromKg": 301,
+        "toKg": 376,
+        "units": 5
+       },
+       {
+        "fromKg": 376,
+        "toKg": 451,
+        "units": 6
+       }
+      ],
+      "extendUnitsPerKg": 0.013333333333333334
+     }
+    }
+   ],
+   "source": "triclabendazole 900 + levamisole 600 bolus: label weight table 21-450 kg, 1 bolus per 75 kg above (LT-Vet, Trilev-Vet, Doubledex M labels)"
+  },
+  {
+   "code": "DW_OPSONIN_TRIMISOL_BOLU_TRICLABEND",
+   "entries": [
+    {
+     "speciesFamilies": [
+      "CATTLE"
+     ],
+     "spec": {
+      "basis": "WEIGHT_BANDS",
+      "unitKind": "WHOLE_HALF",
+      "unitLabelBn": "বোলাস",
+      "bands": [
+       {
+        "fromKg": 21,
+        "toKg": 41,
+        "units": 0.5
+       },
+       {
+        "fromKg": 41,
+        "toKg": 76,
+        "units": 1
+       },
+       {
+        "fromKg": 76,
+        "toKg": 151,
+        "units": 2
+       },
+       {
+        "fromKg": 151,
+        "toKg": 226,
+        "units": 3
+       },
+       {
+        "fromKg": 226,
+        "toKg": 301,
+        "units": 4
+       },
+       {
+        "fromKg": 301,
+        "toKg": 376,
+        "units": 5
+       },
+       {
+        "fromKg": 376,
+        "toKg": 451,
+        "units": 6
+       }
+      ],
+      "extendUnitsPerKg": 0.013333333333333334
+     }
+    }
+   ],
+   "source": "triclabendazole 900 + levamisole 600 bolus: label weight table 21-450 kg, 1 bolus per 75 kg above (LT-Vet, Trilev-Vet, Doubledex M labels)"
+  },
+  {
+   "code": "DW_POPULAR_LT_ZOL_BOLU_TRICLABEND",
+   "entries": [
+    {
+     "speciesFamilies": [
+      "CATTLE"
+     ],
+     "spec": {
+      "basis": "WEIGHT_BANDS",
+      "unitKind": "WHOLE_HALF",
+      "unitLabelBn": "বোলাস",
+      "bands": [
+       {
+        "fromKg": 21,
+        "toKg": 41,
+        "units": 0.5
+       },
+       {
+        "fromKg": 41,
+        "toKg": 76,
+        "units": 1
+       },
+       {
+        "fromKg": 76,
+        "toKg": 151,
+        "units": 2
+       },
+       {
+        "fromKg": 151,
+        "toKg": 226,
+        "units": 3
+       },
+       {
+        "fromKg": 226,
+        "toKg": 301,
+        "units": 4
+       },
+       {
+        "fromKg": 301,
+        "toKg": 376,
+        "units": 5
+       },
+       {
+        "fromKg": 376,
+        "toKg": 451,
+        "units": 6
+       }
+      ],
+      "extendUnitsPerKg": 0.013333333333333334
+     }
+    }
+   ],
+   "source": "triclabendazole 900 + levamisole 600 bolus: label weight table 21-450 kg, 1 bolus per 75 kg above (LT-Vet, Trilev-Vet, Doubledex M labels)"
+  },
+  {
+   "code": "DW_RAMPART_POWER_LENDAZOLE_BOLU_TRICLABEND",
+   "entries": [
+    {
+     "speciesFamilies": [
+      "CATTLE"
+     ],
+     "spec": {
+      "basis": "WEIGHT_BANDS",
+      "unitKind": "WHOLE_HALF",
+      "unitLabelBn": "বোলাস",
+      "bands": [
+       {
+        "fromKg": 21,
+        "toKg": 41,
+        "units": 0.5
+       },
+       {
+        "fromKg": 41,
+        "toKg": 76,
+        "units": 1
+       },
+       {
+        "fromKg": 76,
+        "toKg": 151,
+        "units": 2
+       },
+       {
+        "fromKg": 151,
+        "toKg": 226,
+        "units": 3
+       },
+       {
+        "fromKg": 226,
+        "toKg": 301,
+        "units": 4
+       },
+       {
+        "fromKg": 301,
+        "toKg": 376,
+        "units": 5
+       },
+       {
+        "fromKg": 376,
+        "toKg": 451,
+        "units": 6
+       }
+      ],
+      "extendUnitsPerKg": 0.013333333333333334
+     }
+    }
+   ],
+   "source": "triclabendazole 900 + levamisole 600 bolus: label weight table 21-450 kg, 1 bolus per 75 kg above (LT-Vet, Trilev-Vet, Doubledex M labels)"
+  },
+  {
+   "code": "DW_RENATA_RENADEX_VET_BOLU_TRICLABEND",
+   "entries": [
+    {
+     "speciesFamilies": [
+      "CATTLE"
+     ],
+     "spec": {
+      "basis": "WEIGHT_BANDS",
+      "unitKind": "WHOLE_HALF",
+      "unitLabelBn": "বোলাস",
+      "bands": [
+       {
+        "fromKg": 21,
+        "toKg": 41,
+        "units": 0.5
+       },
+       {
+        "fromKg": 41,
+        "toKg": 76,
+        "units": 1
+       },
+       {
+        "fromKg": 76,
+        "toKg": 151,
+        "units": 2
+       },
+       {
+        "fromKg": 151,
+        "toKg": 226,
+        "units": 3
+       },
+       {
+        "fromKg": 226,
+        "toKg": 301,
+        "units": 4
+       },
+       {
+        "fromKg": 301,
+        "toKg": 376,
+        "units": 5
+       },
+       {
+        "fromKg": 376,
+        "toKg": 451,
+        "units": 6
+       }
+      ],
+      "extendUnitsPerKg": 0.013333333333333334
+     }
+    }
+   ],
+   "source": "triclabendazole 900 + levamisole 600 bolus: label weight table 21-450 kg, 1 bolus per 75 kg above (LT-Vet, Trilev-Vet, Doubledex M labels)"
+  },
+  {
+   "code": "DW_RN_PHARMA_BENDASOL_VET_BOLU_TRICLABEND",
+   "entries": [
+    {
+     "speciesFamilies": [
+      "CATTLE"
+     ],
+     "spec": {
+      "basis": "WEIGHT_BANDS",
+      "unitKind": "WHOLE_HALF",
+      "unitLabelBn": "বোলাস",
+      "bands": [
+       {
+        "fromKg": 21,
+        "toKg": 41,
+        "units": 0.5
+       },
+       {
+        "fromKg": 41,
+        "toKg": 76,
+        "units": 1
+       },
+       {
+        "fromKg": 76,
+        "toKg": 151,
+        "units": 2
+       },
+       {
+        "fromKg": 151,
+        "toKg": 226,
+        "units": 3
+       },
+       {
+        "fromKg": 226,
+        "toKg": 301,
+        "units": 4
+       },
+       {
+        "fromKg": 301,
+        "toKg": 376,
+        "units": 5
+       },
+       {
+        "fromKg": 376,
+        "toKg": 451,
+        "units": 6
+       }
+      ],
+      "extendUnitsPerKg": 0.013333333333333334
+     }
+    }
+   ],
+   "source": "triclabendazole 900 + levamisole 600 bolus: label weight table 21-450 kg, 1 bolus per 75 kg above (LT-Vet, Trilev-Vet, Doubledex M labels)"
+  },
+  {
+   "code": "DW_SQUARE_TRILVE_VET_BOLU_TRICLABEND",
+   "entries": [
+    {
+     "speciesFamilies": [
+      "CATTLE"
+     ],
+     "spec": {
+      "basis": "WEIGHT_BANDS",
+      "unitKind": "WHOLE_HALF",
+      "unitLabelBn": "বোলাস",
+      "bands": [
+       {
+        "fromKg": 21,
+        "toKg": 41,
+        "units": 0.5
+       },
+       {
+        "fromKg": 41,
+        "toKg": 76,
+        "units": 1
+       },
+       {
+        "fromKg": 76,
+        "toKg": 151,
+        "units": 2
+       },
+       {
+        "fromKg": 151,
+        "toKg": 226,
+        "units": 3
+       },
+       {
+        "fromKg": 226,
+        "toKg": 301,
+        "units": 4
+       },
+       {
+        "fromKg": 301,
+        "toKg": 376,
+        "units": 5
+       },
+       {
+        "fromKg": 376,
+        "toKg": 451,
+        "units": 6
+       }
+      ],
+      "extendUnitsPerKg": 0.013333333333333334
+     }
+    }
+   ],
+   "source": "triclabendazole 900 + levamisole 600 bolus: label weight table 21-450 kg, 1 bolus per 75 kg above (LT-Vet, Trilev-Vet, Doubledex M labels)"
+  },
+  {
+   "code": "DW_SUPER_POWER_SUNDEX_BOLU_TRICLABEND",
+   "entries": [
+    {
+     "speciesFamilies": [
+      "CATTLE"
+     ],
+     "spec": {
+      "basis": "WEIGHT_BANDS",
+      "unitKind": "WHOLE_HALF",
+      "unitLabelBn": "বোলাস",
+      "bands": [
+       {
+        "fromKg": 21,
+        "toKg": 41,
+        "units": 0.5
+       },
+       {
+        "fromKg": 41,
+        "toKg": 76,
+        "units": 1
+       },
+       {
+        "fromKg": 76,
+        "toKg": 151,
+        "units": 2
+       },
+       {
+        "fromKg": 151,
+        "toKg": 226,
+        "units": 3
+       },
+       {
+        "fromKg": 226,
+        "toKg": 301,
+        "units": 4
+       },
+       {
+        "fromKg": 301,
+        "toKg": 376,
+        "units": 5
+       },
+       {
+        "fromKg": 376,
+        "toKg": 451,
+        "units": 6
+       }
+      ],
+      "extendUnitsPerKg": 0.013333333333333334
+     }
+    }
+   ],
+   "source": "triclabendazole 900 + levamisole 600 bolus: label weight table 21-450 kg, 1 bolus per 75 kg above (LT-Vet, Trilev-Vet, Doubledex M labels)"
+  },
+  {
+   "code": "DW_TECHNO_LEVEX_BOLU_TRICLABEND",
+   "entries": [
+    {
+     "speciesFamilies": [
+      "CATTLE"
+     ],
+     "spec": {
+      "basis": "WEIGHT_BANDS",
+      "unitKind": "WHOLE_HALF",
+      "unitLabelBn": "বোলাস",
+      "bands": [
+       {
+        "fromKg": 21,
+        "toKg": 41,
+        "units": 0.5
+       },
+       {
+        "fromKg": 41,
+        "toKg": 76,
+        "units": 1
+       },
+       {
+        "fromKg": 76,
+        "toKg": 151,
+        "units": 2
+       },
+       {
+        "fromKg": 151,
+        "toKg": 226,
+        "units": 3
+       },
+       {
+        "fromKg": 226,
+        "toKg": 301,
+        "units": 4
+       },
+       {
+        "fromKg": 301,
+        "toKg": 376,
+        "units": 5
+       },
+       {
+        "fromKg": 376,
+        "toKg": 451,
+        "units": 6
+       }
+      ],
+      "extendUnitsPerKg": 0.013333333333333334
+     }
+    }
+   ],
+   "source": "triclabendazole 900 + levamisole 600 bolus: label weight table 21-450 kg, 1 bolus per 75 kg above (LT-Vet, Trilev-Vet, Doubledex M labels)"
+  },
+  {
+   "code": "DW_ACME_LT_VET_BOLU_TRICLABEND",
+   "entries": [
+    {
+     "speciesFamilies": [
+      "CATTLE"
+     ],
+     "spec": {
+      "basis": "WEIGHT_BANDS",
+      "unitKind": "WHOLE_HALF",
+      "unitLabelBn": "বোলাস",
+      "bands": [
+       {
+        "fromKg": 21,
+        "toKg": 41,
+        "units": 0.5
+       },
+       {
+        "fromKg": 41,
+        "toKg": 76,
+        "units": 1
+       },
+       {
+        "fromKg": 76,
+        "toKg": 151,
+        "units": 2
+       },
+       {
+        "fromKg": 151,
+        "toKg": 226,
+        "units": 3
+       },
+       {
+        "fromKg": 226,
+        "toKg": 301,
+        "units": 4
+       },
+       {
+        "fromKg": 301,
+        "toKg": 376,
+        "units": 5
+       },
+       {
+        "fromKg": 376,
+        "toKg": 451,
+        "units": 6
+       }
+      ],
+      "extendUnitsPerKg": 0.013333333333333334
+     }
+    }
+   ],
+   "source": "triclabendazole 900 + levamisole 600 bolus: label weight table 21-450 kg, 1 bolus per 75 kg above (LT-Vet, Trilev-Vet, Doubledex M labels)"
+  },
+  {
+   "code": "DW_VISION_LEVAVION_BOLUS_BOLU_TRICLABEND",
+   "entries": [
+    {
+     "speciesFamilies": [
+      "CATTLE"
+     ],
+     "spec": {
+      "basis": "WEIGHT_BANDS",
+      "unitKind": "WHOLE_HALF",
+      "unitLabelBn": "বোলাস",
+      "bands": [
+       {
+        "fromKg": 21,
+        "toKg": 41,
+        "units": 0.5
+       },
+       {
+        "fromKg": 41,
+        "toKg": 76,
+        "units": 1
+       },
+       {
+        "fromKg": 76,
+        "toKg": 151,
+        "units": 2
+       },
+       {
+        "fromKg": 151,
+        "toKg": 226,
+        "units": 3
+       },
+       {
+        "fromKg": 226,
+        "toKg": 301,
+        "units": 4
+       },
+       {
+        "fromKg": 301,
+        "toKg": 376,
+        "units": 5
+       },
+       {
+        "fromKg": 376,
+        "toKg": 451,
+        "units": 6
+       }
+      ],
+      "extendUnitsPerKg": 0.013333333333333334
+     }
+    }
+   ],
+   "source": "triclabendazole 900 + levamisole 600 bolus: label weight table 21-450 kg, 1 bolus per 75 kg above (LT-Vet, Trilev-Vet, Doubledex M labels)"
+  },
+  {
+   "code": "DW_VISION_V_DX_BOLUS_VET_BOLU_TRICLABEND",
+   "entries": [
+    {
+     "speciesFamilies": [
+      "CATTLE"
+     ],
+     "spec": {
+      "basis": "WEIGHT_BANDS",
+      "unitKind": "WHOLE_HALF",
+      "unitLabelBn": "বোলাস",
+      "bands": [
+       {
+        "fromKg": 21,
+        "toKg": 41,
+        "units": 0.5
+       },
+       {
+        "fromKg": 41,
+        "toKg": 76,
+        "units": 1
+       },
+       {
+        "fromKg": 76,
+        "toKg": 151,
+        "units": 2
+       },
+       {
+        "fromKg": 151,
+        "toKg": 226,
+        "units": 3
+       },
+       {
+        "fromKg": 226,
+        "toKg": 301,
+        "units": 4
+       },
+       {
+        "fromKg": 301,
+        "toKg": 376,
+        "units": 5
+       },
+       {
+        "fromKg": 376,
+        "toKg": 451,
+        "units": 6
+       }
+      ],
+      "extendUnitsPerKg": 0.013333333333333334
+     }
+    }
+   ],
+   "source": "triclabendazole 900 + levamisole 600 bolus: label weight table 21-450 kg, 1 bolus per 75 kg above (LT-Vet, Trilev-Vet, Doubledex M labels)"
+  },
+  {
+   "code": "DW_SHINIL_SHITRIL_BOLUS_VET_BOLU_TRICLABEND",
+   "entries": [
+    {
+     "speciesFamilies": [
+      "CATTLE"
+     ],
+     "spec": {
+      "basis": "WEIGHT_BANDS",
+      "unitKind": "WHOLE_HALF",
+      "unitLabelBn": "বোলাস",
+      "bands": [
+       {
+        "fromKg": 21,
+        "toKg": 41,
+        "units": 0.5
+       },
+       {
+        "fromKg": 41,
+        "toKg": 76,
+        "units": 1
+       },
+       {
+        "fromKg": 76,
+        "toKg": 151,
+        "units": 2
+       },
+       {
+        "fromKg": 151,
+        "toKg": 226,
+        "units": 3
+       },
+       {
+        "fromKg": 226,
+        "toKg": 301,
+        "units": 4
+       },
+       {
+        "fromKg": 301,
+        "toKg": 376,
+        "units": 5
+       },
+       {
+        "fromKg": 376,
+        "toKg": 451,
+        "units": 6
+       }
+      ],
+      "extendUnitsPerKg": 0.013333333333333334
+     }
+    }
+   ],
+   "source": "triclabendazole 900 + levamisole 600 bolus: label weight table 21-450 kg, 1 bolus per 75 kg above (LT-Vet, Trilev-Vet, Doubledex M labels)"
+  },
+  {
+   "code": "DW_NEWTEC_NEW_DEX_VET_BOLU_TRICLABEND",
+   "entries": [
+    {
+     "speciesFamilies": [
+      "CATTLE"
+     ],
+     "spec": {
+      "basis": "WEIGHT_BANDS",
+      "unitKind": "WHOLE_HALF",
+      "unitLabelBn": "বোলাস",
+      "bands": [
+       {
+        "fromKg": 21,
+        "toKg": 41,
+        "units": 0.5
+       },
+       {
+        "fromKg": 41,
+        "toKg": 76,
+        "units": 1
+       },
+       {
+        "fromKg": 76,
+        "toKg": 151,
+        "units": 2
+       },
+       {
+        "fromKg": 151,
+        "toKg": 226,
+        "units": 3
+       },
+       {
+        "fromKg": 226,
+        "toKg": 301,
+        "units": 4
+       },
+       {
+        "fromKg": 301,
+        "toKg": 376,
+        "units": 5
+       },
+       {
+        "fromKg": 376,
+        "toKg": 451,
+        "units": 6
+       }
+      ],
+      "extendUnitsPerKg": 0.013333333333333334
+     }
+    }
+   ],
+   "source": "triclabendazole 900 + levamisole 600 bolus: label weight table 21-450 kg, 1 bolus per 75 kg above (LT-Vet, Trilev-Vet, Doubledex M labels)"
+  },
+  {
+   "code": "DW_ESKAYEF_TRICLAZOL_BOLUS_VET_BOLU_TRICLABEND",
+   "entries": [
+    {
+     "speciesFamilies": [
+      "CATTLE"
+     ],
+     "spec": {
+      "basis": "WEIGHT_BANDS",
+      "unitKind": "WHOLE_HALF",
+      "unitLabelBn": "বোলাস",
+      "bands": [
+       {
+        "fromKg": 21,
+        "toKg": 41,
+        "units": 0.5
+       },
+       {
+        "fromKg": 41,
+        "toKg": 76,
+        "units": 1
+       },
+       {
+        "fromKg": 76,
+        "toKg": 151,
+        "units": 2
+       },
+       {
+        "fromKg": 151,
+        "toKg": 226,
+        "units": 3
+       },
+       {
+        "fromKg": 226,
+        "toKg": 301,
+        "units": 4
+       },
+       {
+        "fromKg": 301,
+        "toKg": 376,
+        "units": 5
+       },
+       {
+        "fromKg": 376,
+        "toKg": 451,
+        "units": 6
+       }
+      ],
+      "extendUnitsPerKg": 0.013333333333333334
+     }
+    }
+   ],
+   "source": "triclabendazole 900 + levamisole 600 bolus: label weight table 21-450 kg, 1 bolus per 75 kg above (LT-Vet, Trilev-Vet, Doubledex M labels)"
+  },
+  {
+   "code": "DW_ADOVA_LEVAQURE_BOLUS_VET_BOLU_TRICLABEND",
+   "entries": [
+    {
+     "speciesFamilies": [
+      "CATTLE"
+     ],
+     "spec": {
+      "basis": "WEIGHT_BANDS",
+      "unitKind": "WHOLE_HALF",
+      "unitLabelBn": "বোলাস",
+      "bands": [
+       {
+        "fromKg": 21,
+        "toKg": 41,
+        "units": 0.5
+       },
+       {
+        "fromKg": 41,
+        "toKg": 76,
+        "units": 1
+       },
+       {
+        "fromKg": 76,
+        "toKg": 151,
+        "units": 2
+       },
+       {
+        "fromKg": 151,
+        "toKg": 226,
+        "units": 3
+       },
+       {
+        "fromKg": 226,
+        "toKg": 301,
+        "units": 4
+       },
+       {
+        "fromKg": 301,
+        "toKg": 376,
+        "units": 5
+       },
+       {
+        "fromKg": 376,
+        "toKg": 451,
+        "units": 6
+       }
+      ],
+      "extendUnitsPerKg": 0.013333333333333334
+     }
+    }
+   ],
+   "source": "triclabendazole 900 + levamisole 600 bolus: label weight table 21-450 kg, 1 bolus per 75 kg above (LT-Vet, Trilev-Vet, Doubledex M labels)"
+  },
+  {
+   "code": "DW_ACI_ANTIWORM_VET_BOLU_TRICLABEND",
+   "entries": [
+    {
+     "speciesFamilies": [
+      "CATTLE"
+     ],
+     "spec": {
+      "basis": "WEIGHT_BANDS",
+      "unitKind": "WHOLE_HALF",
+      "unitLabelBn": "বোলাস",
+      "bands": [
+       {
+        "fromKg": 21,
+        "toKg": 41,
+        "units": 0.5
+       },
+       {
+        "fromKg": 41,
+        "toKg": 76,
+        "units": 1
+       },
+       {
+        "fromKg": 76,
+        "toKg": 151,
+        "units": 2
+       },
+       {
+        "fromKg": 151,
+        "toKg": 226,
+        "units": 3
+       },
+       {
+        "fromKg": 226,
+        "toKg": 301,
+        "units": 4
+       },
+       {
+        "fromKg": 301,
+        "toKg": 376,
+        "units": 5
+       },
+       {
+        "fromKg": 376,
+        "toKg": 451,
+        "units": 6
+       }
+      ],
+      "extendUnitsPerKg": 0.013333333333333334
+     }
+    }
+   ],
+   "source": "triclabendazole 900 + levamisole 600 bolus: label weight table 21-450 kg, 1 bolus per 75 kg above (LT-Vet, Trilev-Vet, Doubledex M labels)"
+  },
+  {
+   "code": "DW_ESKAYEF_DOUBLEDEX_VET_BOLU_TRICLABEND",
+   "entries": [
+    {
+     "speciesFamilies": [
+      "CATTLE"
+     ],
+     "spec": {
+      "basis": "WEIGHT_BANDS",
+      "unitKind": "WHOLE_HALF",
+      "unitLabelBn": "বোলাস",
+      "bands": [
+       {
+        "fromKg": 21,
+        "toKg": 41,
+        "units": 0.5
+       },
+       {
+        "fromKg": 41,
+        "toKg": 76,
+        "units": 1
+       },
+       {
+        "fromKg": 76,
+        "toKg": 151,
+        "units": 2
+       },
+       {
+        "fromKg": 151,
+        "toKg": 226,
+        "units": 3
+       },
+       {
+        "fromKg": 226,
+        "toKg": 301,
+        "units": 4
+       },
+       {
+        "fromKg": 301,
+        "toKg": 376,
+        "units": 5
+       },
+       {
+        "fromKg": 376,
+        "toKg": 451,
+        "units": 6
+       }
+      ],
+      "extendUnitsPerKg": 0.013333333333333334
+     }
+    }
+   ],
+   "source": "triclabendazole 900 + levamisole 600 bolus: label weight table 21-450 kg, 1 bolus per 75 kg above (LT-Vet, Trilev-Vet, Doubledex M labels)"
+  },
+  {
+   "code": "DW_ESKAYEF_DOUBLEDEX_VET_BOLU_TRICLABEND_2",
+   "entries": [
+    {
+     "speciesFamilies": [
+      "CATTLE"
+     ],
+     "spec": {
+      "basis": "WEIGHT_BANDS",
+      "unitKind": "WHOLE_HALF",
+      "unitLabelBn": "বোলাস",
+      "bands": [
+       {
+        "fromKg": 76,
+        "toKg": 151,
+        "units": 1
+       },
+       {
+        "fromKg": 151,
+        "toKg": 226,
+        "units": 1.5
+       },
+       {
+        "fromKg": 226,
+        "toKg": 301,
+        "units": 2
+       },
+       {
+        "fromKg": 301,
+        "toKg": 376,
+        "units": 2.5
+       },
+       {
+        "fromKg": 376,
+        "toKg": 451,
+        "units": 3
+       }
+      ],
+      "extendUnitsPerKg": 0.006666666666666667
+     }
+    }
+   ],
+   "source": "triclabendazole 1800 + levamisole 1200 bolus: Doubledex data sheet table 76-450 kg, 1 bolus per 150 kg above"
+  },
+  {
+   "code": "DW_SHINIL_SHITRIL_BOL_BOLU_TRICLABEND",
+   "entries": [
+    {
+     "speciesFamilies": [
+      "CATTLE"
+     ],
+     "spec": {
+      "basis": "WEIGHT_BANDS",
+      "unitKind": "WHOLE_HALF",
+      "unitLabelBn": "বোলাস",
+      "bands": [
+       {
+        "fromKg": 21,
+        "toKg": 41,
+        "units": 0.5
+       },
+       {
+        "fromKg": 41,
+        "toKg": 76,
+        "units": 1
+       },
+       {
+        "fromKg": 76,
+        "toKg": 151,
+        "units": 2
+       },
+       {
+        "fromKg": 151,
+        "toKg": 226,
+        "units": 3
+       },
+       {
+        "fromKg": 226,
+        "toKg": 301,
+        "units": 4
+       },
+       {
+        "fromKg": 301,
+        "toKg": 376,
+        "units": 5
+       },
+       {
+        "fromKg": 376,
+        "toKg": 451,
+        "units": 6
+       }
+      ],
+      "extendUnitsPerKg": 0.013333333333333334
+     }
+    }
+   ],
+   "source": "triclabendazole 900 + levamisole 600 bolus: label weight table 21-450 kg, 1 bolus per 75 kg above (LT-Vet, Trilev-Vet, Doubledex M labels)"
+  },
+  {
+   "code": "DW_AL_MADINA_NITROWORM_VET_INJE_34",
+   "entries": [
+    {
+     "speciesFamilies": [
+      "CATTLE",
+      "SMALL_RUMINANT"
+     ],
+     "spec": {
+      "basis": "PER_KG",
+      "unitKind": "VOLUME",
+      "unitLabelBn": "মি.লি.",
+      "unitsPerKg": 0.03
+     }
+    }
+   ],
+   "source": "nitroxynil 34%: 1.5 ml per 50 kg SC = 10 mg/kg (Nitrox-A Vet label)"
+  },
+  {
+   "code": "DW_ALBION_NITROFAST_VET_INJE_34",
+   "entries": [
+    {
+     "speciesFamilies": [
+      "CATTLE",
+      "SMALL_RUMINANT"
+     ],
+     "spec": {
+      "basis": "PER_KG",
+      "unitKind": "VOLUME",
+      "unitLabelBn": "মি.লি.",
+      "unitsPerKg": 0.03
+     }
+    }
+   ],
+   "source": "nitroxynil 34%: 1.5 ml per 50 kg SC = 10 mg/kg (Nitrox-A Vet label)"
+  },
+  {
+   "code": "DW_BENGAL_REMEDIE_BENTRONIL_VET_INJE_34",
+   "entries": [
+    {
+     "speciesFamilies": [
+      "CATTLE",
+      "SMALL_RUMINANT"
+     ],
+     "spec": {
+      "basis": "PER_KG",
+      "unitKind": "VOLUME",
+      "unitLabelBn": "মি.লি.",
+      "unitsPerKg": 0.03
+     }
+    }
+   ],
+   "source": "nitroxynil 34%: 1.5 ml per 50 kg SC = 10 mg/kg (Nitrox-A Vet label)"
+  },
+  {
+   "code": "DW_CHEMIST_NITRONIL_INJE_25",
+   "entries": [
+    {
+     "speciesFamilies": [
+      "CATTLE",
+      "SMALL_RUMINANT"
+     ],
+     "spec": {
+      "basis": "PER_KG",
+      "unitKind": "VOLUME",
+      "unitLabelBn": "মি.লি.",
+      "unitsPerKg": 0.04
+     }
+    }
+   ],
+   "source": "nitroxynil 25%: 10 mg/kg = 1 ml per 25 kg (derived from 34% label dose rate; not brand-confirmed)"
+  },
+  {
+   "code": "DW_CHEMIST_NITRONIL_34_VET_INJE_34",
+   "entries": [
+    {
+     "speciesFamilies": [
+      "CATTLE",
+      "SMALL_RUMINANT"
+     ],
+     "spec": {
+      "basis": "PER_KG",
+      "unitKind": "VOLUME",
+      "unitLabelBn": "মি.লি.",
+      "unitsPerKg": 0.03
+     }
+    }
+   ],
+   "source": "nitroxynil 34%: 1.5 ml per 50 kg SC = 10 mg/kg (Nitrox-A Vet label)"
+  },
+  {
+   "code": "DW_ESKAYEF_NILOXIN_VET_INJE_25",
+   "entries": [
+    {
+     "speciesFamilies": [
+      "CATTLE",
+      "SMALL_RUMINANT"
+     ],
+     "spec": {
+      "basis": "PER_KG",
+      "unitKind": "VOLUME",
+      "unitLabelBn": "মি.লি.",
+      "unitsPerKg": 0.04
+     }
+    }
+   ],
+   "source": "nitroxynil 25%: 10 mg/kg = 1 ml per 25 kg (derived from 34% label dose rate; not brand-confirmed)"
+  },
+  {
+   "code": "DW_ETHICAL_NITRIL_INJE_25",
+   "entries": [
+    {
+     "speciesFamilies": [
+      "CATTLE",
+      "SMALL_RUMINANT"
+     ],
+     "spec": {
+      "basis": "PER_KG",
+      "unitKind": "VOLUME",
+      "unitLabelBn": "মি.লি.",
+      "unitsPerKg": 0.04
+     }
+    }
+   ],
+   "source": "nitroxynil 25%: 10 mg/kg = 1 ml per 25 kg (derived from 34% label dose rate; not brand-confirmed)"
+  },
+  {
+   "code": "DW_ONE_PHARM_NITROMAX_VET_INJE_34",
+   "entries": [
+    {
+     "speciesFamilies": [
+      "CATTLE",
+      "SMALL_RUMINANT"
+     ],
+     "spec": {
+      "basis": "PER_KG",
+      "unitKind": "VOLUME",
+      "unitLabelBn": "মি.লি.",
+      "unitsPerKg": 0.03
+     }
+    }
+   ],
+   "source": "nitroxynil 34%: 1.5 ml per 50 kg SC = 10 mg/kg (Nitrox-A Vet label)"
+  },
+  {
+   "code": "DW_GLOBE_N_NIL_VET_INJE_34",
+   "entries": [
+    {
+     "speciesFamilies": [
+      "CATTLE",
+      "SMALL_RUMINANT"
+     ],
+     "spec": {
+      "basis": "PER_KG",
+      "unitKind": "VOLUME",
+      "unitLabelBn": "মি.লি.",
+      "unitsPerKg": 0.03
+     }
+    }
+   ],
+   "source": "nitroxynil 34%: 1.5 ml per 50 kg SC = 10 mg/kg (Nitrox-A Vet label)"
+  },
+  {
+   "code": "DW_OPSONIN_NIXIL_INJE_25",
+   "entries": [
+    {
+     "speciesFamilies": [
+      "CATTLE",
+      "SMALL_RUMINANT"
+     ],
+     "spec": {
+      "basis": "PER_KG",
+      "unitKind": "VOLUME",
+      "unitLabelBn": "মি.লি.",
+      "unitsPerKg": 0.04
+     }
+    }
+   ],
+   "source": "nitroxynil 25%: 10 mg/kg = 1 ml per 25 kg (derived from 34% label dose rate; not brand-confirmed)"
+  },
+  {
+   "code": "DW_POPULAR_NAVET_INJE_25",
+   "entries": [
+    {
+     "speciesFamilies": [
+      "CATTLE",
+      "SMALL_RUMINANT"
+     ],
+     "spec": {
+      "basis": "PER_KG",
+      "unitKind": "VOLUME",
+      "unitLabelBn": "মি.লি.",
+      "unitsPerKg": 0.04
+     }
+    }
+   ],
+   "source": "nitroxynil 25%: 10 mg/kg = 1 ml per 25 kg (derived from 34% label dose rate; not brand-confirmed)"
+  },
+  {
+   "code": "DW_ACME_NITROX_A_INJE_34",
+   "entries": [
+    {
+     "speciesFamilies": [
+      "CATTLE",
+      "SMALL_RUMINANT"
+     ],
+     "spec": {
+      "basis": "PER_KG",
+      "unitKind": "VOLUME",
+      "unitLabelBn": "মি.লি.",
+      "unitsPerKg": 0.03
+     }
+    }
+   ],
+   "source": "nitroxynil 34%: 1.5 ml per 50 kg SC = 10 mg/kg (Nitrox-A Vet label)"
+  },
+  {
+   "code": "DW_ACME_FENZOL_VET_BOLU_250_MG",
+   "entries": [
+    {
+     "speciesFamilies": [
+      "SMALL_RUMINANT"
+     ],
+     "targetCodes": [
+      "GI_HELMINTHS"
+     ],
+     "spec": {
+      "basis": "FIXED",
+      "unitKind": "WHOLE_HALF",
+      "unitLabelBn": "বোলাস",
+      "fixedUnits": 1
+     }
+    }
+   ],
+   "source": "ACME Fenazol Vet page: 1 bolus/animal for sheep & goat"
+  }
+ ],
+ "skipped": [
+  [
+   "DW_ADVENT_ADRAZIN_POWD_100",
+   "Piperazine",
+   "POWDER",
+   "100%"
+  ],
+  [
+   "DW_AL_MADINA_HELMACID_POWD_36",
+   "Piperazine",
+   "POWDER",
+   "36%"
+  ],
+  [
+   "DW_CHEMIST_PIPERIN_WS_POWD_100",
+   "Piperazine",
+   "POWDER",
+   "100%"
+  ],
+  [
+   "DW_EON_KRIMINASH_POWD_100",
+   "Piperazine",
+   "POWDER",
+   "100%"
+  ],
+  [
+   "DW_ESKAYEF_ESKAPAR_POWD_100",
+   "Piperazine",
+   "POWDER",
+   "100%"
+  ],
+  [
+   "DW_ETHICAL_THERAZIN_POWD_100",
+   "Piperazine",
+   "POWDER",
+   "100%"
+  ],
+  [
+   "DW_ETHICAL_WARMEX_100_POWD_100",
+   "Piperazine",
+   "POWDER",
+   "100%"
+  ],
+  [
+   "DW_GLOBE_PC_VET_POWD_100",
+   "Piperazine",
+   "POWDER",
+   "100%"
+  ],
+  [
+   "DW_INCEPTA_RAZINMAX_VET_POWD_100",
+   "Piperazine",
+   "POWDER",
+   "100%"
+  ],
+  [
+   "DW_JAYSON_PERAZIN_VET_POWD_100",
+   "Piperazine",
+   "POWDER",
+   "100%"
+  ],
+  [
+   "DW_MEDICON_ANIPAR_100_POWD_100",
+   "Piperazine",
+   "POWDER",
+   "100%"
+  ],
+  [
+   "DW_MEDRX_PIPERAMED_POWD_100",
+   "Piperazine",
+   "POWDER",
+   "100%"
+  ],
+  [
+   "DW_NAVANA_VETAPAR_POWD_100",
+   "Piperazine",
+   "POWDER",
+   "100%"
+  ],
+  [
+   "DW_NEWTEC_NEW_VIPAR_POWD_100",
+   "Piperazine",
+   "POWDER",
+   "100%"
+  ],
+  [
+   "DW_OPSONIN_P_VET_POWD_100",
+   "Piperazine",
+   "POWDER",
+   "100%"
+  ],
+  [
+   "DW_POPULAR_PIMEX_VET_POWD_100",
+   "Piperazine",
+   "POWDER",
+   "100%"
+  ],
+  [
+   "DW_RAMPART_ABIPAR_100_POWD_100",
+   "Piperazine",
+   "POWDER",
+   "100%"
+  ],
+  [
+   "DW_RELIANCE_ENDOPAR_VET_100_POWD_100",
+   "Piperazine",
+   "POWDER",
+   "100%"
+  ],
+  [
+   "DW_RENATA_RENA_PER_VET_100_POWD_100",
+   "Piperazine",
+   "POWDER",
+   "100%"
+  ],
+  [
+   "DW_SQUARE_PIPER_VET_POWD_100",
+   "Piperazine",
+   "POWDER",
+   "100%"
+  ],
+  [
+   "DW_SUPER_POWDER_THERAZIN_WSP_POWD_100",
+   "Piperazine",
+   "POWDER",
+   "100%"
+  ],
+  [
+   "DW_TECHNO_PIRAZIN_100_POWD_100",
+   "Piperazine",
+   "POWDER",
+   "100%"
+  ],
+  [
+   "DW_ACME_PERAVET_WSP_100_POWD_100",
+   "Piperazine",
+   "POWDER",
+   "100%"
+  ],
+  [
+   "DW_SHINIL_ASCARZIN_POWDER_POWD_100",
+   "Piperazine",
+   "POWDER",
+   "100%"
+  ],
+  [
+   "DW_ESKAYEF_ALBEN_VET_SUSP_10",
+   "Albendazole",
+   "SUSPENSION",
+   "10%"
+  ],
+  [
+   "DW_KEMIKO_ADZE_VET_SUSP_10",
+   "Albendazole",
+   "SUSPENSION",
+   "10%"
+  ],
+  [
+   "DW_ADOVA_ADMINTH_SUSPENSION_V_SUSP_10_G_100_M",
+   "Albendazole",
+   "SUSPENSION",
+   "10 g/100 ml"
+  ],
+  [
+   "DW_SHINIL_S_ZOL_SOLU_",
+   "Albendazole",
+   "SOLUTION",
+   "—"
+  ],
+  [
+   "DW_ACME_FENZOL_VET_BOLU_250_MG",
+   "Fenbendazole",
+   "BOLUS",
+   "250 mg"
+  ],
+  [
+   "DW_ACME_FENZOL_VET_SUSP_20",
+   "Fenbendazole",
+   "SUSPENSION",
+   "20%"
+  ],
+  [
+   "DW_ALBION_FENBENDAZOLE_250_BOLU_250_MG",
+   "Fenbendazole",
+   "BOLUS",
+   "250 mg"
+  ],
+  [
+   "DW_BENGAL_REMEDIE_REFENDA_BOLU_250_MG",
+   "Fenbendazole",
+   "BOLUS",
+   "250 mg"
+  ],
+  [
+   "DW_CHEMIST_FE_VET_BOLU_250_MG",
+   "Fenbendazole",
+   "BOLUS",
+   "250 mg"
+  ],
+  [
+   "DW_ETHICAL_FENZOL_BOLU_250_MG",
+   "Fenbendazole",
+   "BOLUS",
+   "250 mg"
+  ],
+  [
+   "DW_ETHICAL_FENZOL_POWD_22_2",
+   "Fenbendazole",
+   "POWDER",
+   "22.2%"
+  ],
+  [
+   "DW_FNF_SAFVET_BOLU_250_MG",
+   "Fenbendazole",
+   "BOLUS",
+   "250 mg"
+  ],
+  [
+   "DW_FNF_FENBEN_BOLU_250_MG",
+   "Fenbendazole",
+   "BOLUS",
+   "250 mg"
+  ],
+  [
+   "DW_GLOBE_FENVET_BOLU_250_MG",
+   "Fenbendazole",
+   "BOLUS",
+   "250 mg"
+  ],
+  [
+   "DW_SQUARE_FENTHELVET_SUSP_10",
+   "Fenbendazole",
+   "SUSPENSION",
+   "10%"
+  ],
+  [
+   "DW_TECHNO_PERACLEAR_BOLU_250_MG",
+   "Fenbendazole",
+   "BOLUS",
+   "250 mg"
+  ],
+  [
+   "DW_TECHNO_PERACLEAR_POWD_22_2",
+   "Fenbendazole",
+   "POWDER",
+   "22.2%"
+  ],
+  [
+   "DW_RENATA_FEBENAZOL_VET_BOLU_250_MG",
+   "Fenbendazole",
+   "BOLUS",
+   "250 mg"
+  ],
+  [
+   "DW_SUPER_POWER_BINIZOL_VET_BOLU_250_MG",
+   "Fenbendazole",
+   "BOLUS",
+   "250 mg"
+  ],
+  [
+   "DW_ETHICAL_EBENDA_BOLU_750_MG",
+   "Mebendazole",
+   "BOLUS",
+   "750 mg"
+  ],
+  [
+   "DW_GLOBE_HELMAVET_BOLU_750_MG",
+   "Mebendazole",
+   "BOLUS",
+   "750 mg"
+  ],
+  [
+   "DW_PHARMADESGH_MEVET_BOLU_750_MG",
+   "Mebendazole",
+   "BOLUS",
+   "750 mg"
+  ],
+  [
+   "DW_SUPER_POWDER_NEMADEX_BOLU_750_MG",
+   "Mebendazole",
+   "BOLUS",
+   "750 mg"
+  ],
+  [
+   "DW_RAMPART_NEMAFAX_BOLU_2_G",
+   "Thiophanate",
+   "BOLUS",
+   "2 g"
+  ],
+  [
+   "DW_RAMPART_NEMAFAX_POWD_2_G_100_G",
+   "Thiophanate",
+   "POWDER",
+   "2 g/100 g"
+  ],
+  [
+   "DW_TECHNO_THIOFEX_BOLU_2_G",
+   "Thiophanate",
+   "BOLUS",
+   "2 g"
+  ],
+  [
+   "DW_ETHICAL_OXYBEN_BOLU_2_G",
+   "Oxibendazole",
+   "BOLUS",
+   "2 g"
+  ],
+  [
+   "DW_TECHNO_OXIZOLE_BOLU_2_G",
+   "Oxibendazole",
+   "BOLUS",
+   "2 g"
+  ],
+  [
+   "DW_AL_MADINA_ALVASOL_POWD_46_30",
+   "Levamisole",
+   "POWDER",
+   "46%/30%"
+  ],
+  [
+   "DW_ALBION_AL_LEV_VET_POWD_30",
+   "Levamisole",
+   "POWDER",
+   "30%"
+  ],
+  [
+   "DW_EON_ANTHEMISOL_POWD_30",
+   "Levamisole",
+   "POWDER",
+   "30%"
+  ],
+  [
+   "DW_ALKAD_LH_VET_POWD_30",
+   "Levamisole",
+   "POWDER",
+   "30%"
+  ],
+  [
+   "DW_ESKAYEF_ESKANEX_30_POWD_30",
+   "Levamisole",
+   "POWDER",
+   "30%"
+  ],
+  [
+   "DW_ETHICAL_EMITREX_POWD_30",
+   "Levamisole",
+   "POWDER",
+   "30%"
+  ],
+  [
+   "DW_FNF_WORMNIL_VET_POWDER_POWD_30",
+   "Levamisole",
+   "POWDER",
+   "30%"
+  ],
+  [
+   "DW_GENTRY_POLIVA_POWD_20",
+   "Levamisole",
+   "POWDER",
+   "20%"
+  ],
+  [
+   "DW_GLOBE_LEVS_POWD_30",
+   "Levamisole",
+   "POWDER",
+   "30%"
+  ],
+  [
+   "DW_GUARDIAN_PARANEX_POWD_30",
+   "Levamisole",
+   "POWDER",
+   "30%"
+  ],
+  [
+   "DW_HOPE_PHARMA_LEVAVET_POWD_60",
+   "Levamisole",
+   "POWDER",
+   "60%"
+  ],
+  [
+   "DW_INCEPTA_MITRAX_VET_POWD_30",
+   "Levamisole",
+   "POWDER",
+   "30%"
+  ],
+  [
+   "DW_KEMIKO_KEMINEX_VET_POWD_30",
+   "Levamisole",
+   "POWDER",
+   "30%"
+  ],
+  [
+   "DW_NAVANA_LIVASOL_WS_POWD_46",
+   "Levamisole",
+   "POWDER",
+   "46%"
+  ],
+  [
+   "DW_NOVARTIS_POULNEX_POWD_30",
+   "Levamisole",
+   "POWDER",
+   "30%"
+  ],
+  [
+   "DW_OPSONIN_LEMIVET_POWD_30",
+   "Levamisole",
+   "POWDER",
+   "30%"
+  ],
+  [
+   "DW_POPULAR_VAMINIL_VET_POWD_30",
+   "Levamisole",
+   "POWDER",
+   "30%"
+  ],
+  [
+   "DW_RAMPART_POWER_NEMACIDOL_POWD_46",
+   "Levamisole",
+   "POWDER",
+   "46%"
+  ],
+  [
+   "DW_RENATA_AVINEX_VET_POWD_30",
+   "Levamisole",
+   "POWDER",
+   "30%"
+  ],
+  [
+   "DW_SQUARE_ELCARIS_VET_POWD_30",
+   "Levamisole",
+   "POWDER",
+   "30%"
+  ],
+  [
+   "DW_SUPER_POWER_TELOVER_30_POWD_30",
+   "Levamisole",
+   "POWDER",
+   "30%"
+  ],
+  [
+   "DW_TECHNO_NEMASOLE_POWD_46",
+   "Levamisole",
+   "POWDER",
+   "46%"
+  ],
+  [
+   "DW_ACME_NEOTRAX_POWD_60",
+   "Levamisole",
+   "POWDER",
+   "60%"
+  ],
+  [
+   "DW_NEWTEC_ASCATEC_30_POWD_30",
+   "Levamisole",
+   "POWDER",
+   "30%"
+  ],
+  [
+   "DW_ADOVA_ADVASOL_SYRU_1",
+   "Levamisole",
+   "SYRUP",
+   "1%"
+  ],
+  [
+   "DW_ADOVA_ADVASOL_POWD_30",
+   "Levamisole",
+   "POWDER",
+   "30%"
+  ],
+  [
+   "DW_ADVENT_ADMISOL_POWDER_POWD_30",
+   "Levamisole",
+   "POWDER",
+   "30%"
+  ],
+  [
+   "DW_ETHICAL_ETRAZOL_BOLU_600_MG",
+   "Tetramisole",
+   "BOLUS",
+   "600 mg"
+  ],
+  [
+   "DW_TECHNO_TECHNOMISOL_BOLU_600_MG",
+   "Tetramisole",
+   "BOLUS",
+   "600 mg"
+  ],
+  [
+   "DW_ETHICAL_MORENTEL_BOLU_446_MG",
+   "Morantel",
+   "BOLUS",
+   "446 mg"
+  ],
+  [
+   "DW_RENATA_DEMINTH_VET_POWD_100",
+   "Morantel",
+   "POWDER",
+   "100%"
+  ],
+  [
+   "DW_RENATA_DEMINTH_VET_BOLU_446_MG",
+   "Morantel",
+   "BOLUS",
+   "446 mg"
+  ],
+  [
+   "DW_SQUARE_PRAZITEL_VET_BOLU_",
+   "Pyrantel pamoate",
+   "BOLUS",
+   "—"
+  ],
+  [
+   "DW_ALBION_I_POUR_VET_POUR_1",
+   "Ivermectin",
+   "POUR_ON",
+   "1%"
+  ],
+  [
+   "DW_ETHICAL_IVERMEC_SOLU_1",
+   "Ivermectin",
+   "SOLUTION",
+   "1%"
+  ],
+  [
+   "DW_KEMIKO_KEMECTIN_VET_SOLU_1",
+   "Ivermectin",
+   "SOLUTION",
+   "1%"
+  ],
+  [
+   "DW_REPHCO_REMECTIN_VET_SOLU_1",
+   "Ivermectin",
+   "SOLUTION",
+   "1%"
+  ],
+  [
+   "DW_ESKAYEF_VERKIL_VET_SOLU_1",
+   "Ivermectin",
+   "SOLUTION",
+   "1%"
+  ],
+  [
+   "DW_SHINIL_VERMISHIN_SOL_SOLU_1",
+   "Ivermectin",
+   "SOLUTION",
+   "1%"
+  ],
+  [
+   "DW_ACI_ACIMEC_1_ORAL_SOLUTI_SOLU_10_MG_ML",
+   "Ivermectin",
+   "SOLUTION",
+   "10 mg/ml"
+  ],
+  [
+   "DW_SQUARE_IVERZOL_VET_SUSP_IVERMECTIN",
+   "Ivermectin + Triclabendazole",
+   "SUSPENSION",
+   "Ivermectin 200 mg + Triclabendazole 12 g/100 ml"
+  ],
+  [
+   "DW_ACI_ACIMEC_PLUS_VET_INJE_",
+   "Ivermectin + Clorsulon",
+   "INJECTION",
+   "—"
+  ],
+  [
+   "DW_BRIDGE_CLOMISOLE_INJE_75_MG_100_",
+   "Closantel + Levamisole",
+   "INJECTION",
+   "75 mg + 100 mg/100 ml"
+  ],
+  [
+   "DW_TECHNO_LEVASAN_INJE_75_MG_100_",
+   "Closantel + Levamisole",
+   "INJECTION",
+   "75 mg + 100 mg/100 ml"
+  ],
+  [
+   "DW_CHEMIST_NICLOSAM_BOLU_1_G",
+   "Niclosamide",
+   "BOLUS",
+   "1 g"
+  ],
+  [
+   "DW_FNF_NICLOVET_BOLU_1_G",
+   "Niclosamide",
+   "BOLUS",
+   "1 g"
+  ],
+  [
+   "DW_SUPER_POWDER_MENSONIL_BOLU_1_G",
+   "Niclosamide",
+   "BOLUS",
+   "1 g"
+  ],
+  [
+   "DW_CHEMIST_NICLOSAM_PLUS_BOLU_LEVAMISOLE",
+   "Levamisole + Niclosamide",
+   "BOLUS",
+   "Levamisole 75 mg + Niclosamide 1 g"
+  ],
+  [
+   "DW_FNF_NICLOVET_PLUS_BOLU_LEVAMISOLE",
+   "Levamisole + Niclosamide",
+   "BOLUS",
+   "Levamisole 75 mg + Niclosamide 1 g"
+  ],
+  [
+   "DW_SQUARE_PRAZITEL_VET_BOLU_PRAZIQUANT",
+   "Praziquantel + Pyrantel",
+   "BOLUS",
+   "Praziquantel 18.2 mg + Pyrantel 72.6 mg"
+  ],
+  [
+   "DW_SUPER_POWER_MOONDEX_BOLU_TRICLABEND",
+   "Triclabendazole + Levamisole",
+   "BOLUS",
+   "Triclabendazole 150 mg + Levamisole 225 mg (NVF-ছাপা)"
+  ],
+  [
+   "DW_ADOVA_LEVAQURE_DS_BOLUS_VE_BOLU_LEVAMISOLE",
+   "Triclabendazole + Levamisole",
+   "BOLUS",
+   "Levamisole 750 mg + Triclabendazole 1.2 g"
+  ],
+  [
+   "DW_ACI_ANTIWORM_DS_VET_BOLU_LEVAMISOLE",
+   "Triclabendazole + Levamisole",
+   "BOLUS",
+   "Levamisole 1.2 g + Triclabendazole 1.8 g"
+  ],
+  [
+   "DW_ACI_NITROXYNIL_INJE_",
+   "Nitroxynil",
+   "INJECTION",
+   "—"
+  ],
+  [
+   "DW_BRIDGE_NITROVET_INJE_25_34",
+   "Nitroxynil",
+   "INJECTION",
+   "25% / 34%"
+  ],
+  [
+   "DW_RENATA_NITRONEX_VET_INJE_25_34",
+   "Nitroxynil",
+   "INJECTION",
+   "25% / 34%"
+  ],
+  [
+   "DW_TECHNO_OXYNIL_INJE_25_34",
+   "Nitroxynil",
+   "INJECTION",
+   "25% / 34%"
+  ],
+  [
+   "DW_BRIDGE_OXYCONIDE_BOLUS_VET_BOLU_1_G",
+   "Oxyclozanide",
+   "BOLUS",
+   "1 g"
+  ],
+  [
+   "DW_RENATA_TREMACID_BOLU_1_G",
+   "Oxyclozanide",
+   "BOLUS",
+   "1 g"
+  ],
+  [
+   "DW_ALBION_OXYCLOZID_VET_BOLU_1_G",
+   "Oxyclozanide",
+   "BOLUS",
+   "1 g"
+  ],
+  [
+   "DW_SUPER_POWER_OXICIDE_VET_BOLU_1_G",
+   "Oxyclozanide",
+   "BOLUS",
+   "1 g"
+  ],
+  [
+   "DW_ADVENT_ADMINIDE_BOLU_3_4_G",
+   "Oxyclozanide + Tetramisole",
+   "BOLUS",
+   "3.4 g"
+  ],
+  [
+   "DW_ALBION_ALBINID_VET_BOLU_3_4_G",
+   "Oxyclozanide + Tetramisole",
+   "BOLUS",
+   "3.4 g"
+  ],
+  [
+   "DW_BENGAL_TCLOVET_VET_BOLU_3_4_G",
+   "Oxyclozanide + Tetramisole",
+   "BOLUS",
+   "3.4 g"
+  ],
+  [
+   "DW_BRIDGE_O_TVET_BOLU_3_4_G",
+   "Oxyclozanide + Tetramisole",
+   "BOLUS",
+   "3.4 g"
+  ],
+  [
+   "DW_CHEMIST_TROX_BOLU_3_4_G",
+   "Oxyclozanide + Tetramisole",
+   "BOLUS",
+   "3.4 g"
+  ],
+  [
+   "DW_ETHICAL_OXYNID_BOLU_3_4_G",
+   "Oxyclozanide + Tetramisole",
+   "BOLUS",
+   "3.4 g"
+  ],
+  [
+   "DW_SQUARE_TOZAN_VET_BOLU_3_4_G",
+   "Oxyclozanide + Tetramisole",
+   "BOLUS",
+   "3.4 g"
+  ],
+  [
+   "DW_ACME_LEVANID_BOLU_3_4_G",
+   "Oxyclozanide + Tetramisole",
+   "BOLUS",
+   "3.4 g"
+  ]
+ ]
+}

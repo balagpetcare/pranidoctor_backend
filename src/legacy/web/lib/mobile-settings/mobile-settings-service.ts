@@ -4,6 +4,12 @@ import { prisma } from "@/lib/prisma";
 import { authRequestContext } from "../../../../modules/auth/auth-audit.service.js";
 import { recordLegalConsentFireAndForget } from "./legal-consent-audit.js";
 import { loadLegalConfig, type LegalConfig } from "./legal-config.js";
+import {
+  AI_CONSENT_CONTENT_BN,
+  LEGAL_TITLES_BN,
+  PRIVACY_CONTENT_BN,
+  TERMS_CONTENT_BN,
+} from "./legal-content-bn.js";
 import { resolveLegalConsentStatus } from "./mobile-legal-consent.js";
 import { getOrCreateMobileUserSettings } from "./mobile-settings-store.js";
 import type { SyncSettingsBody } from "./schemas.js";
@@ -60,6 +66,10 @@ export async function getMobileSettingsForUser(userId: string) {
   return mapSettingsDto(row, legal);
 }
 
+function isBnLocale(locale: string | null | undefined): boolean {
+  return !locale || locale.toLowerCase().startsWith("bn");
+}
+
 function mapLegalDocument(
   type: "privacy" | "terms" | "ai",
   row: MobileUserSettings,
@@ -70,8 +80,8 @@ function mapLegalDocument(
       type: "privacy" as const,
       version: legal.privacyVersion,
       url: legal.privacyPolicyUrl,
-      title: legal.privacyTitle,
-      content: legal.privacyContent,
+      title: isBnLocale(row.locale) ? LEGAL_TITLES_BN.privacy : legal.privacyTitle,
+      content: isBnLocale(row.locale) ? PRIVACY_CONTENT_BN : legal.privacyContent,
       accepted: row.privacyAcceptedVersion === legal.privacyVersion,
       acceptedAt: row.privacyAcceptedAt?.toISOString() ?? null,
     };
@@ -81,8 +91,8 @@ function mapLegalDocument(
       type: "terms" as const,
       version: legal.termsVersion,
       url: legal.termsOfServiceUrl,
-      title: legal.termsTitle,
-      content: legal.termsContent,
+      title: isBnLocale(row.locale) ? LEGAL_TITLES_BN.terms : legal.termsTitle,
+      content: isBnLocale(row.locale) ? TERMS_CONTENT_BN : legal.termsContent,
       accepted: row.termsAcceptedVersion === legal.termsVersion,
       acceptedAt: row.termsAcceptedAt?.toISOString() ?? null,
     };
@@ -91,8 +101,8 @@ function mapLegalDocument(
     type: "ai" as const,
     version: legal.aiConsentVersion,
     url: legal.privacyPolicyUrl,
-    title: legal.aiConsentTitle,
-    content: legal.aiConsentContent,
+    title: isBnLocale(row.locale) ? LEGAL_TITLES_BN.ai : legal.aiConsentTitle,
+    content: isBnLocale(row.locale) ? AI_CONSENT_CONTENT_BN : legal.aiConsentContent,
     accepted: row.aiAcceptedVersion === legal.aiConsentVersion,
     acceptedAt: row.aiAcceptedAt?.toISOString() ?? null,
   };
@@ -135,7 +145,6 @@ export async function syncMobileSettingsForUser(
       userId,
       consentType: "PRIVACY",
       version: legal.privacyVersion,
-      role: "CUSTOMER",
       ipAddress: ctx.ipAddress ?? null,
       userAgent: ctx.userAgent ?? null,
     });
@@ -147,10 +156,8 @@ export async function syncMobileSettingsForUser(
       userId,
       consentType: "TERMS",
       version: legal.termsVersion,
-      role: "CUSTOMER",
       ipAddress: ctx.ipAddress ?? null,
       userAgent: ctx.userAgent ?? null,
-      method: "EXPLICIT_BUTTON",
     });
   }
   if (body.acceptAiVersion === legal.aiConsentVersion) {
@@ -160,7 +167,6 @@ export async function syncMobileSettingsForUser(
       userId,
       consentType: "AI_PROCESSING",
       version: legal.aiConsentVersion,
-      role: "CUSTOMER",
       ipAddress: ctx.ipAddress ?? null,
       userAgent: ctx.userAgent ?? null,
       metadata: {
@@ -176,7 +182,6 @@ export async function syncMobileSettingsForUser(
       userId,
       consentType: "VET_ADVICE",
       version: legal.vetDisclaimerVersion,
-      role: "CUSTOMER",
       channel: "MOBILE",
       ipAddress: ctx.ipAddress ?? null,
       userAgent: ctx.userAgent ?? null,
@@ -196,7 +201,6 @@ export async function syncMobileSettingsForUser(
       userId,
       consentType: "EMERGENCY_SERVICE",
       version: legal.emergencyLimitationVersion,
-      role: "CUSTOMER",
       channel: "MOBILE",
       ipAddress: ctx.ipAddress ?? null,
       userAgent: ctx.userAgent ?? null,
@@ -213,9 +217,9 @@ export async function syncMobileSettingsForUser(
   const row = await prisma.mobileUserSettings.upsert({
     where: { userId },
     create: {
-      userId,
       ...data,
-    },
+      userId,
+    } as Parameters<typeof prisma.mobileUserSettings.upsert>[0]["create"],
     update: data,
   });
 

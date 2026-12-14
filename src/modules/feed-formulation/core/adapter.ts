@@ -22,6 +22,8 @@ export interface FeedIngredientRecord {
   maxInclusionJson?: unknown;
   /** Overrides the built-in class map (used for the farmer's own / company feeds). */
   klass?: IngredientClass;
+  /** Admin setting `selection: MANUAL` — the engine never adds it by itself, only when it is picked. */
+  manualOnly?: boolean;
 }
 
 export interface AdapterContext {
@@ -34,6 +36,8 @@ export interface AdapterContext {
   farmSupply?: Record<string, FarmSupply>;
   /** codes the farmer prefers (mild objective discount). */
   preferredCodes?: string[];
+  /** codes the farmer wants to use less (mild objective penalty). */
+  limitedCodes?: string[];
 }
 
 /** Class of the 24 seeded Bangladeshi ingredients (VkFeedIngredient has no category column yet). */
@@ -47,6 +51,7 @@ export const SEED_CLASS_MAP: Record<string, IngredientClass> = {
   BD_SORGHUM_GREEN: 'GREEN_FODDER',
   BD_MAIZE_GREEN: 'GREEN_FODDER',
   BD_BERMUDA_GRASS: 'GREEN_FODDER',
+  BD_NATIVE_GRASS: 'GREEN_FODDER',
   BD_WHEAT_GRAIN: 'ENERGY_CONCENTRATE',
   BD_BROKEN_RICE: 'ENERGY_CONCENTRATE',
   BD_MAIZE_BRAN: 'BYPRODUCT',
@@ -76,6 +81,7 @@ export const SEED_CLASS_MAP: Record<string, IngredientClass> = {
   BD_DAIRY_FEED: 'COMPOUND_FEED',
   BD_SALT: 'MINERAL',
   BD_DCP: 'MINERAL',
+  BD_CALCIUM: 'MINERAL',
   BD_MINERAL_MIX: 'MINERAL',
 };
 
@@ -170,11 +176,16 @@ export function toFormulationIngredients(records: FeedIngredientRecord[], ctx: A
       }
     }
 
+    const klass = r.klass ?? SEED_CLASS_MAP[code] ?? guessClass(dm, composition.cp, composition.ndf);
+    // A mineral supplement carries no protein, energy or fibre; leaving them unknown would drop it from every ration
+    // that has an upper fibre limit.
+    if (klass === 'MINERAL') for (const k of ['cp', 'tdn', 'me', 'ndf'] as const) composition[k] ??= 0;
+
     ingredients.push({
       code,
       nameBn: r.nameBn ?? r.localNamesBn?.[0] ?? code,
       ...(r.nameEn ?? r.localNamesEn?.[0] ? { nameEn: (r.nameEn ?? r.localNamesEn?.[0])! } : {}),
-      klass: r.klass ?? SEED_CLASS_MAP[code] ?? guessClass(dm, composition.cp, composition.ndf),
+      klass,
       dmPercent: dm,
       priceTkPerKgAsFed: price ?? Number.NaN, // NaN → core drops it with PRICE_MISSING (never invent a price)
       composition,
@@ -184,7 +195,7 @@ export function toFormulationIngredients(records: FeedIngredientRecord[], ctx: A
         : ctx.availableAsFedKg?.[code] !== undefined
           ? { availableAsFedKg: ctx.availableAsFedKg[code]! }
           : {}),
-      ...(ctx.preferredCodes?.includes(code) ? { preferred: true } : {}),
+      ...(ctx.preferredCodes?.includes(code) ? { preferred: true } : ctx.limitedCodes?.includes(code) ? { limited: true } : {}),
     });
   }
   return { ingredients, skipped };

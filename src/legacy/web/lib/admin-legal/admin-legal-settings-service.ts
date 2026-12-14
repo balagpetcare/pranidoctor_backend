@@ -6,7 +6,8 @@ import {
   parseLegalConfigJson,
   type LegalConfig,
 } from "../mobile-settings/legal-defaults.js";
-import { LEGAL_SETTING_KEY, loadLegalConfig } from "../mobile-settings/legal-config.js";
+import { loadLegalConfig } from "../mobile-settings/legal-config.js";
+import { LEGAL_SETTING_KEY } from "../mobile-settings/legal-defaults.js";
 import type { AdminLegalSettingsPutBody } from "./schemas.js";
 
 export type AdminLegalSettingsDto = LegalConfig & {
@@ -30,6 +31,7 @@ export async function updateAdminLegalSettings(
 ): Promise<AdminLegalSettingsDto> {
   const current = await loadLegalConfig();
   const next: LegalConfig = {
+    ...current,
     privacyPolicyUrl: body.privacyPolicyUrl?.trim() || current.privacyPolicyUrl,
     termsOfServiceUrl: body.termsOfServiceUrl?.trim() || current.termsOfServiceUrl,
     privacyVersion: body.privacyVersion?.trim() || current.privacyVersion,

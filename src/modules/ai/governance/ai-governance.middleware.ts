@@ -30,8 +30,12 @@ export function aiGovernanceRouteObserver(
   next();
 }
 
-declare module 'express-serve-static-core' {
-  interface Request {
-    aiGovernanceRulesOnly?: boolean;
+// Augments Express's global Request type (works without importing express-serve-static-core, which pnpm does not expose).
+declare global {
+  // eslint-disable-next-line @typescript-eslint/no-namespace
+  namespace Express {
+    interface Request {
+      aiGovernanceRulesOnly?: boolean;
+    }
   }
 }

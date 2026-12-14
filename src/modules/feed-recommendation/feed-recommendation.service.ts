@@ -138,7 +138,7 @@ export class FeedRecommendationService {
 
     if (logId) {
       const existing = await this.repo.findLogById(customerId, logId);
-      if (!existing || existing.livestockId !== livestockId) {
+      if (!existing || existing.animalId !== livestockId) {
         throw new FeedRecommendationError('NOT_FOUND', 'Recommendation log not found');
       }
       result = logToResult(existing);

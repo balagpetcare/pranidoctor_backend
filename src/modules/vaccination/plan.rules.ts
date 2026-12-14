@@ -3,6 +3,8 @@
  * authorization, and the owner-facing item shape (no sponsor / internal fields).
  */
 import type { EngineItem, ItemReason, ItemStatus } from './engine.js';
+import { EMPTY_COURSE, type CourseView } from './course.rules.js';
+import { addDays, type DateKey } from './flock-age.rules.js';
 import type { ProductView } from './product.rules.js';
 
 export type PlanItemStatus = 'PLANNED' | 'DEFERRED' | 'REMOVED' | 'COMPLETED';
@@ -70,6 +72,12 @@ export interface OwnerItemView {
   /** Vet-chosen product if any, otherwise ranked suggestions (brand first, generic below). */
   chosenProduct: ProductView | null;
   suggestedProducts: ProductView[];
+  /** The one to do first; the others wait their turn. Set by the plan service. */
+  isNext: boolean;
+  /** Animal's age (days) on the planned date; null when its age is unknown. Set by the plan service. */
+  ageAtDueDays: number | null;
+  /** Doses and boosters that follow this one (estimates from the rule). Set by the plan service. */
+  course: CourseView;
 }
 
 export interface OwnerItemSource {
@@ -108,6 +116,9 @@ export function toOwnerItemView(src: OwnerItemSource, chosen: ProductView | null
     vetNoteBn: src.vetNoteBn,
     chosenProduct: chosen,
     suggestedProducts: chosen ? [] : suggested,
+    isNext: false,
+    ageAtDueDays: null,
+    course: EMPTY_COURSE,
   };
 }
 
@@ -131,3 +142,49 @@ export const REASON_LABEL_BN: Record<ItemReason, string> = {
   HISTORY_UNVERIFIED: 'ইতিহাস যাচাই হয়নি',
   PAST_FIRST_DOSE_WINDOW: 'প্রথম ডোজের সময় পেরিয়ে গেছে',
 };
+
+// ── system release (no vet in the loop) ──────────────────────────────────────
+
+/**
+ * Engine statuses safe to show the owner without a vet: the engine has a rule, the history is declared and nothing
+ * (pregnancy, lactation, conflict, unknown history) needs a human decision. Everything else stays with the vet.
+ */
+const AUTO_RELEASE_STATUSES: ItemStatus[] = ['UPCOMING', 'DUE', 'OVERDUE'];
+export const isAutoReleasable = (engineStatus: string): boolean => (AUTO_RELEASE_STATUSES as string[]).includes(engineStatus);
+
+/** Product setting (not clinical): minimum days between two different vaccine visits when a plan is released by the system. */
+export const DEFAULT_SEQUENCE_GAP_DAYS = 7;
+
+export interface SequenceInput {
+  id: string;
+  plannedOnKey: DateKey;
+  windowEndKey: DateKey | null;
+  diseaseCode: string;
+  doseNo: number | null;
+}
+
+export interface SequenceResult {
+  releaseOnKey: DateKey;
+  /** Moved later than the engine date to keep vaccinations one after another. */
+  shifted: boolean;
+}
+
+/**
+ * One vaccine at a time: items are ordered by engine date and each is pushed at least `gapDays` after the previous
+ * one. Never earlier than the engine date (dose intervals), never past the item's own window end (when the window
+ * is full the item keeps its window end instead of being dropped — the dose window is the clinical limit).
+ */
+export function sequenceReleases(items: readonly SequenceInput[], today: DateKey, gapDays: number = DEFAULT_SEQUENCE_GAP_DAYS): Map<string, SequenceResult> {
+  const out = new Map<string, SequenceResult>();
+  const sorted = [...items].sort((a, b) => a.plannedOnKey.localeCompare(b.plannedOnKey) || a.diseaseCode.localeCompare(b.diseaseCode) || (a.doseNo ?? 0) - (b.doseNo ?? 0) || a.id.localeCompare(b.id));
+  let cursor: DateKey | null = null;
+  for (const it of sorted) {
+    let day: DateKey = cursor !== null && cursor > it.plannedOnKey ? cursor : it.plannedOnKey;
+    if (gapDays <= 0) day = it.plannedOnKey;
+    if (it.windowEndKey && day > it.windowEndKey) day = it.windowEndKey;
+    out.set(it.id, { releaseOnKey: day, shifted: day !== it.plannedOnKey });
+    const base: DateKey = day > today ? day : today;
+    cursor = gapDays > 0 ? addDays(base, gapDays) : null;
+  }
+  return out;
+}

@@ -81,6 +81,22 @@ async function bootstrap(): Promise<void> {
   }
 
   try {
+    const { bootstrapPortalAggregateWorker } = await import('./modules/portal/aggregate-worker.bootstrap.js');
+    await bootstrapPortalAggregateWorker(config);
+  } catch (error) {
+    logger.error({ msg: 'Failed to bootstrap portal aggregate worker', error });
+    process.exit(1);
+  }
+
+  try {
+    const { bootstrapSupportLockWorker } = await import('./modules/support/support-lock-worker.bootstrap.js');
+    await bootstrapSupportLockWorker(config);
+  } catch (error) {
+    logger.error({ msg: 'Failed to bootstrap support lock worker', error });
+    process.exit(1);
+  }
+
+  try {
     const { bootstrapKnowledgeEmbeddingWorkers } = await import(
       './modules/ai/knowledge-retrieval/embedding/knowledge-embedding-worker.bootstrap.js'
     );

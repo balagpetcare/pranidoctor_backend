@@ -1,7 +1,6 @@
 import { compatJsonOk } from '../../../compat/compat-api-response.js';
 import { compatAuthJsonError } from '../i18n/compat-error.js';
 import { messageKeyForErrorCode } from '../i18n/index.js';
-import type { NextResponse } from '../../../compat/next-server.js';
 import {
   clearAdminSessionCookie,
   setAdminSessionCookie,

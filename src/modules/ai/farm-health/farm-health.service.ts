@@ -15,12 +15,12 @@ export class FarmHealthService {
       locale,
     );
 
-    const livestockCount = await prisma.livestock.count({
-      where: { customerId, farmRef, deletedAt: null, lifecycleStatus: 'ACTIVE' },
+    const livestockCount = await prisma.animal.count({
+      where: { ownerId: customerId, farmId: farmRef, deletedAt: null, status: 'ACTIVE' },
     });
 
-    const farmLivestockIds = await prisma.livestock.findMany({
-      where: { customerId, farmRef, deletedAt: null },
+    const farmLivestockIds = await prisma.animal.findMany({
+      where: { ownerId: customerId, farmId: farmRef, deletedAt: null },
       select: { id: true },
     });
     const livestockIds = farmLivestockIds.map((l) => l.id);
@@ -29,7 +29,7 @@ export class FarmHealthService {
       livestockIds.length === 0
         ? []
         : await prisma.aiSymptomCheckSession.findMany({
-            where: { customerId, livestockId: { in: livestockIds } },
+            where: { customerId, animalId: { in: livestockIds } },
             orderBy: { createdAt: 'desc' },
             take: 5,
           });
@@ -39,8 +39,8 @@ export class FarmHealthService {
         customerId,
         dismissed: false,
         OR: [
-          { livestockId: { in: livestockIds } },
-          { livestockId: null },
+          { animalId: { in: livestockIds } },
+          { animalId: null },
         ],
       },
       orderBy: { createdAt: 'desc' },

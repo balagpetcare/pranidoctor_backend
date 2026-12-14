@@ -7,25 +7,33 @@ import { fail, ok, type FlowResult } from '../service-flow/result.js';
 
 import { groupIntoVisits, type CoAdminRuleRow } from './coadmin.rules.js';
 import { ENGINE_VERSION, runEngine, type EngineItem, type EngineOutput } from './engine.js';
-import { keyFromDbDate, todayKey, type DateKey } from './flock-age.rules.js';
+import { ageOn, projectCourse } from './course.rules.js';
+import { diffDays, keyFromDbDate, todayKey, type DateKey } from './flock-age.rules.js';
+import { DEFAULT_CHECKIN_POLICY, healthSignalFrom, type HealthSignal } from '../care-plan/checkin.rules.js';
 import { loadDeclaration, loadEngineEvents, loadSubject, recordEvent, type Actor, type EventView, type RecordEventInput } from './history.service.js';
 import {
   REASON_LABEL_BN,
   authorizationBlockers,
   findEngineItem,
+  isAutoReleasable,
   planItemStatusFor,
+  sequenceReleases,
   toOwnerItemView,
   validateOverride,
   type OwnerItemView,
   type PlanItemStatus,
 } from './plan.rules.js';
 import { assertProductUsable, suggestProducts } from './product.service.js';
-import { toProductView, type ProductView } from './product.rules.js';
+import { parseDoses } from './rule.rules.js';
+import { normalizeReproPolicy, toProductView, type ProductView } from './product.rules.js';
 import { syncPlanReminders } from './reminder.service.js';
 import { loadEngineRules } from './rule.service.js';
 import type { SubjectKind } from './subject.adapter.js';
 
 const toDbDate = (key: DateKey): Date => new Date(`${key}T00:00:00.000Z`);
+
+const asRepro = (v: string | undefined): 'PREGNANT' | 'NOT_PREGNANT' | 'NOT_APPLICABLE' | 'UNKNOWN' => (v === 'PREGNANT' || v === 'NOT_PREGNANT' || v === 'NOT_APPLICABLE' ? v : 'UNKNOWN');
+const asLact = (v: string | undefined): 'LACTATING' | 'NOT_LACTATING' | 'NOT_APPLICABLE' | 'UNKNOWN' => (v === 'LACTATING' || v === 'NOT_LACTATING' || v === 'NOT_APPLICABLE' ? v : 'UNKNOWN');
 
 export interface PlanItemView {
   id: string;
@@ -108,7 +116,7 @@ async function loadCoAdminRules(): Promise<CoAdminRuleRow[]> {
 // ── generate ─────────────────────────────────────────────────────────────────
 
 /** Runs the engine and stores a new DRAFT plan. Earlier unauthorized drafts are cancelled. */
-export async function generatePlan(customerId: string, kind: SubjectKind, subjectId: string, actorUserId: string, now: Date = new Date()): Promise<FlowResult<PlanView>> {
+export async function generatePlan(customerId: string, kind: SubjectKind, subjectId: string, actorUserId: string | null, now: Date = new Date()): Promise<FlowResult<PlanView>> {
   const loaded = await loadSubject(customerId, kind, subjectId, now);
   if (!loaded.ok) return loaded;
   const { subject } = loaded.data;
@@ -140,6 +148,16 @@ export async function generatePlan(customerId: string, kind: SubjectKind, subjec
   const visitOf = new Map<string, string>();
   for (const v of visits) for (const k of v.itemKeys) visitOf.set(k, v.visitKey);
 
+  // System release (no vet): one vaccine at a time, so dates are spread out and visits are not grouped.
+  // A vet-generated plan keeps the engine's own dates and visit grouping.
+  const systemRelease = actorUserId === null;
+  const released = systemRelease
+    ? sequenceReleases(
+        planned.filter((d) => isAutoReleasable(d.engine.status)).map((d) => ({ id: String(drafts.indexOf(d)), plannedOnKey: d.engine.dueOnKey as DateKey, windowEndKey: d.engine.windowEndKey ?? null, diseaseCode: d.engine.diseaseCode, doseNo: d.engine.doseNo })),
+        today,
+      )
+    : new Map<string, { releaseOnKey: DateKey; shifted: boolean }>();
+
   const last = await prisma.vaccinationPlan.findFirst({ where: { subjectKind: kind, subjectId }, orderBy: { versionNo: 'desc' }, select: { versionNo: true } });
   const plan = await prisma.$transaction(async (tx) => {
     await tx.vaccinationPlan.updateMany({ where: { subjectKind: kind, subjectId, status: 'DRAFT' }, data: { status: 'CANCELLED' } });
@@ -162,15 +180,16 @@ export async function generatePlan(customerId: string, kind: SubjectKind, subjec
         items: {
           create: drafts.map((d) => {
             const plannedIdx = planned.indexOf(d);
+            const rel = released.get(String(drafts.indexOf(d)));
             return {
               diseaseId: d.diseaseId,
               ruleVersionId: d.engine.ruleVersionId,
               doseNo: d.engine.doseNo,
-              plannedOn: toDbDate((d.engine.dueOnKey ?? today) as DateKey),
+              plannedOn: toDbDate((rel?.releaseOnKey ?? d.engine.dueOnKey ?? today) as DateKey),
               windowEndOn: d.engine.windowEndKey ? toDbDate(d.engine.windowEndKey) : null,
               engineStatus: d.engine.status,
               status: d.status,
-              visitKey: plannedIdx >= 0 ? (visitOf.get(String(plannedIdx)) ?? null) : null,
+              visitKey: !systemRelease && plannedIdx >= 0 ? (visitOf.get(String(plannedIdx)) ?? null) : null,
             };
           }),
         },
@@ -216,8 +235,8 @@ export async function reviewItem(planId: string, itemId: string, action: ReviewA
     await prisma.vaccinationPlanItem.update({ where: { id: itemId }, data: { status: 'REMOVED', overrideReason: action.reason.trim() } });
   } else if (action.type === 'SET_PRODUCT') {
     if (action.productId) {
-      const snap = (plan.snapshotJson ?? {}) as { subject?: { groupCode?: string | null } };
-      const usable = await assertProductUsable(action.productId, item.disease.code, snap.subject?.groupCode ?? null);
+      const snap = (plan.snapshotJson ?? {}) as { subject?: { groupCode?: string | null; reproductiveState?: string; lactationState?: string } };
+      const usable = await assertProductUsable(action.productId, item.disease.code, snap.subject?.groupCode ?? null, new Date(), { reproductiveState: asRepro(snap.subject?.reproductiveState), lactationState: asLact(snap.subject?.lactationState) });
       if (!usable.ok) return usable;
     }
     await prisma.vaccinationPlanItem.update({ where: { id: itemId }, data: { productId: action.productId } });
@@ -264,14 +283,24 @@ export async function latestPlanForVet(kind: SubjectKind, subjectId: string): Pr
 // ── owner view ───────────────────────────────────────────────────────────────
 
 export interface OwnerPlanView {
-  /** False until a vet has authorized a plan. */
+  /** False when there is nothing to show yet (setup answers missing, or a vet is reviewing). */
   available: boolean;
+  /** True when a vet authorized this plan; false for the system's own release (shown without a vet). */
+  vetApproved: boolean;
+  /** Latest fresh daily report. A system-released plan is only "go" while this is WELL. NOT_APPLICABLE for flocks. */
+  healthGate: HealthSignal | 'NOT_APPLICABLE';
+  /** System-released plan whose health gate is not WELL: the schedule is shown, but nothing should be given yet. */
+  releaseHeld: boolean;
+  /** Items the engine kept back for a vet (pregnancy, lactation, conflicts, unknown history). Count only. */
+  heldForVetCount: number;
   /** A new plan is waiting for vet review (contents are not shown). */
   reviewPending: boolean;
   needsHistoryAnswer: boolean;
   needsGroupSelection: boolean;
   /** Female individual animal whose milking status has not been answered yet. */
   needsLactationAnswer: boolean;
+  /** Female individual animal whose pregnancy status is unanswered or the answer is too old. */
+  needsPregnancyAnswer: boolean;
   authorizedAt: Date | null;
   vetNoteBn: string | null;
   items: OwnerItemView[];
@@ -289,30 +318,55 @@ export async function getOwnerPlan(customerId: string, kind: SubjectKind, subjec
     needsGroupSelection: subject.groupResolution === 'NEEDS_SELECTION',
     needsHistoryAnswer: declaration === null,
     needsLactationAnswer: subject.unit === 'ANIMAL' && subject.sex !== 'MALE' && subject.lactationState === 'UNKNOWN',
+    needsPregnancyAnswer: subject.unit === 'ANIMAL' && subject.sex !== 'MALE' && (subject.reproductiveState === 'UNKNOWN' || (subject.reproductiveState === 'PREGNANT' && !subject.conceptionKey)),
   };
+  const include = { items: { orderBy: { plannedOn: 'asc' as const }, include: { disease: { select: { code: true, nameBn: true } } } } };
   const [authorized, pending] = await Promise.all([
-    prisma.vaccinationPlan.findFirst({
-      where: { customerId, subjectKind: kind, subjectId, status: 'AUTHORIZED' },
-      orderBy: { versionNo: 'desc' },
-      include: { items: { orderBy: { plannedOn: 'asc' }, include: { disease: { select: { code: true, nameBn: true } } } } },
-    }),
+    prisma.vaccinationPlan.findFirst({ where: { customerId, subjectKind: kind, subjectId, status: 'AUTHORIZED' }, orderBy: { versionNo: 'desc' }, include }),
     prisma.vaccinationPlan.count({ where: { customerId, subjectKind: kind, subjectId, status: 'DRAFT' } }),
   ]);
-  if (!authorized) return ok({ available: false, reviewPending: pending > 0, authorizedAt: null, vetNoteBn: null, items: [], ...base });
 
-  const snap = (authorized.snapshotJson ?? {}) as { engine?: EngineOutput; subject?: { groupCode?: string | null } };
+  // No vet-authorized plan: the system releases its own draft (only the plain, safe items; see isAutoReleasable).
+  // A draft a vet has started (created or edited by a person) is the vet's and stays hidden until authorized.
+  let draft = authorized ? null : await prisma.vaccinationPlan.findFirst({ where: { customerId, subjectKind: kind, subjectId, status: 'DRAFT' }, orderBy: { versionNo: 'desc' }, include });
+  const ready = !base.needsGroupSelection && !base.needsHistoryAnswer && subject.groupResolution !== 'SCHEDULE_UNAVAILABLE';
+  if (!authorized && ready) {
+    const untouched = draft !== null && draft.createdByUserId === null && draft.vetNoteBn === null && draft.items.every((i) => i.vetNoteBn === null && i.overrideReason === null);
+    if (draft === null || (untouched && isStaleSystemDraft(draft, subject, today))) {
+      const g = await generatePlan(customerId, kind, subjectId, null, now);
+      if (g.ok) draft = await prisma.vaccinationPlan.findFirst({ where: { id: g.data.id }, include });
+    }
+  }
+  const systemDraft = !authorized && draft !== null && draft.createdByUserId === null && draft.vetNoteBn === null ? draft : null;
+  const shown = authorized ?? systemDraft;
+
+  let healthGate: OwnerPlanView['healthGate'] = 'NOT_APPLICABLE';
+  if (kind === 'ANIMAL') {
+    const latest = await prisma.animalDailyCheckin.findFirst({ where: { animalId: subjectId }, orderBy: { dayKey: 'desc' }, select: { dayKey: true, status: true } });
+    healthGate = healthSignalFrom(latest ? { dayKey: latest.dayKey as DateKey, status: latest.status } : null, today, DEFAULT_CHECKIN_POLICY);
+  }
+  const empty = { vetApproved: false, healthGate, releaseHeld: false, heldForVetCount: 0 };
+  if (!shown) return ok({ available: false, reviewPending: pending > 0, authorizedAt: null, vetNoteBn: null, items: [], ...empty, ...base });
+
+  const snap = (shown.snapshotJson ?? {}) as { engine?: EngineOutput; subject?: { groupCode?: string | null } };
   const groupCode = snap.subject?.groupCode ?? subject.groupCode ?? '';
-  const chosenIds = [...new Set(authorized.items.map((i) => i.productId).filter((x): x is string => !!x))];
+  const chosenIds = [...new Set(shown.items.map((i) => i.productId).filter((x): x is string => !!x))];
   const chosenRows = chosenIds.length ? await prisma.vaccineProduct.findMany({ where: { id: { in: chosenIds } }, include: { company: { select: { nameBn: true } } } }) : [];
   const chosenView = new Map<string, ProductView>(
-    chosenRows.map((p) => [p.id, toProductView({ ...p, companyNameBn: p.company?.nameBn ?? null, registrationExpiryKey: p.registrationExpiry ? keyFromDbDate(p.registrationExpiry) : null })]),
+    chosenRows.map((p) => [p.id, toProductView({ ...p, companyNameBn: p.company?.nameBn ?? null, registrationExpiryKey: p.registrationExpiry ? keyFromDbDate(p.registrationExpiry) : null, pregnancyPolicy: normalizeReproPolicy(p.pregnancyPolicy), lactationPolicy: normalizeReproPolicy(p.lactationPolicy), availabilityChannels: p.availabilityChannels, availabilityNoteBn: p.availabilityNoteBn })]),
   );
 
+  // Course projection needs the rule's own doses / recurring interval (data, never hard-coded here).
+  const engineOf = new Map(shown.items.map((i) => [i.id, findEngineItem(snap.engine?.items ?? [], i.disease.code, i.doseNo)]));
+  const ruleIds = [...new Set([...engineOf.values()].map((e) => e?.ruleVersionId).filter((x): x is string => !!x))];
+  const ruleRows = ruleIds.length ? await prisma.vaccineRuleVersion.findMany({ where: { id: { in: ruleIds } }, select: { id: true, doses: true, recurringIntervalDays: true, recurringGraceDays: true } }) : [];
+  const ruleById = new Map(ruleRows.map((r) => [r.id, { doses: parseDoses(r.doses), recurringIntervalDays: r.recurringIntervalDays, recurringGraceDays: r.recurringGraceDays }]));
+
   const items: OwnerItemView[] = [];
-  for (const i of authorized.items) {
+  for (const i of shown.items) {
     const e = findEngineItem(snap.engine?.items ?? [], i.disease.code, i.doseNo);
     const chosen = i.productId ? (chosenView.get(i.productId) ?? null) : null;
-    const suggested = i.status === 'PLANNED' && !chosen && groupCode ? await suggestProducts({ diseaseCode: i.disease.code, groupCode, planItemId: i.id, now }) : [];
+    const suggested = i.status === 'PLANNED' && !chosen && groupCode ? await suggestProducts({ diseaseCode: i.disease.code, groupCode, planItemId: i.id, now, reproductiveState: subject.reproductiveState, lactationState: subject.lactationState }) : [];
     const view = toOwnerItemView(
       {
         id: i.id,
@@ -330,17 +384,40 @@ export async function getOwnerPlan(customerId: string, kind: SubjectKind, subjec
       suggested,
       today,
     );
-    if (view) items.push(view);
+    if (view) {
+      view.ageAtDueDays = ageOn(subject.ageDays, today, view.plannedOnKey as DateKey);
+      const eng = engineOf.get(i.id);
+      const rule = eng?.ruleVersionId ? ruleById.get(eng.ruleVersionId) : undefined;
+      if (rule && view.state !== 'DONE') view.course = projectCourse(rule, { doseNo: i.doseNo, source: eng?.source ?? 'SCHEDULE', plannedOnKey: view.plannedOnKey as DateKey }, subject.ageDays, today);
+      items.push(view);
+    }
   }
-  return ok({ available: true, reviewPending: pending > 0, authorizedAt: authorized.authorizedAt, vetNoteBn: authorized.vetNoteBn, items, ...base });
+  // The first not-done item (by date) is "next"; the rest wait their turn.
+  const nextId = items.filter((x) => x.state !== 'DONE').sort((a, b) => a.plannedOnKey.localeCompare(b.plannedOnKey))[0]?.id;
+  for (const x of items) x.isNext = x.id === nextId;
+
+  const vetApproved = authorized !== null;
+  const heldForVetCount = vetApproved ? 0 : shown.items.filter((i) => i.status === 'DEFERRED').length;
+  const releaseHeld = !vetApproved && kind === 'ANIMAL' && healthGate !== 'WELL';
+  return ok({ available: true, vetApproved, healthGate, releaseHeld, heldForVetCount, reviewPending: pending > 0 && vetApproved, authorizedAt: authorized?.authorizedAt ?? null, vetNoteBn: shown.vetNoteBn, items, ...base });
+}
+
+/** A system draft is rebuilt when the animal's answers changed or it is old, so the schedule keeps up with age, rules and history. */
+const SYSTEM_DRAFT_MAX_AGE_DAYS = 3;
+function isStaleSystemDraft(draft: { evaluatedOn: Date; snapshotJson: unknown }, subject: { groupCode: string | null; reproductiveState: string; lactationState: string }, today: DateKey): boolean {
+  const snap = (draft.snapshotJson ?? {}) as { subject?: { groupCode?: string | null; reproductiveState?: string; lactationState?: string } };
+  if (snap.subject?.groupCode !== subject.groupCode || snap.subject?.reproductiveState !== subject.reproductiveState || snap.subject?.lactationState !== subject.lactationState) return true;
+  return (diffDays(keyFromDbDate(draft.evaluatedOn), today) ?? 0) >= SYSTEM_DRAFT_MAX_AGE_DAYS;
 }
 
 // ── history ↔ plan sync ──────────────────────────────────────────────────────
 
-/** A recorded vaccination completes the earliest matching PLANNED item of the AUTHORIZED plan. */
+/** A recorded vaccination completes the earliest matching PLANNED item of the AUTHORIZED plan (or the system draft the owner sees). */
 export async function afterEventRecorded(ev: { id: string; subjectKind: SubjectKind; subjectId: string; diseaseId: string; doseNo: number | null }, now: Date = new Date()): Promise<void> {
   const prisma = getPrisma();
-  const plan = await prisma.vaccinationPlan.findFirst({ where: { subjectKind: ev.subjectKind, subjectId: ev.subjectId, status: 'AUTHORIZED' }, orderBy: { versionNo: 'desc' }, include: { items: true } });
+  const plan =
+    (await prisma.vaccinationPlan.findFirst({ where: { subjectKind: ev.subjectKind, subjectId: ev.subjectId, status: 'AUTHORIZED' }, orderBy: { versionNo: 'desc' }, include: { items: true } })) ??
+    (await prisma.vaccinationPlan.findFirst({ where: { subjectKind: ev.subjectKind, subjectId: ev.subjectId, status: 'DRAFT', createdByUserId: null }, orderBy: { versionNo: 'desc' }, include: { items: true } }));
   if (!plan) return;
   const match = plan.items
     .filter((i) => i.diseaseId === ev.diseaseId && i.status === 'PLANNED' && (ev.doseNo === null || i.doseNo === null || i.doseNo === ev.doseNo))

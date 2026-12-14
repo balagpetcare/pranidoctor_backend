@@ -1,12 +1,11 @@
 import type {
-  AnimalProfile,
   FatteningBatch,
   FatteningBatchAnimal,
   FatteningBatchGoalType,
   FatteningBatchStatus,
 } from "@/generated/prisma/client";
 
-import { toAnimalJsonDto } from "@/lib/mobile-animals/animal-mapper";
+import { toAnimalDto, type AnimalRow } from "@/lib/animal-registry/mapper";
 
 export function parseDateOnly(value: string): Date {
   const d = new Date(value);
@@ -41,7 +40,7 @@ type BatchWithCount = FatteningBatch & {
 };
 
 type BatchWithAnimals = FatteningBatch & {
-  animals: (FatteningBatchAnimal & { animal: AnimalProfile })[];
+  animals: (FatteningBatchAnimal & { animal: AnimalRow })[];
 };
 
 export function toFatteningBatchJsonDto(
@@ -71,6 +70,6 @@ export function toFatteningBatchDetailDto(row: BatchWithAnimals) {
   const activeMemberships = row.animals.filter((m) => m.removedAt == null);
   return {
     batch: toFatteningBatchJsonDto(row, activeMemberships.length),
-    animals: activeMemberships.map((m) => toAnimalJsonDto(m.animal)),
+    animals: activeMemberships.map((m) => toAnimalDto(m.animal)),
   };
 }

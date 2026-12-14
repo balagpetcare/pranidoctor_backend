@@ -1,4 +1,3 @@
-import { randomUUID } from 'crypto';
 import {
   Prisma,
   VkKnowledgeDomain,
@@ -9,18 +8,13 @@ import {
   AiKnowledgeEmbeddingStatus,
   AiKnowledgeReviewDecision,
   type LivestockSpecies,
-  type ProductionStage,
-  type BreedCategory,
 } from '../../../generated/prisma/index.js';
 import { getPrisma } from '../../../shared/database/prisma.js';
 import type {
   FeedIngredientInput,
   NutrientRequirementInput,
   ToxicFeedAlertInput,
-  RationTemplateInput,
-  SeasonalCalendarInput,
 } from './feed-knowledge.types.js';
-import { FEED_KNOWLEDGE_DOMAIN } from './feed-knowledge.constants.js';
 
 /** Optional JSON column: store the real value, or SQL NULL when absent. */
 const toJson = (v: unknown): Prisma.InputJsonValue | typeof Prisma.JsonNull =>

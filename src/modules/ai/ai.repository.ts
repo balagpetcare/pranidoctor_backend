@@ -1,3 +1,4 @@
+import { assertLivestockOwned, OwnershipError } from '../phase4-shared/ownership.js';
 import type { PaginatedResult } from '../../shared/types/api.types.js';
 import { ForbiddenError } from '../../shared/errors/http.errors.js';
 import { getPrisma } from '../../shared/database/prisma.js';
@@ -38,14 +39,17 @@ export class AiRepository {
   }
 
   async assertCustomerOwnedLivestock(customerId: string, livestockId: string) {
-    return getPrisma().livestock.findFirst({
-      where: { id: livestockId, customerId, deletedAt: null },
-    });
+    try {
+      return await assertLivestockOwned(customerId, livestockId);
+    } catch (err) {
+      if (err instanceof OwnershipError) return null;
+      throw err;
+    }
   }
 
   async assertCustomerOwnedFarm(customerId: string, farmRef: string): Promise<void> {
-    const owned = await getPrisma().livestock.findFirst({
-      where: { customerId, farmRef, deletedAt: null },
+    const owned = await getPrisma().animal.findFirst({
+      where: { ownerId: customerId, farmId: farmRef, deletedAt: null },
       select: { id: true },
     });
     if (owned) return;

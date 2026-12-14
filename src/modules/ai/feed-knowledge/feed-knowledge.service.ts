@@ -6,7 +6,7 @@ import type {
   VkVersionStatus,
 } from '../../../generated/prisma/index.js';
 import { getPrisma } from '../../../shared/database/prisma.js';
-import { FEED_KNOWLEDGE_DOMAIN, FEED_KNOWLEDGE_MIN_CONFIDENCE, FEED_KNOWLEDGE_MIN_EVIDENCE_LEVEL } from './feed-knowledge.constants.js';
+import { FEED_KNOWLEDGE_MIN_CONFIDENCE, FEED_KNOWLEDGE_MIN_EVIDENCE_LEVEL } from './feed-knowledge.constants.js';
 import {
   getFeedKnowledgeRepository,
   type FeedKnowledgeRepository,

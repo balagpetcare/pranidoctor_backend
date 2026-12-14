@@ -1,4 +1,4 @@
-import type { AnimalProfile, WeightRecord, WeightRecordMethod } from "@/generated/prisma/client";
+import type { WeightRecord, WeightRecordMethod } from "@/generated/prisma/client";
 
 export type WeightRecordJsonDto = {
   id: string;
@@ -15,7 +15,7 @@ export type WeightRecordJsonDto = {
   updatedAt: string;
 };
 
-type WeightWithAnimal = WeightRecord & { animal?: Pick<AnimalProfile, "name"> };
+type WeightWithAnimal = WeightRecord & { animal?: { name: string | null } };
 
 export function toWeightRecordJsonDto(row: WeightWithAnimal): WeightRecordJsonDto {
   return {

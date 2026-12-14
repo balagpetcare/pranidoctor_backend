@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('../../logger/logger.js', () => ({
   logInfo: vi.fn(),
@@ -20,10 +20,26 @@ describe('severityToTier', () => {
 });
 
 describe('sendProductionAlert', () => {
+  beforeEach(() => {
+    // Alerts are deliberately suppressed outside production (and under NODE_ENV=test); these cases test delivery itself.
+    vi.stubEnv('APP_ENV', 'production');
+    vi.stubEnv('MONITORING_ENABLED', 'true');
+  });
+
   afterEach(() => {
     resetProductionAlertingForTests();
     vi.unstubAllGlobals();
     vi.unstubAllEnvs();
+  });
+
+  it('does not deliver outside production (test/dev)', async () => {
+    vi.stubEnv('APP_ENV', 'test');
+    const fetchMock = vi.fn();
+    vi.stubGlobal('fetch', fetchMock);
+    vi.stubEnv('MONITORING_ALERT_WEBHOOK_URL', 'https://hooks.example.com/alerts');
+    const r = await sendProductionAlert({ alertId: 'ALT-ENV-01', title: 't', message: 'm', severity: 'critical' });
+    expect(r).toMatchObject({ sent: false, reason: 'disabled' });
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 
   it('returns disabled when MONITORING_ENABLED=false', async () => {

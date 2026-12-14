@@ -20,7 +20,7 @@ export type FeedRecordJsonDto = {
 };
 
 export function toFeedRecordJsonDto(
-  row: FeedRecord & { animal?: { name: string } | null },
+  row: FeedRecord & { animal?: { name: string | null } | null },
 ): FeedRecordJsonDto {
   return {
     id: row.id,

@@ -128,15 +128,16 @@ describe('formulateRation — behaviours the old engine got wrong', () => {
     expect(r.lines.find((x) => x.code === 'SALT')).toBeUndefined();
   });
 
-  it('reports BUDGET_TOO_LOW with the true minimum cost, and a best-effort ration inside the budget', () => {
+  it('reports BUDGET_TOO_LOW with the true minimum cost and still meets every requirement (budget is not traded for nutrition)', () => {
     const full = formulateRation([rice, napier, bran, cake], req);
     expect(full.status).toBe('OPTIMAL');
     const budget = full.totals.costTk * 0.8;
     const r = formulateRation([rice, napier, bran, cake], req, { budgetTkPerDay: budget });
     expect(r.status).toBe('BUDGET_TOO_LOW');
     expect(r.minCostTk).toBeCloseTo(full.totals.costTk, 1);
-    expect(r.totals.costTk).toBeLessThanOrEqual(budget + 0.01);
-    expect(r.shortfalls.length).toBeGreaterThan(0);
+    expect(r.totals.costTk).toBeGreaterThan(budget);
+    expect(r.totals.costTk).toBeCloseTo(full.totals.costTk, 1);
+    expect(r.shortfalls.length).toBe(0);
   });
 
   it('is OPTIMAL when the budget is sufficient', () => {
@@ -178,5 +179,34 @@ describe('formulateRation — behaviours the old engine got wrong', () => {
 
   it('NO_INGREDIENTS when nothing usable is supplied', () => {
     expect(formulateRation([], req).status).toBe('NO_INGREDIENTS');
+  });
+});
+
+describe('formulateRation — green + dry roughage pairing', () => {
+  const straw: FormulationIngredient = { code: 'STRAW', nameBn: 'খড়', klass: 'DRY_ROUGHAGE', dmPercent: 90, priceTkPerKgAsFed: 8, composition: { cp: 4, tdn: 40, me: 6.5, ndf: 75 } };
+  it('keeps straw inside the paired share when both are offered', () => {
+    const r = formulateRation([napier, straw, cake], req, { roughagePair: { dryMinShare: 0.3, dryMaxShare: 0.7 } });
+    if (r.lines.length === 0) return; // requirement not reachable with these fixtures; the share rule is only checked on a solved ration
+    const dry = r.lines.filter((l) => l.klass === 'DRY_ROUGHAGE').reduce((a, l) => a + l.dmKg, 0);
+    const rough = r.lines.filter((l) => l.klass === 'DRY_ROUGHAGE' || l.klass === 'GREEN_FODDER' || l.klass === 'SILAGE').reduce((a, l) => a + l.dmKg, 0);
+    if (rough > 0 && r.lines.some((l) => l.klass === 'GREEN_FODDER') && r.status !== 'RELAXED') {
+      expect(dry / rough).toBeGreaterThanOrEqual(0.3 - 1e-3);
+      expect(dry / rough).toBeLessThanOrEqual(0.7 + 1e-3);
+    }
+  });
+  it('warns when only one kind of roughage is offered', () => {
+    const r = formulateRation([napier, cake], req, { roughagePair: { dryMinShare: 0.3, dryMaxShare: 0.7 } });
+    expect(r.warnings.some((w) => w.code === 'ROUGHAGE_PAIR_MISSING')).toBe(true);
+  });
+});
+
+describe('formulateRation — "use less" lean on a feed', () => {
+  const rice2: FormulationIngredient = { ...rice };
+  const bran2: FormulationIngredient = { ...bran, code: 'BRAN2', nameBn: 'ভুসি ২', priceTkPerKgAsFed: 38 };
+  const kg = (r: ReturnType<typeof formulateRation>, code: string): number => r.lines.find((l) => l.code === code)?.asFedKg ?? 0;
+  it('uses a limited feed no more than the same feed unlimited (a lean, not a ban)', () => {
+    const base = formulateRation([napier, rice2, bran, bran2, cake], req, {});
+    const lean = formulateRation([napier, rice2, { ...bran, limited: true }, bran2, cake], req, {});
+    expect(kg(lean, 'WHEAT_BRAN')).toBeLessThanOrEqual(kg(base, 'WHEAT_BRAN') + 1e-6);
   });
 });

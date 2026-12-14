@@ -1,8 +1,8 @@
 /**
  * VaccinationSubject adapter (pure).
  *
- * The codebase has three subject shapes — AnimalProfile, Livestock, Flock. The vaccination engine
- * reads only this one normalized shape so it never depends on the older animal tables.
+ * The codebase has two subject shapes — Animal (the unified registry) and Flock. The vaccination engine
+ * reads only this one normalized shape so it never depends on the table layout.
  *
  * Safety rules:
  *  - Never guess a group. Ambiguous input → NEEDS_SELECTION (owner/vet picks), not a silent default.
@@ -19,7 +19,7 @@ import {
   type DateKey,
 } from './flock-age.rules.js';
 
-export type SubjectKind = 'ANIMAL_PROFILE' | 'LIVESTOCK' | 'FLOCK';
+export type SubjectKind = 'ANIMAL' | 'FLOCK';
 export type SubjectUnit = 'ANIMAL' | 'FLOCK';
 export type GroupResolution = 'RESOLVED' | 'NEEDS_SELECTION' | 'SCHEDULE_UNAVAILABLE';
 export type SubjectSex = 'MALE' | 'FEMALE' | 'UNKNOWN';
@@ -48,28 +48,23 @@ export interface VaccinationSubject {
   birthKey: DateKey | null;
   /** Day from which history can be tracked on the platform (purchase / placement), if known. */
   trackingStartKey: DateKey | null;
+  /** Estimated conception day while pregnant (from the owner's "which month" answer); null = unknown. */
+  conceptionKey?: DateKey | null;
   issues: SubjectIssue[];
 }
 
-export interface AnimalProfileInput {
+export interface AnimalInput {
   id: string;
+  /** Owner (CustomerProfile id). */
   customerId: string;
-  animalType: string | null;
-  gender: string | null;
+  /** AnimalSpecies.code from the catalog (COW, BUFFALO, GOAT, SHEEP, DOG, CAT, ...). */
+  speciesCode: string;
+  /** Sub type of the farm the animal lives in (e.g. CATTLE_DAIRY); null for pets. Decides the cattle group. */
+  farmSubType: string | null;
   sex: string | null;
   dateOfBirth: Date | null;
-  pregnancyStatus: string | null;
-}
-
-export interface LivestockInput {
-  id: string;
-  customerId: string;
-  species: string;
-  gender: string | null;
-  purpose: string | null;
-  dateOfBirth: Date | null;
-  purchaseDate: Date | null;
-  pregnancyStatus: string | null;
+  /** Registration day: history can be tracked on the platform from here. */
+  createdAt: Date;
 }
 
 export interface FlockInput {
@@ -81,23 +76,23 @@ export interface FlockInput {
   ageAtPlacementDays: number;
 }
 
-const LIVESTOCK_SPECIES_TO_CODE: Record<string, string> = {
+/** Catalog species code → engine species code. Species not listed have no schedule (SPECIES_UNSUPPORTED). */
+const SPECIES_TO_ENGINE_CODE: Record<string, string> = {
   COW: 'CATTLE',
   BUFFALO: 'BUFFALO',
   GOAT: 'GOAT',
   SHEEP: 'SHEEP',
-  CHICKEN: 'CHICKEN',
-  DUCK: 'DUCK',
-  PIGEON: 'PIGEON',
-  HORSE: 'HORSE',
-};
-
-const ANIMAL_TYPE_TO_CODE: Record<string, string> = {
-  CATTLE: 'CATTLE',
-  GOAT: 'GOAT',
   DOG: 'DOG',
   CAT: 'CAT',
 };
+
+/** Cattle production purpose comes from the farm sub type the owner chose (dairy or fattening). */
+export function purposeFromFarmSubType(farmSubType: string | null): 'DAIRY' | 'MEAT' | null {
+  const t = (farmSubType ?? '').toUpperCase();
+  if (t.includes('DAIRY')) return 'DAIRY';
+  if (t.includes('FATTEN') || t.includes('BEEF') || t.includes('MEAT')) return 'MEAT';
+  return null;
+}
 
 const SEX_WORDS: Record<string, SubjectSex> = {
   male: 'MALE',
@@ -108,6 +103,14 @@ const SEX_WORDS: Record<string, SubjectSex> = {
   'স্ত্রী': 'FEMALE',
   'মহিলা': 'FEMALE',
 };
+
+/** An animal younger than this cannot be pregnant or lactating, so those questions are never asked. */
+export const MIN_BREEDING_AGE_DAYS = 240;
+
+/** Pregnancy and milking questions apply only to a female (or unrecorded sex) animal old enough to breed. */
+export function asksReproductiveQuestions(subject: Pick<VaccinationSubject, 'unit' | 'sex' | 'ageDays'>): boolean {
+  return subject.unit === 'ANIMAL' && subject.sex !== 'MALE' && (subject.ageDays === null || subject.ageDays >= MIN_BREEDING_AGE_DAYS);
+}
 
 export function normalizeSex(...values: Array<string | null | undefined>): SubjectSex {
   for (const v of values) {
@@ -165,55 +168,26 @@ function ageFromDob(dobKey: DateKey | null, today: DateKey): { ageDays: number |
   return { ageDays: d, birthKey: dobKey, issues: [] };
 }
 
-export function fromAnimalProfile(a: AnimalProfileInput, now: Date = new Date()): VaccinationSubject {
-  const speciesCode = a.animalType ? (ANIMAL_TYPE_TO_CODE[a.animalType] ?? null) : null;
+export function fromAnimal(a: AnimalInput, now: Date = new Date()): VaccinationSubject {
+  const speciesCode = SPECIES_TO_ENGINE_CODE[a.speciesCode] ?? null;
   const issues: SubjectIssue[] = [];
-  let resolution: Resolution;
-  if (a.animalType === 'POULTRY') {
-    resolution = { groupCode: null, groupResolution: 'NEEDS_SELECTION' };
-  } else {
-    if (!speciesCode) issues.push('SPECIES_UNSUPPORTED');
-    // AnimalProfile has no production purpose → cattle always needs an explicit group.
-    resolution = resolveIndividualGroup(speciesCode, null);
-  }
-  const age = ageFromDob(a.dateOfBirth ? keyFromInstant(a.dateOfBirth) : null, todayKey(now));
+  if (!speciesCode) issues.push('SPECIES_UNSUPPORTED');
+  const age = ageFromDob(a.dateOfBirth ? keyFromDbDate(a.dateOfBirth) : null, todayKey(now));
   return {
-    kind: 'ANIMAL_PROFILE',
+    kind: 'ANIMAL',
     id: a.id,
     customerId: a.customerId,
     unit: 'ANIMAL',
     speciesCode,
-    ...resolution,
-    sex: normalizeSex(a.gender, a.sex),
-    reproductiveState: normalizeReproductive(a.pregnancyStatus),
+    ...resolveIndividualGroup(speciesCode, purposeFromFarmSubType(a.farmSubType)),
+    sex: normalizeSex(a.sex),
+    // The registry does not store pregnancy; unknown is never read as "no".
+    reproductiveState: 'UNKNOWN',
     lactationState: 'UNKNOWN',
     ageDays: age.ageDays,
     ageSource: age.ageDays === null ? 'UNKNOWN' : 'DATE_OF_BIRTH',
     birthKey: age.birthKey,
-    trackingStartKey: null,
-    issues: [...issues, ...age.issues],
-  };
-}
-
-export function fromLivestock(l: LivestockInput, now: Date = new Date()): VaccinationSubject {
-  const speciesCode = LIVESTOCK_SPECIES_TO_CODE[l.species] ?? null;
-  const issues: SubjectIssue[] = [];
-  if (!speciesCode) issues.push('SPECIES_UNSUPPORTED');
-  const age = ageFromDob(l.dateOfBirth ? keyFromDbDate(l.dateOfBirth) : null, todayKey(now));
-  return {
-    kind: 'LIVESTOCK',
-    id: l.id,
-    customerId: l.customerId,
-    unit: 'ANIMAL',
-    speciesCode,
-    ...resolveIndividualGroup(speciesCode, l.purpose),
-    sex: normalizeSex(l.gender),
-    reproductiveState: normalizeReproductive(l.pregnancyStatus),
-    lactationState: 'UNKNOWN',
-    ageDays: age.ageDays,
-    ageSource: age.ageDays === null ? 'UNKNOWN' : 'DATE_OF_BIRTH',
-    birthKey: age.birthKey,
-    trackingStartKey: l.purchaseDate ? keyFromDbDate(l.purchaseDate) : null,
+    trackingStartKey: keyFromInstant(a.createdAt),
     issues: [...issues, ...age.issues],
   };
 }

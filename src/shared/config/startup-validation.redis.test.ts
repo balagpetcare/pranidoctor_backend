@@ -1,4 +1,4 @@
-import { describe, expect, it, vi, beforeEach } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { AppConfig } from '../config/config.schema.js';
 
@@ -62,6 +62,29 @@ function baseConfig(overrides: Partial<AppConfig> = {}): AppConfig {
 describe('validateStartup redis checks', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    // Production boot also requires the portal secret; a throw-away test value keeps these Redis cases focused.
+    vi.stubEnv('PORTAL_JWT_SECRET', 'test-only-portal-secret-0123456789abcdef');
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it('fails production boot when PORTAL_JWT_SECRET is missing or too short', async () => {
+    vi.mocked(isRedisInitialized).mockReturnValue(true);
+    for (const value of ['', 'short']) {
+      vi.stubEnv('PORTAL_JWT_SECRET', value);
+      const result = await validateStartup(baseConfig());
+      expect(result.ok).toBe(false);
+      expect(result.checks.some((c) => c.name === 'portal-jwt-secret' && !c.healthy)).toBe(true);
+    }
+  });
+
+  it('does not require PORTAL_JWT_SECRET outside production', async () => {
+    vi.stubEnv('PORTAL_JWT_SECRET', '');
+    vi.mocked(isRedisInitialized).mockReturnValue(true);
+    const result = await validateStartup(baseConfig({ nodeEnv: 'development' }));
+    expect(result.checks.some((c) => c.name === 'portal-jwt-secret')).toBe(false);
   });
 
   it('fails production boot when REDIS_ENABLED=false', async () => {

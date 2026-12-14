@@ -131,7 +131,7 @@ CREATE TABLE "RegionalOutbreakSignal" (
     CONSTRAINT "RegionalOutbreakSignal_pkey" PRIMARY KEY ("id")
 );
 
-CREATE TABLE "AiUsageRecord" (
+CREATE TABLE IF NOT EXISTS "AiUsageRecord" (
     "id" TEXT NOT NULL,
     "userId" TEXT,
     "customerId" TEXT,
@@ -216,8 +216,8 @@ CREATE INDEX "DewormingRecord_customerId_nextDueDate_idx" ON "DewormingRecord"("
 CREATE INDEX "FarmRiskSnapshot_customerId_farmRef_computedAt_idx" ON "FarmRiskSnapshot"("customerId", "farmRef", "computedAt");
 CREATE INDEX "RegionalOutbreakSignal_effectiveDate_idx" ON "RegionalOutbreakSignal"("effectiveDate");
 CREATE INDEX "RegionalOutbreakSignal_diseaseSlug_idx" ON "RegionalOutbreakSignal"("diseaseSlug");
-CREATE INDEX "AiUsageRecord_createdAt_feature_idx" ON "AiUsageRecord"("createdAt", "feature");
-CREATE INDEX "AiUsageRecord_userId_idx" ON "AiUsageRecord"("userId");
+CREATE INDEX IF NOT EXISTS "AiUsageRecord_createdAt_feature_idx" ON "AiUsageRecord"("createdAt", "feature");
+CREATE INDEX IF NOT EXISTS "AiUsageRecord_userId_idx" ON "AiUsageRecord"("userId");
 CREATE UNIQUE INDEX "AiPromptTemplate_key_key" ON "AiPromptTemplate"("key");
 CREATE INDEX "AiPromptTemplate_status_idx" ON "AiPromptTemplate"("status");
 CREATE INDEX "AiSmartAlert_customerId_status_idx" ON "AiSmartAlert"("customerId", "status");

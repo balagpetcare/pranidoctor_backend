@@ -16,7 +16,7 @@ import type {
 } from "./clinical-schemas";
 
 export type DoctorClinicalAccessResult =
-  | { ok: "ALLOWED"; animalId: string; status: ServiceRequestStatus }
+  | { ok: "ALLOWED"; animalId: string | null; status: ServiceRequestStatus }
   | { ok: "NOT_FOUND" }
   | { ok: "INVALID_STATUS"; status: ServiceRequestStatus };
 

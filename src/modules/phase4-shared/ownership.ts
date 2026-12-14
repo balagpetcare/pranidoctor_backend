@@ -10,24 +10,56 @@ export class OwnershipError extends Error {
   }
 }
 
+const ENGINE_SPECIES: Record<string, 'COW' | 'BUFFALO' | 'GOAT' | 'SHEEP' | 'OTHER'> = {
+  COW: 'COW',
+  BUFFALO: 'BUFFALO',
+  GOAT: 'GOAT',
+  SHEEP: 'SHEEP',
+};
+
+/**
+ * Loads an animal the customer owns, in the shape the feed engines expect.
+ * (Function name kept for the feed modules; the data now comes from the unified Animal registry.)
+ */
 export async function assertLivestockOwned(
   customerId: string,
   livestockId: string,
   options?: { deploymentBranch?: string | null },
 ) {
-  const row = await prisma.livestock.findFirst({
-    where: {
-      id: livestockId,
-      customerId,
-      deletedAt: null,
-      ...(options?.deploymentBranch
-        ? { OR: [{ deploymentBranch: null }, { deploymentBranch: options.deploymentBranch }] }
-        : {}),
+  void options;
+  const row = await prisma.animal.findFirst({
+    where: { id: livestockId, ownerId: customerId, deletedAt: null },
+    select: {
+      id: true,
+      farmId: true,
+      sex: true,
+      dateOfBirth: true,
+      species: { select: { code: true, kind: true } },
+      farm: { select: { subType: true } },
+      measurements: { where: { weightKg: { not: null } }, orderBy: { measuredAt: 'desc' }, take: 1, select: { weightKg: true } },
     },
-    select: { id: true, farmRef: true, species: true, gender: true, weightKg: true, healthStatus: true, pregnancyStatus: true, purpose: true, dateOfBirth: true },
   });
-  if (!row) throw new OwnershipError('NOT_FOUND', 'Livestock not found');
-  return row;
+  if (!row) throw new OwnershipError('NOT_FOUND', 'Animal not found');
+  const subType = (row.farm?.subType ?? '').toUpperCase();
+  const purpose =
+    row.species.kind === 'PET'
+      ? ('PET' as const)
+      : subType.includes('DAIRY')
+        ? ('DAIRY' as const)
+        : subType.includes('FATTEN') || subType.includes('BEEF') || subType.includes('MEAT')
+          ? ('MEAT' as const)
+          : ('OTHER' as const);
+  return {
+    id: row.id,
+    farmRef: row.farmId,
+    species: ENGINE_SPECIES[row.species.code] ?? ('OTHER' as const),
+    gender: row.sex === 'MALE' ? ('MALE' as const) : row.sex === 'FEMALE' ? ('FEMALE' as const) : ('UNKNOWN' as const),
+    weightKg: row.measurements[0]?.weightKg ?? null,
+    healthStatus: 'UNKNOWN' as const,
+    pregnancyStatus: null,
+    purpose,
+    dateOfBirth: row.dateOfBirth,
+  };
 }
 
 export async function assertFeedInventoryOwned(

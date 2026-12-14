@@ -1,0 +1,3013 @@
+{
+ "_comment": "বাংলাদেশে বিক্রিত পশু-ভ্যাকসিন (DGDA ফর্মুলারি 2023 মূল সূত্র + কোম্পানি/সংবাদ ক্রস-চেক)। সব সারি UNVERIFIED; রেজিস্ট্রেশন নম্বর/মেয়াদ/লেবেল খালি—ক্লিনিক্যাল টিম লেবেল দেখে ভেরিফাই করবে।",
+ "diseases": {
+  "FMD": {
+   "nameBn": "ক্ষুরারোগ (FMD)",
+   "nameEn": "Foot and Mouth Disease"
+  },
+  "ANTHRAX": {
+   "nameBn": "অ্যানথ্রাক্স",
+   "nameEn": "Anthrax"
+  },
+  "BQ": {
+   "nameBn": "বিকিউ (ব্ল্যাক কোয়ার্টার)",
+   "nameEn": "Black Quarter"
+  },
+  "HS": {
+   "nameBn": "গলাফুলা (HS)",
+   "nameEn": "Haemorrhagic Septicemia"
+  },
+  "RABIES": {
+   "nameBn": "র‍্যাবিস",
+   "nameEn": "Rabies"
+  },
+  "NEWCASTLE": {
+   "nameBn": "রানীক্ষেত (ND)",
+   "nameEn": "Newcastle Disease"
+  },
+  "GUMBORO": {
+   "nameBn": "গামবোরো (IBD)",
+   "nameEn": "Infectious Bursal Disease"
+  },
+  "DUCK_CHOLERA": {
+   "nameBn": "ডাক/ফাউল কলেরা",
+   "nameEn": "Fowl Cholera"
+  },
+  "DOG_CORE_DHP": {
+   "nameBn": "কুকুরের কোর (ডিস্টেম্পার/হেপাটাইটিস/পারভো)",
+   "nameEn": "Canine DHPP"
+  },
+  "LEPTOSPIROSIS": {
+   "nameBn": "লেপ্টোস্পাইরোসিস",
+   "nameEn": "Leptospirosis"
+  },
+  "EDS": {
+   "nameBn": "ইডিএস",
+   "nameEn": "Egg Drop Syndrome"
+  },
+  "FOWL_POX": {
+   "nameBn": "ফাউল পক্স",
+   "nameEn": "Fowl Pox"
+  },
+  "IB": {
+   "nameBn": "সংক্রামক ব্রঙ্কাইটিস (IB)",
+   "nameEn": "Infectious Bronchitis"
+  },
+  "CORYZA": {
+   "nameBn": "ইনফেকশাস করাইজা",
+   "nameEn": "Infectious Coryza"
+  },
+  "LSD": {
+   "nameBn": "লাম্পি স্কিন ডিজিজ (LSD)",
+   "nameEn": "Lumpy Skin Disease"
+  },
+  "MASTITIS": {
+   "nameBn": "ম্যাস্টাইটিস",
+   "nameEn": "Mastitis"
+  },
+  "COCCIDIOSIS": {
+   "nameBn": "কক্সিডিওসিস",
+   "nameEn": "Coccidiosis"
+  },
+  "FOWL_TYPHOID": {
+   "nameBn": "ফাউল টাইফয়েড ও সালমোনেলা",
+   "nameEn": "Fowl Typhoid / Salmonella"
+  },
+  "MG": {
+   "nameBn": "মাইকোপ্লাজমা গ্যালিসেপ্টিকাম (MG)",
+   "nameEn": "Mycoplasma gallisepticum"
+  }
+ },
+ "groups": {
+  "CATTLE_DAIRY": "CATTLE",
+  "CATTLE_BEEF_FATTENING": "CATTLE",
+  "CATTLE_QURBANI": "CATTLE",
+  "DOG_PET": "DOG",
+  "CAT_PET": "CAT",
+  "DUCK_GENERAL": "DUCK",
+  "CHICKEN_BROILER": "CHICKEN",
+  "CHICKEN_LAYER": "CHICKEN"
+ },
+ "skipped": [
+  "PPR Vaccine (LRI)",
+  "Goat Pox Vaccine (LRI)",
+  "Fowl Pox brand list (ফর্মুলারি এক্সট্র্যাক্টে কাটা পড়েছে)",
+  "Marek's (কোনো যাচাইকৃত বাংলাদেশি সূত্র নেই)",
+  "Nobivac/Vanguard/Defensor (বাংলাদেশে বিক্রির প্রমাণ পাওয়া যায়নি)"
+ ],
+ "products": [
+  {
+   "brand": "Aftovaxpur",
+   "dis": [
+    "FMD"
+   ],
+   "groups": [
+    "CATTLE_DAIRY",
+    "CATTLE_BEEF_FATTENING",
+    "CATTLE_QURBANI"
+   ],
+   "mfr": "Boehringer Ingelheim (Merial)",
+   "mkt": "Square Pharmaceuticals",
+   "spec": "Inactivated purified FMD vaccine (O, A, Asia-1)",
+   "dose": "গরু/মহিষ ২ মি.লি.; ভেড়া/ছাগল ১ মি.লি.; প্রাথমিক ২ ডোজ ৩–৪ সপ্তাহ ব্যবধানে; বুস্টার ৪–৬ মাস",
+   "route": "চামড়ার নিচে (SC)",
+   "store": "২–৮°C, জমাট বাঁধাবেন না",
+   "srcs": [
+    {
+     "label": "DGDA ফর্মুলারি 2023",
+     "url": "https://dgda.portal.gov.bd/sites/default/files/files/dgda.portal.gov.bd/notices/66a7e74c_bc5b_44db_ad83_1fc75b0dd5b3/2023-09-12-10-19-57631f71594b4e0c78649b8ece58c8f8.pdf"
+    },
+    {
+     "label": "Square পণ্য-তথ্য (PDF)",
+     "url": "https://www.squarepharma.com.bd/downloads/1709446146_pdoc_Aftovaxpur Information for PAAI & Website.pdf"
+    },
+    {
+     "label": "Daily Star ২০২৪",
+     "url": "https://d11.thedailystar.net/business/organisation-news/news/square-pharmaceuticals-partners-boehringer-ingelheim-launch"
+    }
+   ],
+   "tier": "CROSS_CHECKED",
+   "note": "",
+   "code": "VP_AFTOVAXPUR"
+  },
+  {
+   "brand": "Khuravax Vet",
+   "dis": [
+    "FMD"
+   ],
+   "groups": [
+    "CATTLE_DAIRY",
+    "CATTLE_BEEF_FATTENING",
+    "CATTLE_QURBANI"
+   ],
+   "mfr": "Incepta Vaccine",
+   "mkt": "Incepta",
+   "spec": "Inactivated trivalent FMD vaccine",
+   "dose": "গরু/মহিষ ২ মি.লি. SC; বুস্টার ৪–৫ সপ্তাহ পর; প্রতি ৪ মাসে",
+   "route": "চামড়ার নিচে (SC)",
+   "store": "",
+   "srcs": [
+    {
+     "label": "DGDA ফর্মুলারি 2023",
+     "url": "https://dgda.portal.gov.bd/sites/default/files/files/dgda.portal.gov.bd/notices/66a7e74c_bc5b_44db_ad83_1fc75b0dd5b3/2023-09-12-10-19-57631f71594b4e0c78649b8ece58c8f8.pdf"
+    }
+   ],
+   "tier": "SINGLE_SOURCE",
+   "note": "",
+   "code": "VP_KHURAVAX_VET"
+  },
+  {
+   "brand": "Bangla FMD",
+   "dis": [
+    "FMD"
+   ],
+   "groups": [
+    "CATTLE_DAIRY",
+    "CATTLE_BEEF_FATTENING",
+    "CATTLE_QURBANI"
+   ],
+   "mfr": "FnF Pharmaceuticals",
+   "mkt": "FnF Pharmaceuticals",
+   "spec": "Inactivated FMD vaccine",
+   "dose": "গরু/মহিষ ২ মি.লি. SC",
+   "route": "চামড়ার নিচে (SC)",
+   "store": "",
+   "srcs": [
+    {
+     "label": "DGDA ফর্মুলারি 2023",
+     "url": "https://dgda.portal.gov.bd/sites/default/files/files/dgda.portal.gov.bd/notices/66a7e74c_bc5b_44db_ad83_1fc75b0dd5b3/2023-09-12-10-19-57631f71594b4e0c78649b8ece58c8f8.pdf"
+    }
+   ],
+   "tier": "SINGLE_SOURCE",
+   "note": "",
+   "code": "VP_BANGLA_FMD"
+  },
+  {
+   "brand": "LRI FMD Vaccine",
+   "dis": [
+    "FMD"
+   ],
+   "groups": [
+    "CATTLE_DAIRY",
+    "CATTLE_BEEF_FATTENING",
+    "CATTLE_QURBANI"
+   ],
+   "mfr": "LRI (DLS)",
+   "mkt": "LRI (DLS)",
+   "spec": "Inactivated trivalent FMD vaccine",
+   "dose": "গরু/মহিষ ৬ মি.লি. SC (LRI ডোজ)",
+   "route": "চামড়ার নিচে (SC)",
+   "store": "",
+   "srcs": [
+    {
+     "label": "DGDA ফর্মুলারি 2023",
+     "url": "https://dgda.portal.gov.bd/sites/default/files/files/dgda.portal.gov.bd/notices/66a7e74c_bc5b_44db_ad83_1fc75b0dd5b3/2023-09-12-10-19-57631f71594b4e0c78649b8ece58c8f8.pdf"
+    },
+    {
+     "label": "Financial Express — LRI উৎপাদন ~১২%",
+     "url": "https://www.thefinancialexpress.com.bd/"
+    }
+   ],
+   "tier": "CROSS_CHECKED",
+   "note": "LRI-র FMD উৎপাদন একাধিক সূত্রে উল্লেখ",
+   "code": "VP_LRI_FMD_VACCINE"
+  },
+  {
+   "brand": "LRI Anthrax Vaccine",
+   "dis": [
+    "ANTHRAX"
+   ],
+   "groups": [
+    "CATTLE_DAIRY",
+    "CATTLE_BEEF_FATTENING",
+    "CATTLE_QURBANI"
+   ],
+   "mfr": "LRI (DLS)",
+   "mkt": "LRI (DLS)",
+   "spec": "Live spore anthrax vaccine (Sterne 34F2)",
+   "dose": "গরু ১ মি.লি. SC; ৩–৬ মাসে প্রথম, বার্ষিক",
+   "route": "চামড়ার নিচে (SC)",
+   "store": "",
+   "srcs": [
+    {
+     "label": "DGDA ফর্মুলারি 2023",
+     "url": "https://dgda.portal.gov.bd/sites/default/files/files/dgda.portal.gov.bd/notices/66a7e74c_bc5b_44db_ad83_1fc75b0dd5b3/2023-09-12-10-19-57631f71594b4e0c78649b8ece58c8f8.pdf"
+    },
+    {
+     "label": "Disease-Data paper: LRI থেকে সংগৃহীত",
+     "url": "https://www.scribd.com/document/643300237/Disease-Data"
+    }
+   ],
+   "tier": "CROSS_CHECKED",
+   "note": "",
+   "code": "VP_LRI_ANTHRAX_VACCINE"
+  },
+  {
+   "brand": "LRI Black Quarter Vaccine",
+   "dis": [
+    "BQ"
+   ],
+   "groups": [
+    "CATTLE_DAIRY",
+    "CATTLE_BEEF_FATTENING",
+    "CATTLE_QURBANI"
+   ],
+   "mfr": "LRI (DLS)",
+   "mkt": "LRI (DLS)",
+   "spec": "Killed C. chauvoei",
+   "dose": "গরু ৫ মি.লি. SC (LRI); প্রতি ৬ মাস",
+   "route": "চামড়ার নিচে (SC)",
+   "store": "",
+   "srcs": [
+    {
+     "label": "DGDA ফর্মুলারি 2023",
+     "url": "https://dgda.portal.gov.bd/sites/default/files/files/dgda.portal.gov.bd/notices/66a7e74c_bc5b_44db_ad83_1fc75b0dd5b3/2023-09-12-10-19-57631f71594b4e0c78649b8ece58c8f8.pdf"
+    }
+   ],
+   "tier": "SINGLE_SOURCE",
+   "note": "",
+   "code": "VP_LRI_BLACK_QUARTER_VACCINE"
+  },
+  {
+   "brand": "LRI HS Vaccine",
+   "dis": [
+    "HS"
+   ],
+   "groups": [
+    "CATTLE_DAIRY",
+    "CATTLE_BEEF_FATTENING",
+    "CATTLE_QURBANI"
+   ],
+   "mfr": "LRI (DLS)",
+   "mkt": "LRI (DLS)",
+   "spec": "Pasteurella multocida (HS) vaccine",
+   "dose": "প্রাথমিক ৬ মাস বয়স থেকে; ৬ মাস পর বুস্টার; বার্ষিক",
+   "route": "চামড়ার নিচে/মাংসপেশি",
+   "store": "",
+   "srcs": [
+    {
+     "label": "DGDA ফর্মুলারি 2023",
+     "url": "https://dgda.portal.gov.bd/sites/default/files/files/dgda.portal.gov.bd/notices/66a7e74c_bc5b_44db_ad83_1fc75b0dd5b3/2023-09-12-10-19-57631f71594b4e0c78649b8ece58c8f8.pdf"
+    },
+    {
+     "label": "LRI FMD/HS paper (BAU/LRI)",
+     "url": "https://www.financialexpress.com.bd/"
+    }
+   ],
+   "tier": "CROSS_CHECKED",
+   "note": "",
+   "code": "VP_LRI_HS_VACCINE"
+  },
+  {
+   "brand": "Provac AB",
+   "dis": [
+    "ANTHRAX",
+    "BQ"
+   ],
+   "groups": [
+    "CATTLE_DAIRY",
+    "CATTLE_BEEF_FATTENING",
+    "CATTLE_QURBANI"
+   ],
+   "mfr": "Komipharm",
+   "mkt": "Rafique Medicine",
+   "spec": "Anthrax + BQ combined",
+   "dose": "গরু ২ মি.লি. SC; ৬ মাসে প্রথম, বার্ষিক",
+   "route": "চামড়ার নিচে (SC)",
+   "store": "",
+   "srcs": [
+    {
+     "label": "DGDA ফর্মুলারি 2023",
+     "url": "https://dgda.portal.gov.bd/sites/default/files/files/dgda.portal.gov.bd/notices/66a7e74c_bc5b_44db_ad83_1fc75b0dd5b3/2023-09-12-10-19-57631f71594b4e0c78649b8ece58c8f8.pdf"
+    }
+   ],
+   "tier": "SINGLE_SOURCE",
+   "note": "",
+   "code": "VP_PROVAC_AB"
+  },
+  {
+   "brand": "Mastivac",
+   "dis": [
+    "MASTITIS"
+   ],
+   "groups": [
+    "CATTLE_DAIRY"
+   ],
+   "mfr": "Ovejero Laboratories",
+   "mkt": "SK+F",
+   "spec": "Multi-strain bacterial mastitis vaccine",
+   "dose": "দুগ্ধবতী গাভী ৫ মি.লি. SC; ১৫ দিন ব্যবধানে ২ ডোজ; ৬ মাসে",
+   "route": "চামড়ার নিচে (SC)",
+   "store": "",
+   "srcs": [
+    {
+     "label": "DGDA ফর্মুলারি 2023",
+     "url": "https://dgda.portal.gov.bd/sites/default/files/files/dgda.portal.gov.bd/notices/66a7e74c_bc5b_44db_ad83_1fc75b0dd5b3/2023-09-12-10-19-57631f71594b4e0c78649b8ece58c8f8.pdf"
+    }
+   ],
+   "tier": "SINGLE_SOURCE",
+   "note": "",
+   "code": "VP_MASTIVAC"
+  },
+  {
+   "brand": "Bovivax LSD",
+   "dis": [
+    "LSD"
+   ],
+   "groups": [
+    "CATTLE_DAIRY",
+    "CATTLE_BEEF_FATTENING",
+    "CATTLE_QURBANI"
+   ],
+   "mfr": "M.C.I Santé Animale",
+   "mkt": "ACI",
+   "spec": "Homologous live attenuated Neethling LSD vaccine",
+   "dose": "",
+   "route": "",
+   "store": "",
+   "srcs": [
+    {
+     "label": "ACI R&D পেজ",
+     "url": "https://aci-bd.com/research-development/lumpy-skin-disease-economic-importance-and-its-control-measures.html"
+    }
+   ],
+   "tier": "SINGLE_SOURCE",
+   "note": "ACI নিজেই সরকারি অনুমোদনের কথা বলেছে; DGDA ফর্মুলারিতে নেই",
+   "code": "VP_BOVIVAX_LSD"
+  },
+  {
+   "brand": "Lumpyvax",
+   "dis": [
+    "LSD"
+   ],
+   "groups": [
+    "CATTLE_DAIRY",
+    "CATTLE_BEEF_FATTENING",
+    "CATTLE_QURBANI"
+   ],
+   "mfr": "MSD Animal Health (South Africa)",
+   "mkt": "",
+   "spec": "LSD Neethling strain vaccine",
+   "dose": "",
+   "route": "",
+   "store": "",
+   "srcs": [
+    {
+     "label": "Frontiers Vet Sci 2025 (BAU)",
+     "url": "https://www.frontiersin.org/journals/veterinary-science/articles/10.3389/fvets.2025.1535600/full"
+    }
+   ],
+   "tier": "SINGLE_SOURCE",
+   "note": "বাংলাদেশে ব্যবহৃত বলে গবেষণায় উল্লেখ; স্থানীয় ইমপোর্টার অজানা",
+   "code": "VP_LUMPYVAX"
+  },
+  {
+   "brand": "Rabisin",
+   "dis": [
+    "RABIES"
+   ],
+   "groups": [
+    "CATTLE_DAIRY",
+    "CATTLE_BEEF_FATTENING",
+    "CATTLE_QURBANI",
+    "DOG_PET",
+    "CAT_PET"
+   ],
+   "mfr": "Boehringer Ingelheim (Merial)",
+   "mkt": "Square Pharmaceuticals",
+   "spec": "Inactivated rabies vaccine",
+   "dose": "কুকুর/বিড়াল ১ মি.লি.; গরু/ভেড়া ২ মি.লি. SC; ১২ সপ্তাহ বয়স থেকে; বুস্টার ১ বছর; এরপর ৩ বছরে",
+   "route": "চামড়ার নিচে (SC)",
+   "store": "",
+   "srcs": [
+    {
+     "label": "DGDA ফর্মুলারি 2023",
+     "url": "https://dgda.portal.gov.bd/sites/default/files/files/dgda.portal.gov.bd/notices/66a7e74c_bc5b_44db_ad83_1fc75b0dd5b3/2023-09-12-10-19-57631f71594b4e0c78649b8ece58c8f8.pdf"
+    },
+    {
+     "label": "Boehringer Ingelheim India পণ্য তালিকা",
+     "url": "https://www.boehringer-ingelheim.com/in/animal-health/products"
+    }
+   ],
+   "tier": "CROSS_CHECKED",
+   "note": "",
+   "code": "VP_RABISIN"
+  },
+  {
+   "brand": "Rabies Killed Vac",
+   "dis": [
+    "RABIES"
+   ],
+   "groups": [
+    "CATTLE_DAIRY",
+    "CATTLE_BEEF_FATTENING",
+    "CATTLE_QURBANI",
+    "DOG_PET",
+    "CAT_PET"
+   ],
+   "mfr": "Komipharm",
+   "mkt": "Rafique Medicine",
+   "spec": "Inactivated rabies vaccine",
+   "dose": "কুকুর/বিড়াল ১ মি.লি. SC",
+   "route": "চামড়ার নিচে (SC)",
+   "store": "",
+   "srcs": [
+    {
+     "label": "DGDA ফর্মুলারি 2023",
+     "url": "https://dgda.portal.gov.bd/sites/default/files/files/dgda.portal.gov.bd/notices/66a7e74c_bc5b_44db_ad83_1fc75b0dd5b3/2023-09-12-10-19-57631f71594b4e0c78649b8ece58c8f8.pdf"
+    }
+   ],
+   "tier": "SINGLE_SOURCE",
+   "note": "",
+   "code": "VP_RABIES_KILLED_VAC"
+  },
+  {
+   "brand": "CaniShot RV-K",
+   "dis": [
+    "RABIES"
+   ],
+   "groups": [
+    "DOG_PET",
+    "CAT_PET"
+   ],
+   "mfr": "CAVAC",
+   "mkt": "Pharma & Firm",
+   "spec": "Inactivated rabies vaccine",
+   "dose": "কুকুর/বিড়াল ১ মি.লি. SC",
+   "route": "চামড়ার নিচে (SC)",
+   "store": "",
+   "srcs": [
+    {
+     "label": "DGDA ফর্মুলারি 2023",
+     "url": "https://dgda.portal.gov.bd/sites/default/files/files/dgda.portal.gov.bd/notices/66a7e74c_bc5b_44db_ad83_1fc75b0dd5b3/2023-09-12-10-19-57631f71594b4e0c78649b8ece58c8f8.pdf"
+    }
+   ],
+   "tier": "SINGLE_SOURCE",
+   "note": "",
+   "code": "VP_CANISHOT_RV_K"
+  },
+  {
+   "brand": "LRI Rabies Live Attenuated Vaccine",
+   "dis": [
+    "RABIES"
+   ],
+   "groups": [
+    "CATTLE_DAIRY",
+    "CATTLE_BEEF_FATTENING",
+    "CATTLE_QURBANI",
+    "DOG_PET",
+    "CAT_PET"
+   ],
+   "mfr": "LRI (DLS)",
+   "mkt": "LRI (DLS)",
+   "spec": "Live attenuated (Flury LEP/HEP)",
+   "dose": "কুকুর LEP ৩ মি.লি. IM; বিড়াল/কুকুরছানা HEP ১.৫ মি.লি. IM",
+   "route": "মাংসপেশি (IM)",
+   "store": "",
+   "srcs": [
+    {
+     "label": "DGDA ফর্মুলারি 2023",
+     "url": "https://dgda.portal.gov.bd/sites/default/files/files/dgda.portal.gov.bd/notices/66a7e74c_bc5b_44db_ad83_1fc75b0dd5b3/2023-09-12-10-19-57631f71594b4e0c78649b8ece58c8f8.pdf"
+    }
+   ],
+   "tier": "SINGLE_SOURCE",
+   "note": "বাংলাদেশ National Veterinary Formulary-তে LRI উৎপাদক",
+   "code": "VP_LRI_RABIES_LIVE_ATTENUATED_VACCINE"
+  },
+  {
+   "brand": "Canigen DHa2PPi/L",
+   "dis": [
+    "DOG_CORE_DHP",
+    "LEPTOSPIROSIS"
+   ],
+   "groups": [
+    "DOG_PET"
+   ],
+   "mfr": "Virbac",
+   "mkt": "",
+   "spec": "Canine DHPPi + Leptospira",
+   "dose": "১ মি.লি. SC/IM; ৭–৮ সপ্তাহে প্রথম, ১২–১৬ সপ্তাহে বুস্টার, প্রতি ৬ মাসে",
+   "route": "SC/IM",
+   "store": "",
+   "srcs": [
+    {
+     "label": "DGDA ফর্মুলারি 2023",
+     "url": "https://dgda.portal.gov.bd/sites/default/files/files/dgda.portal.gov.bd/notices/66a7e74c_bc5b_44db_ad83_1fc75b0dd5b3/2023-09-12-10-19-57631f71594b4e0c78649b8ece58c8f8.pdf"
+    }
+   ],
+   "tier": "SINGLE_SOURCE",
+   "note": "",
+   "code": "VP_CANIGEN_DHA2PPI_L"
+  },
+  {
+   "brand": "CaniShot DHPPL",
+   "dis": [
+    "DOG_CORE_DHP",
+    "LEPTOSPIROSIS"
+   ],
+   "groups": [
+    "DOG_PET"
+   ],
+   "mfr": "CAVAC",
+   "mkt": "Pharma & Firm",
+   "spec": "Canine DHPP + Leptospira",
+   "dose": "১ মি.লি. SC/IM",
+   "route": "SC/IM",
+   "store": "",
+   "srcs": [
+    {
+     "label": "DGDA ফর্মুলারি 2023",
+     "url": "https://dgda.portal.gov.bd/sites/default/files/files/dgda.portal.gov.bd/notices/66a7e74c_bc5b_44db_ad83_1fc75b0dd5b3/2023-09-12-10-19-57631f71594b4e0c78649b8ece58c8f8.pdf"
+    }
+   ],
+   "tier": "SINGLE_SOURCE",
+   "note": "",
+   "code": "VP_CANISHOT_DHPPL"
+  },
+  {
+   "brand": "AVI ND HB1",
+   "dis": [
+    "NEWCASTLE"
+   ],
+   "groups": [
+    "CHICKEN_BROILER",
+    "CHICKEN_LAYER",
+    "DUCK_GENERAL"
+   ],
+   "mfr": "Laprovet",
+   "mkt": "Navana",
+   "spec": "Live Newcastle disease vaccine",
+   "dose": "",
+   "route": "",
+   "store": "",
+   "srcs": [
+    {
+     "label": "DGDA ফর্মুলারি 2023",
+     "url": "https://dgda.portal.gov.bd/sites/default/files/files/dgda.portal.gov.bd/notices/66a7e74c_bc5b_44db_ad83_1fc75b0dd5b3/2023-09-12-10-19-57631f71594b4e0c78649b8ece58c8f8.pdf"
+    }
+   ],
+   "tier": "SINGLE_SOURCE",
+   "note": "",
+   "code": "VP_AVI_ND_HB1"
+  },
+  {
+   "brand": "AVI ND Lasota",
+   "dis": [
+    "NEWCASTLE"
+   ],
+   "groups": [
+    "CHICKEN_BROILER",
+    "CHICKEN_LAYER",
+    "DUCK_GENERAL"
+   ],
+   "mfr": "Laprovet",
+   "mkt": "Navana",
+   "spec": "Live Newcastle disease vaccine",
+   "dose": "",
+   "route": "",
+   "store": "",
+   "srcs": [
+    {
+     "label": "DGDA ফর্মুলারি 2023",
+     "url": "https://dgda.portal.gov.bd/sites/default/files/files/dgda.portal.gov.bd/notices/66a7e74c_bc5b_44db_ad83_1fc75b0dd5b3/2023-09-12-10-19-57631f71594b4e0c78649b8ece58c8f8.pdf"
+    }
+   ],
+   "tier": "SINGLE_SOURCE",
+   "note": "",
+   "code": "VP_AVI_ND_LASOTA"
+  },
+  {
+   "brand": "Avinew Neo",
+   "dis": [
+    "NEWCASTLE"
+   ],
+   "groups": [
+    "CHICKEN_BROILER",
+    "CHICKEN_LAYER",
+    "DUCK_GENERAL"
+   ],
+   "mfr": "Boehringer Ingelheim (Merial)",
+   "mkt": "Square",
+   "spec": "Live Newcastle disease vaccine",
+   "dose": "",
+   "route": "",
+   "store": "",
+   "srcs": [
+    {
+     "label": "DGDA ফর্মুলারি 2023",
+     "url": "https://dgda.portal.gov.bd/sites/default/files/files/dgda.portal.gov.bd/notices/66a7e74c_bc5b_44db_ad83_1fc75b0dd5b3/2023-09-12-10-19-57631f71594b4e0c78649b8ece58c8f8.pdf"
+    }
+   ],
+   "tier": "SINGLE_SOURCE",
+   "note": "",
+   "code": "VP_AVINEW_NEO"
+  },
+  {
+   "brand": "Bangla ND LaSota",
+   "dis": [
+    "NEWCASTLE"
+   ],
+   "groups": [
+    "CHICKEN_BROILER",
+    "CHICKEN_LAYER",
+    "DUCK_GENERAL"
+   ],
+   "mfr": "FnF",
+   "mkt": "FnF",
+   "spec": "Live Newcastle disease vaccine",
+   "dose": "",
+   "route": "",
+   "store": "",
+   "srcs": [
+    {
+     "label": "DGDA ফর্মুলারি 2023",
+     "url": "https://dgda.portal.gov.bd/sites/default/files/files/dgda.portal.gov.bd/notices/66a7e74c_bc5b_44db_ad83_1fc75b0dd5b3/2023-09-12-10-19-57631f71594b4e0c78649b8ece58c8f8.pdf"
+    }
+   ],
+   "tier": "SINGLE_SOURCE",
+   "note": "",
+   "code": "VP_BANGLA_ND_LASOTA"
+  },
+  {
+   "brand": "BCRDV",
+   "dis": [
+    "NEWCASTLE"
+   ],
+   "groups": [
+    "CHICKEN_BROILER",
+    "CHICKEN_LAYER",
+    "DUCK_GENERAL"
+   ],
+   "mfr": "LRI",
+   "mkt": "LRI (DLS)",
+   "spec": "Live Newcastle disease vaccine",
+   "dose": "",
+   "route": "",
+   "store": "",
+   "srcs": [
+    {
+     "label": "DGDA ফর্মুলারি 2023",
+     "url": "https://dgda.portal.gov.bd/sites/default/files/files/dgda.portal.gov.bd/notices/66a7e74c_bc5b_44db_ad83_1fc75b0dd5b3/2023-09-12-10-19-57631f71594b4e0c78649b8ece58c8f8.pdf"
+    }
+   ],
+   "tier": "SINGLE_SOURCE",
+   "note": "",
+   "code": "VP_BCRDV"
+  },
+  {
+   "brand": "RDV",
+   "dis": [
+    "NEWCASTLE"
+   ],
+   "groups": [
+    "CHICKEN_BROILER",
+    "CHICKEN_LAYER",
+    "DUCK_GENERAL"
+   ],
+   "mfr": "LRI",
+   "mkt": "LRI (DLS)",
+   "spec": "Live Newcastle disease vaccine",
+   "dose": "",
+   "route": "",
+   "store": "",
+   "srcs": [
+    {
+     "label": "DGDA ফর্মুলারি 2023",
+     "url": "https://dgda.portal.gov.bd/sites/default/files/files/dgda.portal.gov.bd/notices/66a7e74c_bc5b_44db_ad83_1fc75b0dd5b3/2023-09-12-10-19-57631f71594b4e0c78649b8ece58c8f8.pdf"
+    }
+   ],
+   "tier": "SINGLE_SOURCE",
+   "note": "",
+   "code": "VP_RDV"
+  },
+  {
+   "brand": "Cevac New L",
+   "dis": [
+    "NEWCASTLE"
+   ],
+   "groups": [
+    "CHICKEN_BROILER",
+    "CHICKEN_LAYER",
+    "DUCK_GENERAL"
+   ],
+   "mfr": "Ceva",
+   "mkt": "ACI",
+   "spec": "Live Newcastle disease vaccine",
+   "dose": "",
+   "route": "",
+   "store": "",
+   "srcs": [
+    {
+     "label": "DGDA ফর্মুলারি 2023",
+     "url": "https://dgda.portal.gov.bd/sites/default/files/files/dgda.portal.gov.bd/notices/66a7e74c_bc5b_44db_ad83_1fc75b0dd5b3/2023-09-12-10-19-57631f71594b4e0c78649b8ece58c8f8.pdf"
+    }
+   ],
+   "tier": "SINGLE_SOURCE",
+   "note": "",
+   "code": "VP_CEVAC_NEW_L"
+  },
+  {
+   "brand": "Himmvac ND LaSota",
+   "dis": [
+    "NEWCASTLE"
+   ],
+   "groups": [
+    "CHICKEN_BROILER",
+    "CHICKEN_LAYER",
+    "DUCK_GENERAL"
+   ],
+   "mfr": "KBNP",
+   "mkt": "Tajarat",
+   "spec": "Live Newcastle disease vaccine",
+   "dose": "",
+   "route": "",
+   "store": "",
+   "srcs": [
+    {
+     "label": "DGDA ফর্মুলারি 2023",
+     "url": "https://dgda.portal.gov.bd/sites/default/files/files/dgda.portal.gov.bd/notices/66a7e74c_bc5b_44db_ad83_1fc75b0dd5b3/2023-09-12-10-19-57631f71594b4e0c78649b8ece58c8f8.pdf"
+    }
+   ],
+   "tier": "SINGLE_SOURCE",
+   "note": "",
+   "code": "VP_HIMMVAC_ND_LASOTA"
+  },
+  {
+   "brand": "Hipraviar Clone/79",
+   "dis": [
+    "NEWCASTLE"
+   ],
+   "groups": [
+    "CHICKEN_BROILER",
+    "CHICKEN_LAYER",
+    "DUCK_GENERAL"
+   ],
+   "mfr": "Hipra",
+   "mkt": "Nasco",
+   "spec": "Live Newcastle disease vaccine",
+   "dose": "",
+   "route": "",
+   "store": "",
+   "srcs": [
+    {
+     "label": "DGDA ফর্মুলারি 2023",
+     "url": "https://dgda.portal.gov.bd/sites/default/files/files/dgda.portal.gov.bd/notices/66a7e74c_bc5b_44db_ad83_1fc75b0dd5b3/2023-09-12-10-19-57631f71594b4e0c78649b8ece58c8f8.pdf"
+    }
+   ],
+   "tier": "SINGLE_SOURCE",
+   "note": "",
+   "code": "VP_HIPRAVIAR_CLONE_79"
+  },
+  {
+   "brand": "Hipraviar-S",
+   "dis": [
+    "NEWCASTLE"
+   ],
+   "groups": [
+    "CHICKEN_BROILER",
+    "CHICKEN_LAYER",
+    "DUCK_GENERAL"
+   ],
+   "mfr": "Hipra",
+   "mkt": "Nasco",
+   "spec": "Live Newcastle disease vaccine",
+   "dose": "",
+   "route": "",
+   "store": "",
+   "srcs": [
+    {
+     "label": "DGDA ফর্মুলারি 2023",
+     "url": "https://dgda.portal.gov.bd/sites/default/files/files/dgda.portal.gov.bd/notices/66a7e74c_bc5b_44db_ad83_1fc75b0dd5b3/2023-09-12-10-19-57631f71594b4e0c78649b8ece58c8f8.pdf"
+    }
+   ],
+   "tier": "SINGLE_SOURCE",
+   "note": "",
+   "code": "VP_HIPRAVIAR_S"
+  },
+  {
+   "brand": "Izovac B1 Hitchner",
+   "dis": [
+    "NEWCASTLE"
+   ],
+   "groups": [
+    "CHICKEN_BROILER",
+    "CHICKEN_LAYER",
+    "DUCK_GENERAL"
+   ],
+   "mfr": "Vaxxinova",
+   "mkt": "Renata",
+   "spec": "Live Newcastle disease vaccine",
+   "dose": "",
+   "route": "",
+   "store": "",
+   "srcs": [
+    {
+     "label": "DGDA ফর্মুলারি 2023",
+     "url": "https://dgda.portal.gov.bd/sites/default/files/files/dgda.portal.gov.bd/notices/66a7e74c_bc5b_44db_ad83_1fc75b0dd5b3/2023-09-12-10-19-57631f71594b4e0c78649b8ece58c8f8.pdf"
+    }
+   ],
+   "tier": "SINGLE_SOURCE",
+   "note": "",
+   "code": "VP_IZOVAC_B1_HITCHNER"
+  },
+  {
+   "brand": "Izovac ND Lasota",
+   "dis": [
+    "NEWCASTLE"
+   ],
+   "groups": [
+    "CHICKEN_BROILER",
+    "CHICKEN_LAYER",
+    "DUCK_GENERAL"
+   ],
+   "mfr": "Vaxxinova",
+   "mkt": "Renata",
+   "spec": "Live Newcastle disease vaccine",
+   "dose": "",
+   "route": "",
+   "store": "",
+   "srcs": [
+    {
+     "label": "DGDA ফর্মুলারি 2023",
+     "url": "https://dgda.portal.gov.bd/sites/default/files/files/dgda.portal.gov.bd/notices/66a7e74c_bc5b_44db_ad83_1fc75b0dd5b3/2023-09-12-10-19-57631f71594b4e0c78649b8ece58c8f8.pdf"
+    }
+   ],
+   "tier": "SINGLE_SOURCE",
+   "note": "",
+   "code": "VP_IZOVAC_ND_LASOTA"
+  },
+  {
+   "brand": "Izovac Clone",
+   "dis": [
+    "NEWCASTLE"
+   ],
+   "groups": [
+    "CHICKEN_BROILER",
+    "CHICKEN_LAYER",
+    "DUCK_GENERAL"
+   ],
+   "mfr": "Vaxxinova",
+   "mkt": "Renata",
+   "spec": "Live Newcastle disease vaccine",
+   "dose": "",
+   "route": "",
+   "store": "",
+   "srcs": [
+    {
+     "label": "DGDA ফর্মুলারি 2023",
+     "url": "https://dgda.portal.gov.bd/sites/default/files/files/dgda.portal.gov.bd/notices/66a7e74c_bc5b_44db_ad83_1fc75b0dd5b3/2023-09-12-10-19-57631f71594b4e0c78649b8ece58c8f8.pdf"
+    }
+   ],
+   "tier": "SINGLE_SOURCE",
+   "note": "",
+   "code": "VP_IZOVAC_CLONE"
+  },
+  {
+   "brand": "Nobilis ND Clone 30",
+   "dis": [
+    "NEWCASTLE"
+   ],
+   "groups": [
+    "CHICKEN_BROILER",
+    "CHICKEN_LAYER",
+    "DUCK_GENERAL"
+   ],
+   "mfr": "MSD",
+   "mkt": "Bengal Overseas",
+   "spec": "Live Newcastle disease vaccine",
+   "dose": "",
+   "route": "",
+   "store": "",
+   "srcs": [
+    {
+     "label": "DGDA ফর্মুলারি 2023",
+     "url": "https://dgda.portal.gov.bd/sites/default/files/files/dgda.portal.gov.bd/notices/66a7e74c_bc5b_44db_ad83_1fc75b0dd5b3/2023-09-12-10-19-57631f71594b4e0c78649b8ece58c8f8.pdf"
+    }
+   ],
+   "tier": "SINGLE_SOURCE",
+   "note": "",
+   "code": "VP_NOBILIS_ND_CLONE_30"
+  },
+  {
+   "brand": "Lasovax Vet",
+   "dis": [
+    "NEWCASTLE"
+   ],
+   "groups": [
+    "CHICKEN_BROILER",
+    "CHICKEN_LAYER",
+    "DUCK_GENERAL"
+   ],
+   "mfr": "Incepta",
+   "mkt": "Incepta",
+   "spec": "Live Newcastle disease vaccine",
+   "dose": "",
+   "route": "",
+   "store": "",
+   "srcs": [
+    {
+     "label": "DGDA ফর্মুলারি 2023",
+     "url": "https://dgda.portal.gov.bd/sites/default/files/files/dgda.portal.gov.bd/notices/66a7e74c_bc5b_44db_ad83_1fc75b0dd5b3/2023-09-12-10-19-57631f71594b4e0c78649b8ece58c8f8.pdf"
+    }
+   ],
+   "tier": "SINGLE_SOURCE",
+   "note": "",
+   "code": "VP_LASOVAX_VET"
+  },
+  {
+   "brand": "Poulshot LaSota",
+   "dis": [
+    "NEWCASTLE"
+   ],
+   "groups": [
+    "CHICKEN_BROILER",
+    "CHICKEN_LAYER",
+    "DUCK_GENERAL"
+   ],
+   "mfr": "CAVAC",
+   "mkt": "Pharma & Firm",
+   "spec": "Live Newcastle disease vaccine",
+   "dose": "",
+   "route": "",
+   "store": "",
+   "srcs": [
+    {
+     "label": "DGDA ফর্মুলারি 2023",
+     "url": "https://dgda.portal.gov.bd/sites/default/files/files/dgda.portal.gov.bd/notices/66a7e74c_bc5b_44db_ad83_1fc75b0dd5b3/2023-09-12-10-19-57631f71594b4e0c78649b8ece58c8f8.pdf"
+    }
+   ],
+   "tier": "SINGLE_SOURCE",
+   "note": "",
+   "code": "VP_POULSHOT_LASOTA"
+  },
+  {
+   "brand": "MuktaVax Vet",
+   "dis": [
+    "NEWCASTLE"
+   ],
+   "groups": [
+    "CHICKEN_BROILER",
+    "CHICKEN_LAYER",
+    "DUCK_GENERAL"
+   ],
+   "mfr": "Incepta",
+   "mkt": "Incepta",
+   "spec": "Live Newcastle disease vaccine",
+   "dose": "",
+   "route": "",
+   "store": "",
+   "srcs": [
+    {
+     "label": "DGDA ফর্মুলারি 2023",
+     "url": "https://dgda.portal.gov.bd/sites/default/files/files/dgda.portal.gov.bd/notices/66a7e74c_bc5b_44db_ad83_1fc75b0dd5b3/2023-09-12-10-19-57631f71594b4e0c78649b8ece58c8f8.pdf"
+    }
+   ],
+   "tier": "SINGLE_SOURCE",
+   "note": "",
+   "code": "VP_MUKTAVAX_VET"
+  },
+  {
+   "brand": "Provac ND",
+   "dis": [
+    "NEWCASTLE"
+   ],
+   "groups": [
+    "CHICKEN_BROILER",
+    "CHICKEN_LAYER",
+    "DUCK_GENERAL"
+   ],
+   "mfr": "Komipharm",
+   "mkt": "Rafique Medicine",
+   "spec": "Live Newcastle disease vaccine",
+   "dose": "",
+   "route": "",
+   "store": "",
+   "srcs": [
+    {
+     "label": "DGDA ফর্মুলারি 2023",
+     "url": "https://dgda.portal.gov.bd/sites/default/files/files/dgda.portal.gov.bd/notices/66a7e74c_bc5b_44db_ad83_1fc75b0dd5b3/2023-09-12-10-19-57631f71594b4e0c78649b8ece58c8f8.pdf"
+    }
+   ],
+   "tier": "SINGLE_SOURCE",
+   "note": "",
+   "code": "VP_PROVAC_ND"
+  },
+  {
+   "brand": "Ornipest",
+   "dis": [
+    "NEWCASTLE"
+   ],
+   "groups": [
+    "CHICKEN_BROILER",
+    "CHICKEN_LAYER",
+    "DUCK_GENERAL"
+   ],
+   "mfr": "Bioveta",
+   "mkt": "Eon",
+   "spec": "Live Newcastle disease vaccine",
+   "dose": "",
+   "route": "",
+   "store": "",
+   "srcs": [
+    {
+     "label": "DGDA ফর্মুলারি 2023",
+     "url": "https://dgda.portal.gov.bd/sites/default/files/files/dgda.portal.gov.bd/notices/66a7e74c_bc5b_44db_ad83_1fc75b0dd5b3/2023-09-12-10-19-57631f71594b4e0c78649b8ece58c8f8.pdf"
+    }
+   ],
+   "tier": "SINGLE_SOURCE",
+   "note": "",
+   "code": "VP_ORNIPEST"
+  },
+  {
+   "brand": "Gallivac LaSota",
+   "dis": [
+    "NEWCASTLE"
+   ],
+   "groups": [
+    "CHICKEN_BROILER",
+    "CHICKEN_LAYER",
+    "DUCK_GENERAL"
+   ],
+   "mfr": "Merial",
+   "mkt": "Advance Animal Science",
+   "spec": "Live Newcastle disease vaccine",
+   "dose": "",
+   "route": "",
+   "store": "",
+   "srcs": [
+    {
+     "label": "DGDA ফর্মুলারি 2023",
+     "url": "https://dgda.portal.gov.bd/sites/default/files/files/dgda.portal.gov.bd/notices/66a7e74c_bc5b_44db_ad83_1fc75b0dd5b3/2023-09-12-10-19-57631f71594b4e0c78649b8ece58c8f8.pdf"
+    }
+   ],
+   "tier": "SINGLE_SOURCE",
+   "note": "",
+   "code": "VP_GALLIVAC_LASOTA"
+  },
+  {
+   "brand": "Bangla ND Vac Killed",
+   "dis": [
+    "NEWCASTLE"
+   ],
+   "groups": [
+    "CHICKEN_BROILER",
+    "CHICKEN_LAYER"
+   ],
+   "mfr": "FnF",
+   "mkt": "FnF",
+   "spec": "Killed Newcastle disease vaccine",
+   "dose": "",
+   "route": "",
+   "store": "",
+   "srcs": [
+    {
+     "label": "DGDA ফর্মুলারি 2023",
+     "url": "https://dgda.portal.gov.bd/sites/default/files/files/dgda.portal.gov.bd/notices/66a7e74c_bc5b_44db_ad83_1fc75b0dd5b3/2023-09-12-10-19-57631f71594b4e0c78649b8ece58c8f8.pdf"
+    }
+   ],
+   "tier": "SINGLE_SOURCE",
+   "note": "",
+   "code": "VP_BANGLA_ND_VAC_KILLED"
+  },
+  {
+   "brand": "Cevac New K",
+   "dis": [
+    "NEWCASTLE"
+   ],
+   "groups": [
+    "CHICKEN_BROILER",
+    "CHICKEN_LAYER"
+   ],
+   "mfr": "Ceva",
+   "mkt": "ACI",
+   "spec": "Killed Newcastle disease vaccine",
+   "dose": "",
+   "route": "",
+   "store": "",
+   "srcs": [
+    {
+     "label": "DGDA ফর্মুলারি 2023",
+     "url": "https://dgda.portal.gov.bd/sites/default/files/files/dgda.portal.gov.bd/notices/66a7e74c_bc5b_44db_ad83_1fc75b0dd5b3/2023-09-12-10-19-57631f71594b4e0c78649b8ece58c8f8.pdf"
+    }
+   ],
+   "tier": "SINGLE_SOURCE",
+   "note": "",
+   "code": "VP_CEVAC_NEW_K"
+  },
+  {
+   "brand": "Himmvac ND Oil Vaccine",
+   "dis": [
+    "NEWCASTLE"
+   ],
+   "groups": [
+    "CHICKEN_BROILER",
+    "CHICKEN_LAYER"
+   ],
+   "mfr": "KBNP",
+   "mkt": "Tajarat",
+   "spec": "Killed Newcastle disease vaccine",
+   "dose": "",
+   "route": "",
+   "store": "",
+   "srcs": [
+    {
+     "label": "DGDA ফর্মুলারি 2023",
+     "url": "https://dgda.portal.gov.bd/sites/default/files/files/dgda.portal.gov.bd/notices/66a7e74c_bc5b_44db_ad83_1fc75b0dd5b3/2023-09-12-10-19-57631f71594b4e0c78649b8ece58c8f8.pdf"
+    }
+   ],
+   "tier": "SINGLE_SOURCE",
+   "note": "",
+   "code": "VP_HIMMVAC_ND_OIL_VACCINE"
+  },
+  {
+   "brand": "Hipraviar BPL2",
+   "dis": [
+    "NEWCASTLE"
+   ],
+   "groups": [
+    "CHICKEN_BROILER",
+    "CHICKEN_LAYER"
+   ],
+   "mfr": "Hipra",
+   "mkt": "Nasco",
+   "spec": "Killed Newcastle disease vaccine",
+   "dose": "",
+   "route": "",
+   "store": "",
+   "srcs": [
+    {
+     "label": "DGDA ফর্মুলারি 2023",
+     "url": "https://dgda.portal.gov.bd/sites/default/files/files/dgda.portal.gov.bd/notices/66a7e74c_bc5b_44db_ad83_1fc75b0dd5b3/2023-09-12-10-19-57631f71594b4e0c78649b8ece58c8f8.pdf"
+    }
+   ],
+   "tier": "SINGLE_SOURCE",
+   "note": "",
+   "code": "VP_HIPRAVIAR_BPL2"
+  },
+  {
+   "brand": "ITA New (ND)",
+   "dis": [
+    "NEWCASTLE"
+   ],
+   "groups": [
+    "CHICKEN_BROILER",
+    "CHICKEN_LAYER"
+   ],
+   "mfr": "Laprovet",
+   "mkt": "Navana",
+   "spec": "Killed Newcastle disease vaccine",
+   "dose": "",
+   "route": "",
+   "store": "",
+   "srcs": [
+    {
+     "label": "DGDA ফর্মুলারি 2023",
+     "url": "https://dgda.portal.gov.bd/sites/default/files/files/dgda.portal.gov.bd/notices/66a7e74c_bc5b_44db_ad83_1fc75b0dd5b3/2023-09-12-10-19-57631f71594b4e0c78649b8ece58c8f8.pdf"
+    }
+   ],
+   "tier": "SINGLE_SOURCE",
+   "note": "",
+   "code": "VP_ITA_NEW_ND"
+  },
+  {
+   "brand": "Izovac ND Vaccine",
+   "dis": [
+    "NEWCASTLE"
+   ],
+   "groups": [
+    "CHICKEN_BROILER",
+    "CHICKEN_LAYER"
+   ],
+   "mfr": "Vaxxinova",
+   "mkt": "Renata",
+   "spec": "Killed Newcastle disease vaccine",
+   "dose": "",
+   "route": "",
+   "store": "",
+   "srcs": [
+    {
+     "label": "DGDA ফর্মুলারি 2023",
+     "url": "https://dgda.portal.gov.bd/sites/default/files/files/dgda.portal.gov.bd/notices/66a7e74c_bc5b_44db_ad83_1fc75b0dd5b3/2023-09-12-10-19-57631f71594b4e0c78649b8ece58c8f8.pdf"
+    }
+   ],
+   "tier": "SINGLE_SOURCE",
+   "note": "",
+   "code": "VP_IZOVAC_ND_VACCINE"
+  },
+  {
+   "brand": "Nobilis ND Broiler",
+   "dis": [
+    "NEWCASTLE"
+   ],
+   "groups": [
+    "CHICKEN_BROILER",
+    "CHICKEN_LAYER"
+   ],
+   "mfr": "MSD",
+   "mkt": "Bengal Overseas",
+   "spec": "Killed Newcastle disease vaccine",
+   "dose": "",
+   "route": "",
+   "store": "",
+   "srcs": [
+    {
+     "label": "DGDA ফর্মুলারি 2023",
+     "url": "https://dgda.portal.gov.bd/sites/default/files/files/dgda.portal.gov.bd/notices/66a7e74c_bc5b_44db_ad83_1fc75b0dd5b3/2023-09-12-10-19-57631f71594b4e0c78649b8ece58c8f8.pdf"
+    }
+   ],
+   "tier": "SINGLE_SOURCE",
+   "note": "",
+   "code": "VP_NOBILIS_ND_BROILER"
+  },
+  {
+   "brand": "Nobilis Newcavac",
+   "dis": [
+    "NEWCASTLE"
+   ],
+   "groups": [
+    "CHICKEN_BROILER",
+    "CHICKEN_LAYER"
+   ],
+   "mfr": "MSD",
+   "mkt": "Bengal Overseas",
+   "spec": "Killed Newcastle disease vaccine",
+   "dose": "",
+   "route": "",
+   "store": "",
+   "srcs": [
+    {
+     "label": "DGDA ফর্মুলারি 2023",
+     "url": "https://dgda.portal.gov.bd/sites/default/files/files/dgda.portal.gov.bd/notices/66a7e74c_bc5b_44db_ad83_1fc75b0dd5b3/2023-09-12-10-19-57631f71594b4e0c78649b8ece58c8f8.pdf"
+    }
+   ],
+   "tier": "SINGLE_SOURCE",
+   "note": "",
+   "code": "VP_NOBILIS_NEWCAVAC"
+  },
+  {
+   "brand": "Avipro 105 ND Chicks",
+   "dis": [
+    "NEWCASTLE"
+   ],
+   "groups": [
+    "CHICKEN_BROILER",
+    "CHICKEN_LAYER"
+   ],
+   "mfr": "Elanco",
+   "mkt": "Elanco",
+   "spec": "Killed Newcastle disease vaccine",
+   "dose": "",
+   "route": "",
+   "store": "",
+   "srcs": [
+    {
+     "label": "DGDA ফর্মুলারি 2023",
+     "url": "https://dgda.portal.gov.bd/sites/default/files/files/dgda.portal.gov.bd/notices/66a7e74c_bc5b_44db_ad83_1fc75b0dd5b3/2023-09-12-10-19-57631f71594b4e0c78649b8ece58c8f8.pdf"
+    }
+   ],
+   "tier": "SINGLE_SOURCE",
+   "note": "",
+   "code": "VP_AVIPRO_105_ND_CHICKS"
+  },
+  {
+   "brand": "Imopest",
+   "dis": [
+    "NEWCASTLE"
+   ],
+   "groups": [
+    "CHICKEN_BROILER",
+    "CHICKEN_LAYER"
+   ],
+   "mfr": "Boehringer Ingelheim",
+   "mkt": "Square",
+   "spec": "Killed Newcastle disease vaccine",
+   "dose": "",
+   "route": "",
+   "store": "",
+   "srcs": [
+    {
+     "label": "DGDA ফর্মুলারি 2023",
+     "url": "https://dgda.portal.gov.bd/sites/default/files/files/dgda.portal.gov.bd/notices/66a7e74c_bc5b_44db_ad83_1fc75b0dd5b3/2023-09-12-10-19-57631f71594b4e0c78649b8ece58c8f8.pdf"
+    }
+   ],
+   "tier": "SINGLE_SOURCE",
+   "note": "",
+   "code": "VP_IMOPEST"
+  },
+  {
+   "brand": "Volvac ND Conc. KV",
+   "dis": [
+    "NEWCASTLE"
+   ],
+   "groups": [
+    "CHICKEN_BROILER",
+    "CHICKEN_LAYER"
+   ],
+   "mfr": "Boehringer Ingelheim",
+   "mkt": "Square",
+   "spec": "Killed ND vaccine",
+   "dose": "",
+   "route": "",
+   "store": "",
+   "srcs": [
+    {
+     "label": "FE ২০১৯",
+     "url": "https://today.thefinancialexpress.com.bd/print/square-pharma-launches-volvac-poultry-vaccines-1570987549"
+    },
+    {
+     "label": "BI India",
+     "url": "https://www.boehringer-ingelheim.com/in/animal-health/products"
+    }
+   ],
+   "tier": "CROSS_CHECKED",
+   "note": "",
+   "code": "VP_VOLVAC_ND_CONC_KV"
+  },
+  {
+   "brand": "Volvac ND+IB+EDS KV",
+   "dis": [
+    "NEWCASTLE",
+    "IB",
+    "EDS"
+   ],
+   "groups": [
+    "CHICKEN_LAYER"
+   ],
+   "mfr": "Boehringer Ingelheim",
+   "mkt": "Square",
+   "spec": "Killed ND+IB+EDS",
+   "dose": "",
+   "route": "",
+   "store": "",
+   "srcs": [
+    {
+     "label": "FE ২০১৯",
+     "url": "https://today.thefinancialexpress.com.bd/print/square-pharma-launches-volvac-poultry-vaccines-1570987549"
+    }
+   ],
+   "tier": "SINGLE_SOURCE",
+   "note": "",
+   "code": "VP_VOLVAC_ND_IB_EDS_KV"
+  },
+  {
+   "brand": "Volvac AC Plus+ND+IB+EDS KV",
+   "dis": [
+    "CORYZA",
+    "NEWCASTLE",
+    "IB",
+    "EDS"
+   ],
+   "groups": [
+    "CHICKEN_LAYER"
+   ],
+   "mfr": "Boehringer Ingelheim",
+   "mkt": "Square",
+   "spec": "Killed Coryza+ND+IB+EDS",
+   "dose": "",
+   "route": "",
+   "store": "",
+   "srcs": [
+    {
+     "label": "FE ২০১৯",
+     "url": "https://today.thefinancialexpress.com.bd/print/square-pharma-launches-volvac-poultry-vaccines-1570987549"
+    }
+   ],
+   "tier": "SINGLE_SOURCE",
+   "note": "",
+   "code": "VP_VOLVAC_AC_PLUS_ND_IB_EDS_KV"
+  },
+  {
+   "brand": "Izovac H120 Lasota",
+   "dis": [
+    "NEWCASTLE",
+    "IB"
+   ],
+   "groups": [
+    "CHICKEN_BROILER",
+    "CHICKEN_LAYER"
+   ],
+   "mfr": "IZO S.r.l.",
+   "mkt": "Renata",
+   "spec": "Live ND + IB bivalent",
+   "dose": "",
+   "route": "",
+   "store": "",
+   "srcs": [
+    {
+     "label": "প্যাকেজ ইনসার্ট (Renata মার্কেটার)",
+     "url": "https://www.animalnexus.com.pk/uploads/documents/Izovac-H120-LASOTA-Insert.pdf"
+    }
+   ],
+   "tier": "SINGLE_SOURCE",
+   "note": "",
+   "code": "VP_IZOVAC_H120_LASOTA"
+  },
+  {
+   "brand": "AviPro IB H120",
+   "dis": [
+    "IB"
+   ],
+   "groups": [
+    "CHICKEN_BROILER",
+    "CHICKEN_LAYER"
+   ],
+   "mfr": "Zoetis",
+   "mkt": "Elanco",
+   "spec": "Live IB vaccine",
+   "dose": "",
+   "route": "",
+   "store": "",
+   "srcs": [
+    {
+     "label": "DGDA ফর্মুলারি 2023",
+     "url": "https://dgda.portal.gov.bd/sites/default/files/files/dgda.portal.gov.bd/notices/66a7e74c_bc5b_44db_ad83_1fc75b0dd5b3/2023-09-12-10-19-57631f71594b4e0c78649b8ece58c8f8.pdf"
+    }
+   ],
+   "tier": "SINGLE_SOURCE",
+   "note": "",
+   "code": "VP_AVIPRO_IB_H120"
+  },
+  {
+   "brand": "Gallivac IB88",
+   "dis": [
+    "IB"
+   ],
+   "groups": [
+    "CHICKEN_BROILER",
+    "CHICKEN_LAYER"
+   ],
+   "mfr": "Merial",
+   "mkt": "Advance Animal Science",
+   "spec": "Live IB vaccine",
+   "dose": "",
+   "route": "",
+   "store": "",
+   "srcs": [
+    {
+     "label": "DGDA ফর্মুলারি 2023",
+     "url": "https://dgda.portal.gov.bd/sites/default/files/files/dgda.portal.gov.bd/notices/66a7e74c_bc5b_44db_ad83_1fc75b0dd5b3/2023-09-12-10-19-57631f71594b4e0c78649b8ece58c8f8.pdf"
+    }
+   ],
+   "tier": "SINGLE_SOURCE",
+   "note": "",
+   "code": "VP_GALLIVAC_IB88"
+  },
+  {
+   "brand": "Himmvac IB Live",
+   "dis": [
+    "IB"
+   ],
+   "groups": [
+    "CHICKEN_BROILER",
+    "CHICKEN_LAYER"
+   ],
+   "mfr": "KBNP",
+   "mkt": "Tajarat",
+   "spec": "Live IB vaccine",
+   "dose": "",
+   "route": "",
+   "store": "",
+   "srcs": [
+    {
+     "label": "DGDA ফর্মুলারি 2023",
+     "url": "https://dgda.portal.gov.bd/sites/default/files/files/dgda.portal.gov.bd/notices/66a7e74c_bc5b_44db_ad83_1fc75b0dd5b3/2023-09-12-10-19-57631f71594b4e0c78649b8ece58c8f8.pdf"
+    }
+   ],
+   "tier": "SINGLE_SOURCE",
+   "note": "",
+   "code": "VP_HIMMVAC_IB_LIVE"
+  },
+  {
+   "brand": "Nobilis IB Ma5",
+   "dis": [
+    "IB"
+   ],
+   "groups": [
+    "CHICKEN_BROILER",
+    "CHICKEN_LAYER"
+   ],
+   "mfr": "MSD",
+   "mkt": "Bengal Overseas",
+   "spec": "Live IB vaccine",
+   "dose": "",
+   "route": "",
+   "store": "",
+   "srcs": [
+    {
+     "label": "DGDA ফর্মুলারি 2023",
+     "url": "https://dgda.portal.gov.bd/sites/default/files/files/dgda.portal.gov.bd/notices/66a7e74c_bc5b_44db_ad83_1fc75b0dd5b3/2023-09-12-10-19-57631f71594b4e0c78649b8ece58c8f8.pdf"
+    }
+   ],
+   "tier": "SINGLE_SOURCE",
+   "note": "",
+   "code": "VP_NOBILIS_IB_MA5"
+  },
+  {
+   "brand": "Nobilis IB 4/91",
+   "dis": [
+    "IB"
+   ],
+   "groups": [
+    "CHICKEN_BROILER",
+    "CHICKEN_LAYER"
+   ],
+   "mfr": "MSD",
+   "mkt": "Bengal Overseas",
+   "spec": "Live IB vaccine",
+   "dose": "",
+   "route": "",
+   "store": "",
+   "srcs": [
+    {
+     "label": "DGDA ফর্মুলারি 2023",
+     "url": "https://dgda.portal.gov.bd/sites/default/files/files/dgda.portal.gov.bd/notices/66a7e74c_bc5b_44db_ad83_1fc75b0dd5b3/2023-09-12-10-19-57631f71594b4e0c78649b8ece58c8f8.pdf"
+    }
+   ],
+   "tier": "SINGLE_SOURCE",
+   "note": "",
+   "code": "VP_NOBILIS_IB_4_91"
+  },
+  {
+   "brand": "Cevac IBird",
+   "dis": [
+    "IB"
+   ],
+   "groups": [
+    "CHICKEN_BROILER",
+    "CHICKEN_LAYER"
+   ],
+   "mfr": "Ceva",
+   "mkt": "ACI",
+   "spec": "Live IB vaccine",
+   "dose": "",
+   "route": "",
+   "store": "",
+   "srcs": [
+    {
+     "label": "DGDA ফর্মুলারি 2023",
+     "url": "https://dgda.portal.gov.bd/sites/default/files/files/dgda.portal.gov.bd/notices/66a7e74c_bc5b_44db_ad83_1fc75b0dd5b3/2023-09-12-10-19-57631f71594b4e0c78649b8ece58c8f8.pdf"
+    }
+   ],
+   "tier": "SINGLE_SOURCE",
+   "note": "",
+   "code": "VP_CEVAC_IBIRD"
+  },
+  {
+   "brand": "Bioral H120 NeO",
+   "dis": [
+    "IB"
+   ],
+   "groups": [
+    "CHICKEN_BROILER",
+    "CHICKEN_LAYER"
+   ],
+   "mfr": "Boehringer Ingelheim",
+   "mkt": "Square",
+   "spec": "Live IB vaccine",
+   "dose": "",
+   "route": "",
+   "store": "",
+   "srcs": [
+    {
+     "label": "DGDA ফর্মুলারি 2023",
+     "url": "https://dgda.portal.gov.bd/sites/default/files/files/dgda.portal.gov.bd/notices/66a7e74c_bc5b_44db_ad83_1fc75b0dd5b3/2023-09-12-10-19-57631f71594b4e0c78649b8ece58c8f8.pdf"
+    }
+   ],
+   "tier": "SINGLE_SOURCE",
+   "note": "",
+   "code": "VP_BIORAL_H120_NEO"
+  },
+  {
+   "brand": "Ranivax Plus Vet",
+   "dis": [
+    "NEWCASTLE",
+    "IB"
+   ],
+   "groups": [
+    "CHICKEN_BROILER",
+    "CHICKEN_LAYER"
+   ],
+   "mfr": "Incepta",
+   "mkt": "Incepta",
+   "spec": "Live ND + IB",
+   "dose": "",
+   "route": "",
+   "store": "",
+   "srcs": [
+    {
+     "label": "DGDA ফর্মুলারি 2023",
+     "url": "https://dgda.portal.gov.bd/sites/default/files/files/dgda.portal.gov.bd/notices/66a7e74c_bc5b_44db_ad83_1fc75b0dd5b3/2023-09-12-10-19-57631f71594b4e0c78649b8ece58c8f8.pdf"
+    }
+   ],
+   "tier": "SINGLE_SOURCE",
+   "note": "",
+   "code": "VP_RANIVAX_PLUS_VET"
+  },
+  {
+   "brand": "AVI IBD Inter",
+   "dis": [
+    "GUMBORO"
+   ],
+   "groups": [
+    "CHICKEN_BROILER",
+    "CHICKEN_LAYER"
+   ],
+   "mfr": "Laprovet",
+   "mkt": "Navana",
+   "spec": "Gumboro (IBD) vaccine",
+   "dose": "",
+   "route": "",
+   "store": "",
+   "srcs": [
+    {
+     "label": "DGDA ফর্মুলারি 2023",
+     "url": "https://dgda.portal.gov.bd/sites/default/files/files/dgda.portal.gov.bd/notices/66a7e74c_bc5b_44db_ad83_1fc75b0dd5b3/2023-09-12-10-19-57631f71594b4e0c78649b8ece58c8f8.pdf"
+    }
+   ],
+   "tier": "SINGLE_SOURCE",
+   "note": "",
+   "code": "VP_AVI_IBD_INTER"
+  },
+  {
+   "brand": "AVI IBD Plus",
+   "dis": [
+    "GUMBORO"
+   ],
+   "groups": [
+    "CHICKEN_BROILER",
+    "CHICKEN_LAYER"
+   ],
+   "mfr": "Laprovet",
+   "mkt": "Navana",
+   "spec": "Gumboro (IBD) vaccine",
+   "dose": "",
+   "route": "",
+   "store": "",
+   "srcs": [
+    {
+     "label": "DGDA ফর্মুলারি 2023",
+     "url": "https://dgda.portal.gov.bd/sites/default/files/files/dgda.portal.gov.bd/notices/66a7e74c_bc5b_44db_ad83_1fc75b0dd5b3/2023-09-12-10-19-57631f71594b4e0c78649b8ece58c8f8.pdf"
+    }
+   ],
+   "tier": "SINGLE_SOURCE",
+   "note": "",
+   "code": "VP_AVI_IBD_PLUS"
+  },
+  {
+   "brand": "Avipro IBD Xtreme",
+   "dis": [
+    "GUMBORO"
+   ],
+   "groups": [
+    "CHICKEN_BROILER",
+    "CHICKEN_LAYER"
+   ],
+   "mfr": "Elanco",
+   "mkt": "Elanco",
+   "spec": "Gumboro (IBD) vaccine",
+   "dose": "",
+   "route": "",
+   "store": "",
+   "srcs": [
+    {
+     "label": "DGDA ফর্মুলারি 2023",
+     "url": "https://dgda.portal.gov.bd/sites/default/files/files/dgda.portal.gov.bd/notices/66a7e74c_bc5b_44db_ad83_1fc75b0dd5b3/2023-09-12-10-19-57631f71594b4e0c78649b8ece58c8f8.pdf"
+    }
+   ],
+   "tier": "SINGLE_SOURCE",
+   "note": "",
+   "code": "VP_AVIPRO_IBD_XTREME"
+  },
+  {
+   "brand": "AviPro Precise",
+   "dis": [
+    "GUMBORO"
+   ],
+   "groups": [
+    "CHICKEN_BROILER",
+    "CHICKEN_LAYER"
+   ],
+   "mfr": "Elanco",
+   "mkt": "Elanco",
+   "spec": "Gumboro (IBD) vaccine",
+   "dose": "",
+   "route": "",
+   "store": "",
+   "srcs": [
+    {
+     "label": "DGDA ফর্মুলারি 2023",
+     "url": "https://dgda.portal.gov.bd/sites/default/files/files/dgda.portal.gov.bd/notices/66a7e74c_bc5b_44db_ad83_1fc75b0dd5b3/2023-09-12-10-19-57631f71594b4e0c78649b8ece58c8f8.pdf"
+    }
+   ],
+   "tier": "SINGLE_SOURCE",
+   "note": "",
+   "code": "VP_AVIPRO_PRECISE"
+  },
+  {
+   "brand": "Bangla Gumboro",
+   "dis": [
+    "GUMBORO"
+   ],
+   "groups": [
+    "CHICKEN_BROILER",
+    "CHICKEN_LAYER"
+   ],
+   "mfr": "FnF",
+   "mkt": "FnF",
+   "spec": "Gumboro (IBD) vaccine",
+   "dose": "",
+   "route": "",
+   "store": "",
+   "srcs": [
+    {
+     "label": "DGDA ফর্মুলারি 2023",
+     "url": "https://dgda.portal.gov.bd/sites/default/files/files/dgda.portal.gov.bd/notices/66a7e74c_bc5b_44db_ad83_1fc75b0dd5b3/2023-09-12-10-19-57631f71594b4e0c78649b8ece58c8f8.pdf"
+    }
+   ],
+   "tier": "SINGLE_SOURCE",
+   "note": "",
+   "code": "VP_BANGLA_GUMBORO"
+  },
+  {
+   "brand": "Bangla IBD Vac",
+   "dis": [
+    "GUMBORO"
+   ],
+   "groups": [
+    "CHICKEN_BROILER",
+    "CHICKEN_LAYER"
+   ],
+   "mfr": "FnF",
+   "mkt": "FnF",
+   "spec": "Gumboro (IBD) vaccine",
+   "dose": "",
+   "route": "",
+   "store": "",
+   "srcs": [
+    {
+     "label": "DGDA ফর্মুলারি 2023",
+     "url": "https://dgda.portal.gov.bd/sites/default/files/files/dgda.portal.gov.bd/notices/66a7e74c_bc5b_44db_ad83_1fc75b0dd5b3/2023-09-12-10-19-57631f71594b4e0c78649b8ece58c8f8.pdf"
+    }
+   ],
+   "tier": "SINGLE_SOURCE",
+   "note": "",
+   "code": "VP_BANGLA_IBD_VAC"
+  },
+  {
+   "brand": "Cevac Gumbo L",
+   "dis": [
+    "GUMBORO"
+   ],
+   "groups": [
+    "CHICKEN_BROILER",
+    "CHICKEN_LAYER"
+   ],
+   "mfr": "Ceva",
+   "mkt": "ACI",
+   "spec": "Gumboro (IBD) vaccine",
+   "dose": "",
+   "route": "",
+   "store": "",
+   "srcs": [
+    {
+     "label": "DGDA ফর্মুলারি 2023",
+     "url": "https://dgda.portal.gov.bd/sites/default/files/files/dgda.portal.gov.bd/notices/66a7e74c_bc5b_44db_ad83_1fc75b0dd5b3/2023-09-12-10-19-57631f71594b4e0c78649b8ece58c8f8.pdf"
+    }
+   ],
+   "tier": "SINGLE_SOURCE",
+   "note": "",
+   "code": "VP_CEVAC_GUMBO_L"
+  },
+  {
+   "brand": "Cevac IBD L",
+   "dis": [
+    "GUMBORO"
+   ],
+   "groups": [
+    "CHICKEN_BROILER",
+    "CHICKEN_LAYER"
+   ],
+   "mfr": "Ceva",
+   "mkt": "ACI",
+   "spec": "Gumboro (IBD) vaccine",
+   "dose": "",
+   "route": "",
+   "store": "",
+   "srcs": [
+    {
+     "label": "DGDA ফর্মুলারি 2023",
+     "url": "https://dgda.portal.gov.bd/sites/default/files/files/dgda.portal.gov.bd/notices/66a7e74c_bc5b_44db_ad83_1fc75b0dd5b3/2023-09-12-10-19-57631f71594b4e0c78649b8ece58c8f8.pdf"
+    }
+   ],
+   "tier": "SINGLE_SOURCE",
+   "note": "",
+   "code": "VP_CEVAC_IBD_L"
+  },
+  {
+   "brand": "Cevac Transmune",
+   "dis": [
+    "GUMBORO"
+   ],
+   "groups": [
+    "CHICKEN_BROILER",
+    "CHICKEN_LAYER"
+   ],
+   "mfr": "Ceva",
+   "mkt": "ACI",
+   "spec": "Gumboro (IBD) vaccine",
+   "dose": "",
+   "route": "",
+   "store": "",
+   "srcs": [
+    {
+     "label": "DGDA ফর্মুলারি 2023",
+     "url": "https://dgda.portal.gov.bd/sites/default/files/files/dgda.portal.gov.bd/notices/66a7e74c_bc5b_44db_ad83_1fc75b0dd5b3/2023-09-12-10-19-57631f71594b4e0c78649b8ece58c8f8.pdf"
+    }
+   ],
+   "tier": "SINGLE_SOURCE",
+   "note": "",
+   "code": "VP_CEVAC_TRANSMUNE"
+  },
+  {
+   "brand": "GumboMed Plus Vet",
+   "dis": [
+    "GUMBORO"
+   ],
+   "groups": [
+    "CHICKEN_BROILER",
+    "CHICKEN_LAYER"
+   ],
+   "mfr": "Incepta",
+   "mkt": "Incepta",
+   "spec": "Gumboro (IBD) vaccine",
+   "dose": "",
+   "route": "",
+   "store": "",
+   "srcs": [
+    {
+     "label": "DGDA ফর্মুলারি 2023",
+     "url": "https://dgda.portal.gov.bd/sites/default/files/files/dgda.portal.gov.bd/notices/66a7e74c_bc5b_44db_ad83_1fc75b0dd5b3/2023-09-12-10-19-57631f71594b4e0c78649b8ece58c8f8.pdf"
+    }
+   ],
+   "tier": "SINGLE_SOURCE",
+   "note": "",
+   "code": "VP_GUMBOMED_PLUS_VET"
+  },
+  {
+   "brand": "GumboMed Vet",
+   "dis": [
+    "GUMBORO"
+   ],
+   "groups": [
+    "CHICKEN_BROILER",
+    "CHICKEN_LAYER"
+   ],
+   "mfr": "Incepta",
+   "mkt": "Incepta",
+   "spec": "Gumboro (IBD) vaccine",
+   "dose": "",
+   "route": "",
+   "store": "",
+   "srcs": [
+    {
+     "label": "DGDA ফর্মুলারি 2023",
+     "url": "https://dgda.portal.gov.bd/sites/default/files/files/dgda.portal.gov.bd/notices/66a7e74c_bc5b_44db_ad83_1fc75b0dd5b3/2023-09-12-10-19-57631f71594b4e0c78649b8ece58c8f8.pdf"
+    }
+   ],
+   "tier": "SINGLE_SOURCE",
+   "note": "",
+   "code": "VP_GUMBOMED_VET"
+  },
+  {
+   "brand": "Himmvac IBD",
+   "dis": [
+    "GUMBORO"
+   ],
+   "groups": [
+    "CHICKEN_BROILER",
+    "CHICKEN_LAYER"
+   ],
+   "mfr": "KBNP",
+   "mkt": "Tajarat",
+   "spec": "Gumboro (IBD) vaccine",
+   "dose": "",
+   "route": "",
+   "store": "",
+   "srcs": [
+    {
+     "label": "DGDA ফর্মুলারি 2023",
+     "url": "https://dgda.portal.gov.bd/sites/default/files/files/dgda.portal.gov.bd/notices/66a7e74c_bc5b_44db_ad83_1fc75b0dd5b3/2023-09-12-10-19-57631f71594b4e0c78649b8ece58c8f8.pdf"
+    }
+   ],
+   "tier": "SINGLE_SOURCE",
+   "note": "",
+   "code": "VP_HIMMVAC_IBD"
+  },
+  {
+   "brand": "Hipragumboro CH/80",
+   "dis": [
+    "GUMBORO"
+   ],
+   "groups": [
+    "CHICKEN_BROILER",
+    "CHICKEN_LAYER"
+   ],
+   "mfr": "Hipra",
+   "mkt": "Nasco",
+   "spec": "Gumboro (IBD) vaccine",
+   "dose": "",
+   "route": "",
+   "store": "",
+   "srcs": [
+    {
+     "label": "DGDA ফর্মুলারি 2023",
+     "url": "https://dgda.portal.gov.bd/sites/default/files/files/dgda.portal.gov.bd/notices/66a7e74c_bc5b_44db_ad83_1fc75b0dd5b3/2023-09-12-10-19-57631f71594b4e0c78649b8ece58c8f8.pdf"
+    }
+   ],
+   "tier": "SINGLE_SOURCE",
+   "note": "",
+   "code": "VP_HIPRAGUMBORO_CH_80"
+  },
+  {
+   "brand": "Hipragumboro GM97",
+   "dis": [
+    "GUMBORO"
+   ],
+   "groups": [
+    "CHICKEN_BROILER",
+    "CHICKEN_LAYER"
+   ],
+   "mfr": "Hipra",
+   "mkt": "Nasco",
+   "spec": "Gumboro (IBD) vaccine",
+   "dose": "",
+   "route": "",
+   "store": "",
+   "srcs": [
+    {
+     "label": "DGDA ফর্মুলারি 2023",
+     "url": "https://dgda.portal.gov.bd/sites/default/files/files/dgda.portal.gov.bd/notices/66a7e74c_bc5b_44db_ad83_1fc75b0dd5b3/2023-09-12-10-19-57631f71594b4e0c78649b8ece58c8f8.pdf"
+    }
+   ],
+   "tier": "SINGLE_SOURCE",
+   "note": "",
+   "code": "VP_HIPRAGUMBORO_GM97"
+  },
+  {
+   "brand": "IBD-BLEN",
+   "dis": [
+    "GUMBORO"
+   ],
+   "groups": [
+    "CHICKEN_BROILER",
+    "CHICKEN_LAYER"
+   ],
+   "mfr": "Merial",
+   "mkt": "Advance Animal Science",
+   "spec": "Gumboro (IBD) vaccine",
+   "dose": "",
+   "route": "",
+   "store": "",
+   "srcs": [
+    {
+     "label": "DGDA ফর্মুলারি 2023",
+     "url": "https://dgda.portal.gov.bd/sites/default/files/files/dgda.portal.gov.bd/notices/66a7e74c_bc5b_44db_ad83_1fc75b0dd5b3/2023-09-12-10-19-57631f71594b4e0c78649b8ece58c8f8.pdf"
+    }
+   ],
+   "tier": "SINGLE_SOURCE",
+   "note": "",
+   "code": "VP_IBD_BLEN"
+  },
+  {
+   "brand": "LRI IBD Vaccine",
+   "dis": [
+    "GUMBORO"
+   ],
+   "groups": [
+    "CHICKEN_BROILER",
+    "CHICKEN_LAYER"
+   ],
+   "mfr": "LRI",
+   "mkt": "LRI (DLS)",
+   "spec": "Gumboro (IBD) vaccine",
+   "dose": "",
+   "route": "",
+   "store": "",
+   "srcs": [
+    {
+     "label": "DGDA ফর্মুলারি 2023",
+     "url": "https://dgda.portal.gov.bd/sites/default/files/files/dgda.portal.gov.bd/notices/66a7e74c_bc5b_44db_ad83_1fc75b0dd5b3/2023-09-12-10-19-57631f71594b4e0c78649b8ece58c8f8.pdf"
+    }
+   ],
+   "tier": "SINGLE_SOURCE",
+   "note": "",
+   "code": "VP_LRI_IBD_VACCINE"
+  },
+  {
+   "brand": "Izovac Gumboro-2",
+   "dis": [
+    "GUMBORO"
+   ],
+   "groups": [
+    "CHICKEN_BROILER",
+    "CHICKEN_LAYER"
+   ],
+   "mfr": "Vaxxinova",
+   "mkt": "Renata",
+   "spec": "Gumboro (IBD) vaccine",
+   "dose": "",
+   "route": "",
+   "store": "",
+   "srcs": [
+    {
+     "label": "DGDA ফর্মুলারি 2023",
+     "url": "https://dgda.portal.gov.bd/sites/default/files/files/dgda.portal.gov.bd/notices/66a7e74c_bc5b_44db_ad83_1fc75b0dd5b3/2023-09-12-10-19-57631f71594b4e0c78649b8ece58c8f8.pdf"
+    }
+   ],
+   "tier": "SINGLE_SOURCE",
+   "note": "",
+   "code": "VP_IZOVAC_GUMBORO_2"
+  },
+  {
+   "brand": "Izovac Gumboro-3",
+   "dis": [
+    "GUMBORO"
+   ],
+   "groups": [
+    "CHICKEN_BROILER",
+    "CHICKEN_LAYER"
+   ],
+   "mfr": "Vaxxinova",
+   "mkt": "Renata",
+   "spec": "Gumboro (IBD) vaccine",
+   "dose": "",
+   "route": "",
+   "store": "",
+   "srcs": [
+    {
+     "label": "DGDA ফর্মুলারি 2023",
+     "url": "https://dgda.portal.gov.bd/sites/default/files/files/dgda.portal.gov.bd/notices/66a7e74c_bc5b_44db_ad83_1fc75b0dd5b3/2023-09-12-10-19-57631f71594b4e0c78649b8ece58c8f8.pdf"
+    }
+   ],
+   "tier": "SINGLE_SOURCE",
+   "note": "",
+   "code": "VP_IZOVAC_GUMBORO_3"
+  },
+  {
+   "brand": "Nobilis Gumboro 228E",
+   "dis": [
+    "GUMBORO"
+   ],
+   "groups": [
+    "CHICKEN_BROILER",
+    "CHICKEN_LAYER"
+   ],
+   "mfr": "MSD",
+   "mkt": "Bengal Overseas",
+   "spec": "Gumboro (IBD) vaccine",
+   "dose": "",
+   "route": "",
+   "store": "",
+   "srcs": [
+    {
+     "label": "DGDA ফর্মুলারি 2023",
+     "url": "https://dgda.portal.gov.bd/sites/default/files/files/dgda.portal.gov.bd/notices/66a7e74c_bc5b_44db_ad83_1fc75b0dd5b3/2023-09-12-10-19-57631f71594b4e0c78649b8ece58c8f8.pdf"
+    }
+   ],
+   "tier": "SINGLE_SOURCE",
+   "note": "",
+   "code": "VP_NOBILIS_GUMBORO_228E"
+  },
+  {
+   "brand": "Nobilis Gumboro D78",
+   "dis": [
+    "GUMBORO"
+   ],
+   "groups": [
+    "CHICKEN_BROILER",
+    "CHICKEN_LAYER"
+   ],
+   "mfr": "MSD",
+   "mkt": "Bengal Overseas",
+   "spec": "Gumboro (IBD) vaccine",
+   "dose": "",
+   "route": "",
+   "store": "",
+   "srcs": [
+    {
+     "label": "DGDA ফর্মুলারি 2023",
+     "url": "https://dgda.portal.gov.bd/sites/default/files/files/dgda.portal.gov.bd/notices/66a7e74c_bc5b_44db_ad83_1fc75b0dd5b3/2023-09-12-10-19-57631f71594b4e0c78649b8ece58c8f8.pdf"
+    }
+   ],
+   "tier": "SINGLE_SOURCE",
+   "note": "",
+   "code": "VP_NOBILIS_GUMBORO_D78"
+  },
+  {
+   "brand": "Nobilis Gumboro INAC",
+   "dis": [
+    "GUMBORO"
+   ],
+   "groups": [
+    "CHICKEN_BROILER",
+    "CHICKEN_LAYER"
+   ],
+   "mfr": "MSD",
+   "mkt": "Bengal Overseas",
+   "spec": "Gumboro (IBD) vaccine",
+   "dose": "",
+   "route": "",
+   "store": "",
+   "srcs": [
+    {
+     "label": "DGDA ফর্মুলারি 2023",
+     "url": "https://dgda.portal.gov.bd/sites/default/files/files/dgda.portal.gov.bd/notices/66a7e74c_bc5b_44db_ad83_1fc75b0dd5b3/2023-09-12-10-19-57631f71594b4e0c78649b8ece58c8f8.pdf"
+    }
+   ],
+   "tier": "SINGLE_SOURCE",
+   "note": "",
+   "code": "VP_NOBILIS_GUMBORO_INAC"
+  },
+  {
+   "brand": "Ornibur Intermediate",
+   "dis": [
+    "GUMBORO"
+   ],
+   "groups": [
+    "CHICKEN_BROILER",
+    "CHICKEN_LAYER"
+   ],
+   "mfr": "Bioveta",
+   "mkt": "Eon",
+   "spec": "Gumboro (IBD) vaccine",
+   "dose": "",
+   "route": "",
+   "store": "",
+   "srcs": [
+    {
+     "label": "DGDA ফর্মুলারি 2023",
+     "url": "https://dgda.portal.gov.bd/sites/default/files/files/dgda.portal.gov.bd/notices/66a7e74c_bc5b_44db_ad83_1fc75b0dd5b3/2023-09-12-10-19-57631f71594b4e0c78649b8ece58c8f8.pdf"
+    }
+   ],
+   "tier": "SINGLE_SOURCE",
+   "note": "",
+   "code": "VP_ORNIBUR_INTERMEDIATE"
+  },
+  {
+   "brand": "Ornibur Intermediate Plus",
+   "dis": [
+    "GUMBORO"
+   ],
+   "groups": [
+    "CHICKEN_BROILER",
+    "CHICKEN_LAYER"
+   ],
+   "mfr": "Bioveta",
+   "mkt": "Eon",
+   "spec": "Gumboro (IBD) vaccine",
+   "dose": "",
+   "route": "",
+   "store": "",
+   "srcs": [
+    {
+     "label": "DGDA ফর্মুলারি 2023",
+     "url": "https://dgda.portal.gov.bd/sites/default/files/files/dgda.portal.gov.bd/notices/66a7e74c_bc5b_44db_ad83_1fc75b0dd5b3/2023-09-12-10-19-57631f71594b4e0c78649b8ece58c8f8.pdf"
+    }
+   ],
+   "tier": "SINGLE_SOURCE",
+   "note": "",
+   "code": "VP_ORNIBUR_INTERMEDIATE_PLUS"
+  },
+  {
+   "brand": "Poulshot Gumboro",
+   "dis": [
+    "GUMBORO"
+   ],
+   "groups": [
+    "CHICKEN_BROILER",
+    "CHICKEN_LAYER"
+   ],
+   "mfr": "CAVAC",
+   "mkt": "Pharma & Firm",
+   "spec": "Gumboro (IBD) vaccine",
+   "dose": "",
+   "route": "",
+   "store": "",
+   "srcs": [
+    {
+     "label": "DGDA ফর্মুলারি 2023",
+     "url": "https://dgda.portal.gov.bd/sites/default/files/files/dgda.portal.gov.bd/notices/66a7e74c_bc5b_44db_ad83_1fc75b0dd5b3/2023-09-12-10-19-57631f71594b4e0c78649b8ece58c8f8.pdf"
+    }
+   ],
+   "tier": "SINGLE_SOURCE",
+   "note": "",
+   "code": "VP_POULSHOT_GUMBORO"
+  },
+  {
+   "brand": "Poulshot IBD Win+",
+   "dis": [
+    "GUMBORO"
+   ],
+   "groups": [
+    "CHICKEN_BROILER",
+    "CHICKEN_LAYER"
+   ],
+   "mfr": "CAVAC",
+   "mkt": "Pharma & Firm",
+   "spec": "Gumboro (IBD) vaccine",
+   "dose": "",
+   "route": "",
+   "store": "",
+   "srcs": [
+    {
+     "label": "DGDA ফর্মুলারি 2023",
+     "url": "https://dgda.portal.gov.bd/sites/default/files/files/dgda.portal.gov.bd/notices/66a7e74c_bc5b_44db_ad83_1fc75b0dd5b3/2023-09-12-10-19-57631f71594b4e0c78649b8ece58c8f8.pdf"
+    }
+   ],
+   "tier": "SINGLE_SOURCE",
+   "note": "",
+   "code": "VP_POULSHOT_IBD_WIN"
+  },
+  {
+   "brand": "Bursine 2",
+   "dis": [
+    "GUMBORO"
+   ],
+   "groups": [
+    "CHICKEN_BROILER",
+    "CHICKEN_LAYER"
+   ],
+   "mfr": "Zoetis",
+   "mkt": "Elanco",
+   "spec": "Gumboro (IBD) vaccine",
+   "dose": "",
+   "route": "",
+   "store": "",
+   "srcs": [
+    {
+     "label": "DGDA ফর্মুলারি 2023",
+     "url": "https://dgda.portal.gov.bd/sites/default/files/files/dgda.portal.gov.bd/notices/66a7e74c_bc5b_44db_ad83_1fc75b0dd5b3/2023-09-12-10-19-57631f71594b4e0c78649b8ece58c8f8.pdf"
+    }
+   ],
+   "tier": "SINGLE_SOURCE",
+   "note": "",
+   "code": "VP_BURSINE_2"
+  },
+  {
+   "brand": "Bursine Plus",
+   "dis": [
+    "GUMBORO"
+   ],
+   "groups": [
+    "CHICKEN_BROILER",
+    "CHICKEN_LAYER"
+   ],
+   "mfr": "Zoetis",
+   "mkt": "Elanco",
+   "spec": "Gumboro (IBD) vaccine",
+   "dose": "",
+   "route": "",
+   "store": "",
+   "srcs": [
+    {
+     "label": "DGDA ফর্মুলারি 2023",
+     "url": "https://dgda.portal.gov.bd/sites/default/files/files/dgda.portal.gov.bd/notices/66a7e74c_bc5b_44db_ad83_1fc75b0dd5b3/2023-09-12-10-19-57631f71594b4e0c78649b8ece58c8f8.pdf"
+    }
+   ],
+   "tier": "SINGLE_SOURCE",
+   "note": "",
+   "code": "VP_BURSINE_PLUS"
+  },
+  {
+   "brand": "Volvac IBD MLV",
+   "dis": [
+    "GUMBORO"
+   ],
+   "groups": [
+    "CHICKEN_BROILER",
+    "CHICKEN_LAYER"
+   ],
+   "mfr": "Boehringer Ingelheim",
+   "mkt": "Square",
+   "spec": "Live IBD vaccine",
+   "dose": "",
+   "route": "",
+   "store": "",
+   "srcs": [
+    {
+     "label": "FE ২০১৯",
+     "url": "https://today.thefinancialexpress.com.bd/print/square-pharma-launches-volvac-poultry-vaccines-1570987549"
+    },
+    {
+     "label": "BI India",
+     "url": "https://www.boehringer-ingelheim.com/in/animal-health/products"
+    },
+    {
+     "label": "DGDA ফর্মুলারি 2023",
+     "url": "https://dgda.portal.gov.bd/sites/default/files/files/dgda.portal.gov.bd/notices/66a7e74c_bc5b_44db_ad83_1fc75b0dd5b3/2023-09-12-10-19-57631f71594b4e0c78649b8ece58c8f8.pdf"
+    }
+   ],
+   "tier": "CROSS_CHECKED",
+   "note": "",
+   "code": "VP_VOLVAC_IBD_MLV"
+  },
+  {
+   "brand": "Coryzavax Vet",
+   "dis": [
+    "CORYZA"
+   ],
+   "groups": [
+    "CHICKEN_LAYER"
+   ],
+   "mfr": "Incepta",
+   "mkt": "Incepta",
+   "spec": "Inactivated infectious coryza vaccine",
+   "dose": "",
+   "route": "",
+   "store": "",
+   "srcs": [
+    {
+     "label": "DGDA ফর্মুলারি 2023",
+     "url": "https://dgda.portal.gov.bd/sites/default/files/files/dgda.portal.gov.bd/notices/66a7e74c_bc5b_44db_ad83_1fc75b0dd5b3/2023-09-12-10-19-57631f71594b4e0c78649b8ece58c8f8.pdf"
+    }
+   ],
+   "tier": "SINGLE_SOURCE",
+   "note": "",
+   "code": "VP_CORYZAVAX_VET"
+  },
+  {
+   "brand": "Nobilis CORVAC",
+   "dis": [
+    "CORYZA"
+   ],
+   "groups": [
+    "CHICKEN_LAYER"
+   ],
+   "mfr": "MSD",
+   "mkt": "Bengal Overseas",
+   "spec": "Inactivated infectious coryza vaccine",
+   "dose": "",
+   "route": "",
+   "store": "",
+   "srcs": [
+    {
+     "label": "DGDA ফর্মুলারি 2023",
+     "url": "https://dgda.portal.gov.bd/sites/default/files/files/dgda.portal.gov.bd/notices/66a7e74c_bc5b_44db_ad83_1fc75b0dd5b3/2023-09-12-10-19-57631f71594b4e0c78649b8ece58c8f8.pdf"
+    }
+   ],
+   "tier": "SINGLE_SOURCE",
+   "note": "",
+   "code": "VP_NOBILIS_CORVAC"
+  },
+  {
+   "brand": "Haemovax",
+   "dis": [
+    "CORYZA"
+   ],
+   "groups": [
+    "CHICKEN_LAYER"
+   ],
+   "mfr": "Merial",
+   "mkt": "Square",
+   "spec": "Inactivated infectious coryza vaccine",
+   "dose": "",
+   "route": "",
+   "store": "",
+   "srcs": [
+    {
+     "label": "DGDA ফর্মুলারি 2023",
+     "url": "https://dgda.portal.gov.bd/sites/default/files/files/dgda.portal.gov.bd/notices/66a7e74c_bc5b_44db_ad83_1fc75b0dd5b3/2023-09-12-10-19-57631f71594b4e0c78649b8ece58c8f8.pdf"
+    }
+   ],
+   "tier": "SINGLE_SOURCE",
+   "note": "",
+   "code": "VP_HAEMOVAX"
+  },
+  {
+   "brand": "Coripravac",
+   "dis": [
+    "CORYZA"
+   ],
+   "groups": [
+    "CHICKEN_LAYER"
+   ],
+   "mfr": "Hipra",
+   "mkt": "Nasco",
+   "spec": "Inactivated infectious coryza vaccine",
+   "dose": "",
+   "route": "",
+   "store": "",
+   "srcs": [
+    {
+     "label": "DGDA ফর্মুলারি 2023",
+     "url": "https://dgda.portal.gov.bd/sites/default/files/files/dgda.portal.gov.bd/notices/66a7e74c_bc5b_44db_ad83_1fc75b0dd5b3/2023-09-12-10-19-57631f71594b4e0c78649b8ece58c8f8.pdf"
+    }
+   ],
+   "tier": "SINGLE_SOURCE",
+   "note": "",
+   "code": "VP_CORIPRAVAC"
+  },
+  {
+   "brand": "ITA Coryza ABC Gel",
+   "dis": [
+    "CORYZA"
+   ],
+   "groups": [
+    "CHICKEN_LAYER"
+   ],
+   "mfr": "Laprovet",
+   "mkt": "Navana",
+   "spec": "Inactivated infectious coryza vaccine",
+   "dose": "",
+   "route": "",
+   "store": "",
+   "srcs": [
+    {
+     "label": "DGDA ফর্মুলারি 2023",
+     "url": "https://dgda.portal.gov.bd/sites/default/files/files/dgda.portal.gov.bd/notices/66a7e74c_bc5b_44db_ad83_1fc75b0dd5b3/2023-09-12-10-19-57631f71594b4e0c78649b8ece58c8f8.pdf"
+    }
+   ],
+   "tier": "SINGLE_SOURCE",
+   "note": "",
+   "code": "VP_ITA_CORYZA_ABC_GEL"
+  },
+  {
+   "brand": "Izovac Coryza3",
+   "dis": [
+    "CORYZA"
+   ],
+   "groups": [
+    "CHICKEN_LAYER"
+   ],
+   "mfr": "Vaxxinova",
+   "mkt": "Renata",
+   "spec": "Inactivated infectious coryza vaccine",
+   "dose": "",
+   "route": "",
+   "store": "",
+   "srcs": [
+    {
+     "label": "DGDA ফর্মুলারি 2023",
+     "url": "https://dgda.portal.gov.bd/sites/default/files/files/dgda.portal.gov.bd/notices/66a7e74c_bc5b_44db_ad83_1fc75b0dd5b3/2023-09-12-10-19-57631f71594b4e0c78649b8ece58c8f8.pdf"
+    }
+   ],
+   "tier": "SINGLE_SOURCE",
+   "note": "",
+   "code": "VP_IZOVAC_CORYZA3"
+  },
+  {
+   "brand": "Poulshot Coryza",
+   "dis": [
+    "CORYZA"
+   ],
+   "groups": [
+    "CHICKEN_LAYER"
+   ],
+   "mfr": "CAVAC",
+   "mkt": "Pharma & Firm",
+   "spec": "Inactivated infectious coryza vaccine",
+   "dose": "",
+   "route": "",
+   "store": "",
+   "srcs": [
+    {
+     "label": "DGDA ফর্মুলারি 2023",
+     "url": "https://dgda.portal.gov.bd/sites/default/files/files/dgda.portal.gov.bd/notices/66a7e74c_bc5b_44db_ad83_1fc75b0dd5b3/2023-09-12-10-19-57631f71594b4e0c78649b8ece58c8f8.pdf"
+    }
+   ],
+   "tier": "SINGLE_SOURCE",
+   "note": "",
+   "code": "VP_POULSHOT_CORYZA"
+  },
+  {
+   "brand": "Provac Coryza-3",
+   "dis": [
+    "CORYZA"
+   ],
+   "groups": [
+    "CHICKEN_LAYER"
+   ],
+   "mfr": "Komipharm",
+   "mkt": "Rafique Medicine",
+   "spec": "Inactivated infectious coryza vaccine",
+   "dose": "",
+   "route": "",
+   "store": "",
+   "srcs": [
+    {
+     "label": "DGDA ফর্মুলারি 2023",
+     "url": "https://dgda.portal.gov.bd/sites/default/files/files/dgda.portal.gov.bd/notices/66a7e74c_bc5b_44db_ad83_1fc75b0dd5b3/2023-09-12-10-19-57631f71594b4e0c78649b8ece58c8f8.pdf"
+    }
+   ],
+   "tier": "SINGLE_SOURCE",
+   "note": "",
+   "code": "VP_PROVAC_CORYZA_3"
+  },
+  {
+   "brand": "Poulvac Coryza ABC IC3",
+   "dis": [
+    "CORYZA"
+   ],
+   "groups": [
+    "CHICKEN_LAYER"
+   ],
+   "mfr": "Zoetis",
+   "mkt": "Elanco",
+   "spec": "Inactivated infectious coryza vaccine",
+   "dose": "",
+   "route": "",
+   "store": "",
+   "srcs": [
+    {
+     "label": "DGDA ফর্মুলারি 2023",
+     "url": "https://dgda.portal.gov.bd/sites/default/files/files/dgda.portal.gov.bd/notices/66a7e74c_bc5b_44db_ad83_1fc75b0dd5b3/2023-09-12-10-19-57631f71594b4e0c78649b8ece58c8f8.pdf"
+    }
+   ],
+   "tier": "SINGLE_SOURCE",
+   "note": "",
+   "code": "VP_POULVAC_CORYZA_ABC_IC3"
+  },
+  {
+   "brand": "Avipro 101 Coryza Gold",
+   "dis": [
+    "CORYZA"
+   ],
+   "groups": [
+    "CHICKEN_LAYER"
+   ],
+   "mfr": "Elanco",
+   "mkt": "Elanco",
+   "spec": "Inactivated infectious coryza vaccine",
+   "dose": "",
+   "route": "",
+   "store": "",
+   "srcs": [
+    {
+     "label": "DGDA ফর্মুলারি 2023",
+     "url": "https://dgda.portal.gov.bd/sites/default/files/files/dgda.portal.gov.bd/notices/66a7e74c_bc5b_44db_ad83_1fc75b0dd5b3/2023-09-12-10-19-57631f71594b4e0c78649b8ece58c8f8.pdf"
+    }
+   ],
+   "tier": "SINGLE_SOURCE",
+   "note": "",
+   "code": "VP_AVIPRO_101_CORYZA_GOLD"
+  },
+  {
+   "brand": "Avicolvax Vet",
+   "dis": [
+    "DUCK_CHOLERA"
+   ],
+   "groups": [
+    "CHICKEN_BROILER",
+    "CHICKEN_LAYER",
+    "DUCK_GENERAL"
+   ],
+   "mfr": "Incepta",
+   "mkt": "Incepta",
+   "spec": "Killed fowl cholera vaccine",
+   "dose": "",
+   "route": "",
+   "store": "",
+   "srcs": [
+    {
+     "label": "DGDA ফর্মুলারি 2023",
+     "url": "https://dgda.portal.gov.bd/sites/default/files/files/dgda.portal.gov.bd/notices/66a7e74c_bc5b_44db_ad83_1fc75b0dd5b3/2023-09-12-10-19-57631f71594b4e0c78649b8ece58c8f8.pdf"
+    }
+   ],
+   "tier": "SINGLE_SOURCE",
+   "note": "",
+   "code": "VP_AVICOLVAX_VET"
+  },
+  {
+   "brand": "Multimune K5",
+   "dis": [
+    "DUCK_CHOLERA"
+   ],
+   "groups": [
+    "CHICKEN_BROILER",
+    "CHICKEN_LAYER",
+    "DUCK_GENERAL"
+   ],
+   "mfr": "Ceva",
+   "mkt": "ACI",
+   "spec": "Killed fowl cholera vaccine",
+   "dose": "",
+   "route": "",
+   "store": "",
+   "srcs": [
+    {
+     "label": "DGDA ফর্মুলারি 2023",
+     "url": "https://dgda.portal.gov.bd/sites/default/files/files/dgda.portal.gov.bd/notices/66a7e74c_bc5b_44db_ad83_1fc75b0dd5b3/2023-09-12-10-19-57631f71594b4e0c78649b8ece58c8f8.pdf"
+    }
+   ],
+   "tier": "SINGLE_SOURCE",
+   "note": "",
+   "code": "VP_MULTIMUNE_K5"
+  },
+  {
+   "brand": "Bangla Fowl Cholera",
+   "dis": [
+    "DUCK_CHOLERA"
+   ],
+   "groups": [
+    "CHICKEN_BROILER",
+    "CHICKEN_LAYER",
+    "DUCK_GENERAL"
+   ],
+   "mfr": "FnF",
+   "mkt": "FnF",
+   "spec": "Killed fowl cholera vaccine",
+   "dose": "",
+   "route": "",
+   "store": "",
+   "srcs": [
+    {
+     "label": "DGDA ফর্মুলারি 2023",
+     "url": "https://dgda.portal.gov.bd/sites/default/files/files/dgda.portal.gov.bd/notices/66a7e74c_bc5b_44db_ad83_1fc75b0dd5b3/2023-09-12-10-19-57631f71594b4e0c78649b8ece58c8f8.pdf"
+    }
+   ],
+   "tier": "SINGLE_SOURCE",
+   "note": "",
+   "code": "VP_BANGLA_FOWL_CHOLERA"
+  },
+  {
+   "brand": "Bio-Cholera",
+   "dis": [
+    "DUCK_CHOLERA"
+   ],
+   "groups": [
+    "CHICKEN_BROILER",
+    "CHICKEN_LAYER",
+    "DUCK_GENERAL"
+   ],
+   "mfr": "Merial",
+   "mkt": "Advance Animal Science",
+   "spec": "Killed fowl cholera vaccine",
+   "dose": "",
+   "route": "",
+   "store": "",
+   "srcs": [
+    {
+     "label": "DGDA ফর্মুলারি 2023",
+     "url": "https://dgda.portal.gov.bd/sites/default/files/files/dgda.portal.gov.bd/notices/66a7e74c_bc5b_44db_ad83_1fc75b0dd5b3/2023-09-12-10-19-57631f71594b4e0c78649b8ece58c8f8.pdf"
+    }
+   ],
+   "tier": "SINGLE_SOURCE",
+   "note": "",
+   "code": "VP_BIO_CHOLERA"
+  },
+  {
+   "brand": "Livacox Q",
+   "dis": [
+    "COCCIDIOSIS"
+   ],
+   "groups": [
+    "CHICKEN_BROILER",
+    "CHICKEN_LAYER"
+   ],
+   "mfr": "Biopharm",
+   "mkt": "Advance Animal Science",
+   "spec": "Live coccidiosis vaccine (quadrivalent)",
+   "dose": "",
+   "route": "",
+   "store": "",
+   "srcs": [
+    {
+     "label": "DGDA ফর্মুলারি 2023",
+     "url": "https://dgda.portal.gov.bd/sites/default/files/files/dgda.portal.gov.bd/notices/66a7e74c_bc5b_44db_ad83_1fc75b0dd5b3/2023-09-12-10-19-57631f71594b4e0c78649b8ece58c8f8.pdf"
+    }
+   ],
+   "tier": "SINGLE_SOURCE",
+   "note": "",
+   "code": "VP_LIVACOX_Q"
+  },
+  {
+   "brand": "Livacox T",
+   "dis": [
+    "COCCIDIOSIS"
+   ],
+   "groups": [
+    "CHICKEN_BROILER",
+    "CHICKEN_LAYER"
+   ],
+   "mfr": "Biopharm",
+   "mkt": "Advance Animal Science",
+   "spec": "Live coccidiosis vaccine (trivalent)",
+   "dose": "",
+   "route": "",
+   "store": "",
+   "srcs": [
+    {
+     "label": "DGDA ফর্মুলারি 2023",
+     "url": "https://dgda.portal.gov.bd/sites/default/files/files/dgda.portal.gov.bd/notices/66a7e74c_bc5b_44db_ad83_1fc75b0dd5b3/2023-09-12-10-19-57631f71594b4e0c78649b8ece58c8f8.pdf"
+    }
+   ],
+   "tier": "SINGLE_SOURCE",
+   "note": "",
+   "code": "VP_LIVACOX_T"
+  },
+  {
+   "brand": "LRI Fowl Typhoid Vaccine",
+   "dis": [
+    "FOWL_TYPHOID"
+   ],
+   "groups": [
+    "CHICKEN_LAYER"
+   ],
+   "mfr": "LRI",
+   "mkt": "LRI (DLS)",
+   "spec": "Fowl typhoid / S. enteritidis vaccine",
+   "dose": "",
+   "route": "",
+   "store": "",
+   "srcs": [
+    {
+     "label": "DGDA ফর্মুলারি 2023",
+     "url": "https://dgda.portal.gov.bd/sites/default/files/files/dgda.portal.gov.bd/notices/66a7e74c_bc5b_44db_ad83_1fc75b0dd5b3/2023-09-12-10-19-57631f71594b4e0c78649b8ece58c8f8.pdf"
+    }
+   ],
+   "tier": "SINGLE_SOURCE",
+   "note": "",
+   "code": "VP_LRI_FOWL_TYPHOID_VACCINE"
+  },
+  {
+   "brand": "Nobilis SG 9R",
+   "dis": [
+    "FOWL_TYPHOID"
+   ],
+   "groups": [
+    "CHICKEN_LAYER"
+   ],
+   "mfr": "Intervet (MSD)",
+   "mkt": "",
+   "spec": "Fowl typhoid / S. enteritidis vaccine",
+   "dose": "",
+   "route": "",
+   "store": "",
+   "srcs": [
+    {
+     "label": "DGDA ফর্মুলারি 2023",
+     "url": "https://dgda.portal.gov.bd/sites/default/files/files/dgda.portal.gov.bd/notices/66a7e74c_bc5b_44db_ad83_1fc75b0dd5b3/2023-09-12-10-19-57631f71594b4e0c78649b8ece58c8f8.pdf"
+    }
+   ],
+   "tier": "SINGLE_SOURCE",
+   "note": "",
+   "code": "VP_NOBILIS_SG_9R"
+  },
+  {
+   "brand": "Layermune SE",
+   "dis": [
+    "FOWL_TYPHOID"
+   ],
+   "groups": [
+    "CHICKEN_LAYER"
+   ],
+   "mfr": "Ceva",
+   "mkt": "ACI",
+   "spec": "Fowl typhoid / S. enteritidis vaccine",
+   "dose": "",
+   "route": "",
+   "store": "",
+   "srcs": [
+    {
+     "label": "DGDA ফর্মুলারি 2023",
+     "url": "https://dgda.portal.gov.bd/sites/default/files/files/dgda.portal.gov.bd/notices/66a7e74c_bc5b_44db_ad83_1fc75b0dd5b3/2023-09-12-10-19-57631f71594b4e0c78649b8ece58c8f8.pdf"
+    }
+   ],
+   "tier": "SINGLE_SOURCE",
+   "note": "",
+   "code": "VP_LAYERMUNE_SE"
+  },
+  {
+   "brand": "Avipro Salmonella Vac E",
+   "dis": [
+    "FOWL_TYPHOID"
+   ],
+   "groups": [
+    "CHICKEN_LAYER"
+   ],
+   "mfr": "Elanco",
+   "mkt": "Elanco",
+   "spec": "Fowl typhoid / S. enteritidis vaccine",
+   "dose": "",
+   "route": "",
+   "store": "",
+   "srcs": [
+    {
+     "label": "DGDA ফর্মুলারি 2023",
+     "url": "https://dgda.portal.gov.bd/sites/default/files/files/dgda.portal.gov.bd/notices/66a7e74c_bc5b_44db_ad83_1fc75b0dd5b3/2023-09-12-10-19-57631f71594b4e0c78649b8ece58c8f8.pdf"
+    }
+   ],
+   "tier": "SINGLE_SOURCE",
+   "note": "",
+   "code": "VP_AVIPRO_SALMONELLA_VAC_E"
+  },
+  {
+   "brand": "Avipro Salmonella Duo",
+   "dis": [
+    "FOWL_TYPHOID"
+   ],
+   "groups": [
+    "CHICKEN_LAYER"
+   ],
+   "mfr": "Elanco",
+   "mkt": "Elanco",
+   "spec": "Fowl typhoid / S. enteritidis vaccine",
+   "dose": "",
+   "route": "",
+   "store": "",
+   "srcs": [
+    {
+     "label": "DGDA ফর্মুলারি 2023",
+     "url": "https://dgda.portal.gov.bd/sites/default/files/files/dgda.portal.gov.bd/notices/66a7e74c_bc5b_44db_ad83_1fc75b0dd5b3/2023-09-12-10-19-57631f71594b4e0c78649b8ece58c8f8.pdf"
+    }
+   ],
+   "tier": "SINGLE_SOURCE",
+   "note": "",
+   "code": "VP_AVIPRO_SALMONELLA_DUO"
+  },
+  {
+   "brand": "Nobilis MG Inac",
+   "dis": [
+    "MG"
+   ],
+   "groups": [
+    "CHICKEN_LAYER"
+   ],
+   "mfr": "Intervet (MSD)",
+   "mkt": "",
+   "spec": "Mycoplasma gallisepticum vaccine",
+   "dose": "",
+   "route": "",
+   "store": "",
+   "srcs": [
+    {
+     "label": "DGDA ফর্মুলারি 2023",
+     "url": "https://dgda.portal.gov.bd/sites/default/files/files/dgda.portal.gov.bd/notices/66a7e74c_bc5b_44db_ad83_1fc75b0dd5b3/2023-09-12-10-19-57631f71594b4e0c78649b8ece58c8f8.pdf"
+    }
+   ],
+   "tier": "SINGLE_SOURCE",
+   "note": "",
+   "code": "VP_NOBILIS_MG_INAC"
+  },
+  {
+   "brand": "Nobilis MG 6/85",
+   "dis": [
+    "MG"
+   ],
+   "groups": [
+    "CHICKEN_LAYER"
+   ],
+   "mfr": "Intervet (MSD)",
+   "mkt": "",
+   "spec": "Mycoplasma gallisepticum vaccine",
+   "dose": "",
+   "route": "",
+   "store": "",
+   "srcs": [
+    {
+     "label": "DGDA ফর্মুলারি 2023",
+     "url": "https://dgda.portal.gov.bd/sites/default/files/files/dgda.portal.gov.bd/notices/66a7e74c_bc5b_44db_ad83_1fc75b0dd5b3/2023-09-12-10-19-57631f71594b4e0c78649b8ece58c8f8.pdf"
+    }
+   ],
+   "tier": "SINGLE_SOURCE",
+   "note": "",
+   "code": "VP_NOBILIS_MG_6_85"
+  },
+  {
+   "brand": "Avipro MG F",
+   "dis": [
+    "MG"
+   ],
+   "groups": [
+    "CHICKEN_LAYER"
+   ],
+   "mfr": "Elanco",
+   "mkt": "Elanco",
+   "spec": "Mycoplasma gallisepticum vaccine",
+   "dose": "",
+   "route": "",
+   "store": "",
+   "srcs": [
+    {
+     "label": "DGDA ফর্মুলারি 2023",
+     "url": "https://dgda.portal.gov.bd/sites/default/files/files/dgda.portal.gov.bd/notices/66a7e74c_bc5b_44db_ad83_1fc75b0dd5b3/2023-09-12-10-19-57631f71594b4e0c78649b8ece58c8f8.pdf"
+    }
+   ],
+   "tier": "SINGLE_SOURCE",
+   "note": "",
+   "code": "VP_AVIPRO_MG_F"
+  },
+  {
+   "brand": "Avipro 104 MG Bacterin",
+   "dis": [
+    "MG"
+   ],
+   "groups": [
+    "CHICKEN_LAYER"
+   ],
+   "mfr": "Elanco",
+   "mkt": "Elanco",
+   "spec": "Mycoplasma gallisepticum vaccine",
+   "dose": "",
+   "route": "",
+   "store": "",
+   "srcs": [
+    {
+     "label": "DGDA ফর্মুলারি 2023",
+     "url": "https://dgda.portal.gov.bd/sites/default/files/files/dgda.portal.gov.bd/notices/66a7e74c_bc5b_44db_ad83_1fc75b0dd5b3/2023-09-12-10-19-57631f71594b4e0c78649b8ece58c8f8.pdf"
+    }
+   ],
+   "tier": "SINGLE_SOURCE",
+   "note": "",
+   "code": "VP_AVIPRO_104_MG_BACTERIN"
+  },
+  {
+   "brand": "Izovac MG Vet",
+   "dis": [
+    "MG"
+   ],
+   "groups": [
+    "CHICKEN_LAYER"
+   ],
+   "mfr": "Vaxxinova",
+   "mkt": "Renata",
+   "spec": "Mycoplasma gallisepticum vaccine",
+   "dose": "",
+   "route": "",
+   "store": "",
+   "srcs": [
+    {
+     "label": "DGDA ফর্মুলারি 2023",
+     "url": "https://dgda.portal.gov.bd/sites/default/files/files/dgda.portal.gov.bd/notices/66a7e74c_bc5b_44db_ad83_1fc75b0dd5b3/2023-09-12-10-19-57631f71594b4e0c78649b8ece58c8f8.pdf"
+    }
+   ],
+   "tier": "SINGLE_SOURCE",
+   "note": "",
+   "code": "VP_IZOVAC_MG_VET"
+  },
+  {
+   "brand": "PoulShot MG/F",
+   "dis": [
+    "MG"
+   ],
+   "groups": [
+    "CHICKEN_LAYER"
+   ],
+   "mfr": "CAVAC",
+   "mkt": "Pharma & Firm",
+   "spec": "Mycoplasma gallisepticum vaccine",
+   "dose": "",
+   "route": "",
+   "store": "",
+   "srcs": [
+    {
+     "label": "DGDA ফর্মুলারি 2023",
+     "url": "https://dgda.portal.gov.bd/sites/default/files/files/dgda.portal.gov.bd/notices/66a7e74c_bc5b_44db_ad83_1fc75b0dd5b3/2023-09-12-10-19-57631f71594b4e0c78649b8ece58c8f8.pdf"
+    }
+   ],
+   "tier": "SINGLE_SOURCE",
+   "note": "",
+   "code": "VP_POULSHOT_MG_F"
+  }
+ ]
+}

@@ -50,37 +50,23 @@ export class FeedRecommendationRepository {
   async getLivestockIntelligenceContext(
     livestockId: string,
   ): Promise<LivestockIntelligenceContext> {
-    const livestock = await prisma.livestock.findFirst({
-      where: { id: livestockId, deletedAt: null },
-      select: {
-        lactationNumber: true,
-        lastCalvingDate: true,
-      },
-    });
-
-    const healthRecords = await prisma.livestockHealthRecord.findMany({
-      where: { livestockId },
-      orderBy: { recordedDate: 'desc' },
+    const cases = await prisma.treatmentCase.findMany({
+      where: { animalId: livestockId },
+      orderBy: { createdAt: 'desc' },
       take: 5,
-      select: {
-        title: true,
-        diagnosis: true,
-        diseaseName: true,
-        symptoms: true,
-      },
+      select: { diagnosis: true, symptoms: true },
     });
 
     const keywords: string[] = [];
-    for (const rec of healthRecords) {
-      if (rec.diseaseName) keywords.push(rec.diseaseName);
+    for (const rec of cases) {
       if (rec.diagnosis) keywords.push(rec.diagnosis);
-      if (rec.title) keywords.push(rec.title);
       if (rec.symptoms) keywords.push(rec.symptoms);
     }
 
     return {
-      lactationNumber: livestock?.lactationNumber ?? null,
-      lastCalvingDate: livestock?.lastCalvingDate ?? null,
+      // The unified registry does not track lactation yet.
+      lactationNumber: null,
+      lastCalvingDate: null,
       estimatedDailyMilkLiters: null,
       recentDiseaseKeywords: keywords,
       budgetBdt: null,
@@ -97,7 +83,7 @@ export class FeedRecommendationRepository {
     return prisma.feedRecommendationLog.findFirst({
       where: {
         customerId,
-        livestockId,
+        animalId: livestockId,
         planDate,
         accepted: true,
       },
@@ -116,7 +102,7 @@ export class FeedRecommendationRepository {
     return prisma.feedRecommendationLog.create({
       data: {
         customer: { connect: { id: params.customerId } },
-        livestock: { connect: { id: params.livestockId } },
+        animal: { connect: { id: params.livestockId } },
         planDate: params.planDate,
         ruleVersion: params.ruleVersion,
         itemsJson: params.result.items,

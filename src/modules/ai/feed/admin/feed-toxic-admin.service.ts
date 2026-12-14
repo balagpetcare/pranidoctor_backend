@@ -1,6 +1,5 @@
 import { VkVersionStatus } from '../../../../generated/prisma/index.js';
 import { getPrisma } from '../../../../shared/database/prisma.js';
-import { FEED_ENTITY_TYPES } from '../../feed-knowledge/feed-knowledge.constants.js';
 import { getFeedKnowledgeGovernanceService } from '../../feed-knowledge/feed-knowledge-governance.service.js';
 import { recordFeedAdminAudit } from './feed-admin-audit.service.js';
 import { buildFeedEntityListWhere } from './feed-admin-list.query.js';

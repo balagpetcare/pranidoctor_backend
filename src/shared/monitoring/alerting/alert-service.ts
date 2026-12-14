@@ -16,7 +16,6 @@ import { AlertDeduplicator } from './alert-deduplicator.js';
 import {
   DEFAULT_RUNBOOK,
   type AlertEscalation,
-  type AlertSeverity,
   type ProductionAlertInput,
   type ProductionAlertPayload,
   severityToTier,

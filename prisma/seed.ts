@@ -271,6 +271,12 @@ async function main(): Promise<void> {
     `[seed] Feed catalog (Bangladesh): created=${feedCatalogResult.created}, updated=${feedCatalogResult.updated}`,
   );
 
+  const { seedAnimalCatalog } = await import("./seeds/animal_catalog.seed.js");
+  const animalCatalogResult = await seedAnimalCatalog();
+  console.log(
+    `[seed] Animal catalog: species added=${animalCatalogResult.species}, breeds added=${animalCatalogResult.breeds}`,
+  );
+
   await prisma.setting.upsert({
     where: { key: "app.name" },
     create: {

@@ -6,11 +6,13 @@ export class RiskScoringService {
   async computeFarmRisk(customerId: string, farmRef: string) {
     const prisma = getPrisma();
 
-    const livestock = await prisma.livestock.findMany({
-      where: { customerId, farmRef, deletedAt: null, lifecycleStatus: 'ACTIVE' },
+    const livestock = await prisma.animal.findMany({
+      where: { ownerId: customerId, farmId: farmRef, deletedAt: null, status: 'ACTIVE' },
       include: {
-        healthRecords: { orderBy: { recordedDate: 'desc' }, take: 3 },
-        vaccinations: true,
+        species: { select: { code: true } },
+        treatmentCases: { orderBy: { createdAt: 'desc' }, take: 3, select: { id: true, createdAt: true } },
+        vaccineRecords: true,
+        measurements: { where: { weightKg: { not: null } }, orderBy: { measuredAt: 'desc' }, take: 1 },
       },
     });
 
@@ -31,33 +33,27 @@ export class RiskScoringService {
       let animalHealth = 100;
       let mortalityRisk = 5;
 
-      if (animal.healthStatus === 'SICK') {
-        animalHealth -= 30;
-        mortalityRisk += 25;
-        factors.push({ factor: 'sick_animal', impact: 30, detail: animal.name });
-      } else if (animal.healthStatus === 'RECOVERING') {
-        animalHealth -= 15;
-        mortalityRisk += 10;
-      }
-
-      const recentIllness = animal.healthRecords.some(
-        (h) => h.recordType === 'DISEASE' || h.recordType === 'SYMPTOM',
+      // A treatment case in the last 30 days counts as recent illness.
+      const recentIllness = animal.treatmentCases.some(
+        (c) => Date.now() - c.createdAt.getTime() < 30 * 86_400_000,
       );
       if (recentIllness) {
         animalHealth -= 10;
         mortalityRisk += 8;
+        factors.push({ factor: 'recent_treatment', impact: 10, detail: animal.name ?? '' });
       }
 
-      const overdueVaccines = animal.vaccinations.filter(
-        (v) => v.status === 'SCHEDULED' && v.scheduledDate < new Date(),
+      const overdueVaccines = animal.vaccineRecords.filter(
+        (v) => v.status !== 'COMPLETED' && v.scheduledDate < new Date(),
       ).length;
       if (overdueVaccines > 0) {
         animalHealth -= overdueVaccines * 8;
         mortalityRisk += overdueVaccines * 5;
-        factors.push({ factor: 'overdue_vaccine', impact: overdueVaccines * 8, detail: animal.name });
+        factors.push({ factor: 'overdue_vaccine', impact: overdueVaccines * 8, detail: animal.name ?? '' });
       }
 
-      if (animal.weightKg != null && Number(animal.weightKg) < 50 && animal.species === 'COW') {
+      const lastWeight = animal.measurements[0]?.weightKg;
+      if (lastWeight != null && Number(lastWeight) < 50 && animal.species.code === 'COW') {
         mortalityRisk += 5;
       }
 

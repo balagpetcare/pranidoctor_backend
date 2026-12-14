@@ -1,5 +1,5 @@
 import type { Prisma } from '@/generated/prisma/client';
-import { FeedUnit, LivestockLifecycleStatus } from '@/generated/prisma/client';
+import { FeedUnit } from '@/generated/prisma/client';
 import { prisma } from '@/lib/prisma.js';
 
 function parseBusinessDate(value: string): Date {
@@ -8,12 +8,18 @@ function parseBusinessDate(value: string): Date {
 
 export class FeedAnalyticsRepository {
   async countLivestock(customerId: string, farmRef: string) {
-    const rows = await prisma.livestock.groupBy({
-      by: ['species', 'lifecycleStatus'],
-      where: { customerId, farmRef, deletedAt: null },
-      _count: { _all: true },
+    const animals = await prisma.animal.findMany({
+      where: { ownerId: customerId, farmId: farmRef, deletedAt: null },
+      select: { status: true, species: { select: { code: true } } },
     });
-    return rows;
+    const counts = new Map<string, { species: string; lifecycleStatus: string; _count: { _all: number } }>();
+    for (const a of animals) {
+      const key = `${a.species.code}|${a.status}`;
+      const row = counts.get(key) ?? { species: a.species.code, lifecycleStatus: a.status, _count: { _all: 0 } };
+      row._count._all += 1;
+      counts.set(key, row);
+    }
+    return [...counts.values()];
   }
 
   async sumFeedConsumptionCost(
@@ -124,12 +130,12 @@ export class FeedAnalyticsRepository {
   }
 
   async countActiveLivestock(customerId: string, farmRef: string) {
-    return prisma.livestock.count({
+    return prisma.animal.count({
       where: {
-        customerId,
-        farmRef,
+        ownerId: customerId,
+        farmId: farmRef,
         deletedAt: null,
-        lifecycleStatus: LivestockLifecycleStatus.ACTIVE,
+        status: 'ACTIVE',
       },
     });
   }

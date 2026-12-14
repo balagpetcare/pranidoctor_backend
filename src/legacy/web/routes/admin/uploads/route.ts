@@ -11,6 +11,12 @@ const adminSemenPurposeSchema = z.enum([
   MobileUploadPurpose.ADMIN_SEMEN_TEMPLATE_COVER,
   MobileUploadPurpose.ADMIN_SEMEN_TEMPLATE_GALLERY,
   MobileUploadPurpose.ADMIN_SEMEN_TEMPLATE_VIDEO,
+  MobileUploadPurpose.ADMIN_VACCINE_LABEL,
+  MobileUploadPurpose.ADMIN_DEWORM_LABEL,
+  MobileUploadPurpose.ADMIN_ANIMAL_BREED_IMAGE,
+  MobileUploadPurpose.ADMIN_PD_PRODUCT_IMAGE,
+  MobileUploadPurpose.ADMIN_PD_PRODUCT_VIDEO,
+  MobileUploadPurpose.ADMIN_PD_PRODUCT_DOCUMENT,
 ]);
 
 function publicBaseUrl(request: Request): string {

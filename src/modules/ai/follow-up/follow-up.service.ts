@@ -42,7 +42,7 @@ export class FollowUpService {
         actionBn: '৪৮ ঘণ্টা পর্যবেক্ষণ করুন; অবনতি হলে চিকিৎসক দেখান।',
         actionEn: 'Monitor for 48 hours; see a vet if worsening.',
         dueDate: due,
-        deepLink: params.livestockId ? `/livestock/${params.livestockId}` : '/ai',
+        deepLink: params.livestockId ? `/animals/${params.livestockId}` : '/ai',
       });
     } else {
       const due = new Date();
@@ -53,7 +53,7 @@ export class FollowUpService {
         actionBn: 'পশুর appetite ও সক্রিয়তা লক্ষ্য রাখুন।',
         actionEn: 'Watch appetite and activity levels.',
         dueDate: due,
-        deepLink: params.livestockId ? `/livestock/${params.livestockId}` : '/ai',
+        deepLink: params.livestockId ? `/animals/${params.livestockId}` : '/ai',
       });
     }
 
@@ -63,7 +63,7 @@ export class FollowUpService {
         data: omitUndefined({
           userId: params.userId,
           customerId: params.customerId,
-          livestockId: params.livestockId,
+          animalId: params.livestockId,
           sessionId: params.sessionId,
           ...s,
         }),

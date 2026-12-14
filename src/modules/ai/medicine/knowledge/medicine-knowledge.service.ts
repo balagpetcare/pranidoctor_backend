@@ -154,7 +154,7 @@ export class MedicineKnowledgeService {
 
   async getEligibleBrandsForGeneric(
     genericId: string,
-    options?: {
+    _options?: {
       region?: string | undefined;
       organizationId?: string | undefined;
     },

@@ -191,6 +191,38 @@ export const queueDefinitions: Record<string, QueueDefinition> = {
     },
   },
 
+  [QueueNames.PORTAL_AGGREGATES]: {
+    name: QueueNames.PORTAL_AGGREGATES,
+    defaultJobOptions: {
+      ...defaultJobOptions,
+      attempts: 3,
+      backoff: {
+        type: 'exponential',
+        delay: 5000,
+      },
+      priority: 8,
+    },
+    workerOptions: {
+      concurrency: 1,
+    },
+  },
+
+  [QueueNames.SUPPORT_LOCKS]: {
+    name: QueueNames.SUPPORT_LOCKS,
+    defaultJobOptions: {
+      ...defaultJobOptions,
+      attempts: 3,
+      backoff: {
+        type: 'exponential',
+        delay: 5000,
+      },
+      priority: 8,
+    },
+    workerOptions: {
+      concurrency: 1,
+    },
+  },
+
   [QueueNames.KNOWLEDGE_IMPORT]: {
     name: QueueNames.KNOWLEDGE_IMPORT,
     defaultJobOptions: {

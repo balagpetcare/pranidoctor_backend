@@ -6,13 +6,14 @@ import {
 
 const rec = (code: string, o: Partial<FeedIngredientRecord> & { dmPercent: number }): FeedIngredientRecord => ({ ingredientCode: code, nameBn: code, ...o });
 const KB: FeedIngredientRecord[] = [
-  rec('BD_RICE_STRAW', { dmPercent: 90, cpPercent: 3.5, tdnPercent: 45, ndfPercent: 75, meValueMjPerKg: 6.5, avgPriceBdtPerKg: 10 }),
-  rec('BD_NAPIER_GRASS', { dmPercent: 22, cpPercent: 9, tdnPercent: 55, ndfPercent: 65, meValueMjPerKg: 8.5, avgPriceBdtPerKg: 3 }),
-  rec('BD_MAIZE_SILAGE', { dmPercent: 32, cpPercent: 8, tdnPercent: 68, ndfPercent: 48, meValueMjPerKg: 10.8, avgPriceBdtPerKg: 15 }),
-  rec('BD_WHEAT_BRAN', { dmPercent: 89, cpPercent: 16, tdnPercent: 70, ndfPercent: 42, meValueMjPerKg: 10.5, avgPriceBdtPerKg: 38 }),
-  rec('BD_MAIZE_BROKEN', { dmPercent: 88, cpPercent: 9, tdnPercent: 82, ndfPercent: 12, meValueMjPerKg: 13, avgPriceBdtPerKg: 40 }),
-  rec('BD_MUSTARD_CAKE', { dmPercent: 90, cpPercent: 34, tdnPercent: 72, ndfPercent: 28, meValueMjPerKg: 11.5, avgPriceBdtPerKg: 45 }),
-  rec('BD_SOYBEAN_MEAL', { dmPercent: 90, cpPercent: 46, tdnPercent: 78, ndfPercent: 14, meValueMjPerKg: 12.5, avgPriceBdtPerKg: 75 }),
+  rec('BD_DCP', { dmPercent: 98, caPercent: 22, pPercent: 18, avgPriceBdtPerKg: 110 }),
+  rec('BD_RICE_STRAW', { dmPercent: 90, cpPercent: 3.5, tdnPercent: 45, ndfPercent: 75, caPercent: 0.2, pPercent: 0.08, meValueMjPerKg: 6.5, avgPriceBdtPerKg: 10 }),
+  rec('BD_NAPIER_GRASS', { dmPercent: 22, cpPercent: 9, tdnPercent: 55, ndfPercent: 65, caPercent: 0.5, pPercent: 0.2, meValueMjPerKg: 8.5, avgPriceBdtPerKg: 3 }),
+  rec('BD_MAIZE_SILAGE', { dmPercent: 32, cpPercent: 8, tdnPercent: 68, ndfPercent: 48, caPercent: 0.25, pPercent: 0.2, meValueMjPerKg: 10.8, avgPriceBdtPerKg: 15 }),
+  rec('BD_WHEAT_BRAN', { dmPercent: 89, cpPercent: 16, tdnPercent: 70, ndfPercent: 42, caPercent: 0.12, pPercent: 1.0, meValueMjPerKg: 10.5, avgPriceBdtPerKg: 38 }),
+  rec('BD_MAIZE_BROKEN', { dmPercent: 88, cpPercent: 9, tdnPercent: 82, ndfPercent: 12, caPercent: 0.03, pPercent: 0.3, meValueMjPerKg: 13, avgPriceBdtPerKg: 40 }),
+  rec('BD_MUSTARD_CAKE', { dmPercent: 90, cpPercent: 34, tdnPercent: 72, ndfPercent: 28, caPercent: 0.7, pPercent: 1.0, meValueMjPerKg: 11.5, avgPriceBdtPerKg: 45 }),
+  rec('BD_SOYBEAN_MEAL', { dmPercent: 90, cpPercent: 46, tdnPercent: 78, ndfPercent: 14, caPercent: 0.35, pPercent: 0.7, meValueMjPerKg: 12.5, avgPriceBdtPerKg: 75 }),
   rec('BD_SALT', { dmPercent: 99, avgPriceBdtPerKg: 30 }),
 ];
 

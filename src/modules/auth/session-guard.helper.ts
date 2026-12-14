@@ -14,7 +14,7 @@ export type JwtSessionPayload = {
 
 export async function assertJwtSessionActive(
   payload: JwtSessionPayload,
-  channel: AuthChannel | string,
+  _channel: AuthChannel | string,
   options?: { panel?: boolean },
 ): Promise<JwtSessionGuardResult> {
   if (!payload.sid) return 'legacy';

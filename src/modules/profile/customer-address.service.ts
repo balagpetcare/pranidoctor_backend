@@ -7,6 +7,8 @@ import {
   customerAddressJsonSchema,
   isProfileComplete,
   patchAddressBodySchema,
+  patchFullAddressBodySchema,
+  patchLocationBodySchema,
   readAreaLabel,
   type CustomerAddressJson,
 } from './customer-address.schema.js';
@@ -26,6 +28,16 @@ export type PatchMobileMeInput = {
     villageName?: string;
     line1?: string;
     postalCode?: string;
+  };
+  /** Full address (house/road details, postal code). Separate from the area hierarchy. */
+  fullAddress?: {
+    line1?: string;
+    postalCode?: string;
+  };
+  /** Live GPS position captured on the device. */
+  location?: {
+    latitude: number;
+    longitude: number;
   };
 };
 
@@ -67,6 +79,9 @@ export class CustomerAddressService {
     let nextAddress: CustomerAddressJson | undefined;
     let primaryVillageId: string | undefined | null;
     let primaryVillageName: string | undefined | null;
+    let locationData:
+      | { latitude: number; longitude: number; locationCapturedAt: Date }
+      | undefined;
 
     if (input.area !== undefined) {
       nextAddress = customerAddressJsonSchema.parse({
@@ -151,6 +166,43 @@ export class CustomerAddressService {
       }
     }
 
+    if (input.fullAddress !== undefined) {
+      const parsedFull = patchFullAddressBodySchema.safeParse(input.fullAddress);
+      if (!parsedFull.success) {
+        return {
+          ok: false,
+          httpStatus: 422,
+          code: 'VALIDATION_ERROR',
+          details: parsedFull.error.flatten(),
+        };
+      }
+      nextAddress = customerAddressJsonSchema.parse({
+        ...existingJson,
+        ...(nextAddress ?? {}),
+        ...(parsedFull.data.line1 !== undefined ? { line1: parsedFull.data.line1 } : {}),
+        ...(parsedFull.data.postalCode !== undefined
+          ? { postalCode: parsedFull.data.postalCode }
+          : {}),
+      });
+    }
+
+    if (input.location !== undefined) {
+      const parsedLoc = patchLocationBodySchema.safeParse(input.location);
+      if (!parsedLoc.success) {
+        return {
+          ok: false,
+          httpStatus: 422,
+          code: 'VALIDATION_ERROR',
+          details: parsedLoc.error.flatten(),
+        };
+      }
+      locationData = {
+        latitude: parsedLoc.data.latitude,
+        longitude: parsedLoc.data.longitude,
+        locationCapturedAt: new Date(),
+      };
+    }
+
     const profileCompletedAt =
       isProfileComplete({
         displayName: input.name ?? user.customerProfile.displayName,
@@ -175,7 +227,8 @@ export class CustomerAddressService {
         nextAddress !== undefined ||
         input.locale !== undefined ||
         primaryVillageId !== undefined ||
-        primaryVillageName !== undefined
+        primaryVillageName !== undefined ||
+        locationData !== undefined
       ) {
         await tx.customerProfile.update({
           where: { id: user.customerProfile!.id },
@@ -191,6 +244,7 @@ export class CustomerAddressService {
             ...(primaryVillageName !== undefined
               ? { primaryVillageName: primaryVillageName ?? null }
               : {}),
+            ...(locationData ?? {}),
             ...(profileCompletedAt !== undefined ? { profileCompletedAt } : {}),
           },
         });

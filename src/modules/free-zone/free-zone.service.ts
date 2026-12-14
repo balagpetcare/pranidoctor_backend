@@ -43,7 +43,10 @@ export async function getQuota(customerId: string) {
 }
 
 export type SubmitInput = {
-  animalId: string;
+  /** Optional: a registered animal is not needed to ask a free question. */
+  animalId?: string | undefined;
+  /** Used only when no animal is chosen, so the doctor knows what the question is about. */
+  speciesHint?: string | undefined;
   symptoms: string;
   description?: string | undefined;
   isEmergency: boolean;
@@ -53,8 +56,11 @@ export async function submitFreeQuestion(customerId: string, userId: string, inp
   const symptoms = input.symptoms.trim();
   if (symptoms.length < 5 || symptoms.length > 1000) return fail(422, 'VALIDATION_ERROR', 'উপসর্গ ৫ থেকে ১০০০ অক্ষরের মধ্যে লিখুন।');
   const prisma = getPrisma();
-  const animal = await prisma.animalProfile.findFirst({ where: { id: input.animalId, customerId, active: true }, select: { id: true } });
-  if (!animal) return fail(404, 'ANIMAL_NOT_FOUND', 'প্রাণীটি পাওয়া যায়নি।');
+  let animal: { id: string } | null = null;
+  if (input.animalId) {
+    animal = await prisma.animal.findFirst({ where: { id: input.animalId, ownerId: customerId, deletedAt: null, status: 'ACTIVE' }, select: { id: true } });
+    if (!animal) return fail(404, 'ANIMAL_NOT_FOUND', 'প্রাণীটি পাওয়া যায়নি।');
+  }
   const policy = await getFreeZonePolicy();
   if (!policy.enabled) return DISABLED();
 
@@ -89,12 +95,15 @@ export async function submitFreeQuestion(customerId: string, userId: string, inp
       return tx.serviceRequest.create({
         data: {
           customerId,
-          animalId: animal.id,
+          animalId: animal?.id ?? null,
           serviceCategoryId: category.id,
           serviceType: 'FREE_CONSULTATION',
           status: 'PENDING',
           problemOrSymptom: symptoms,
-          description: input.description?.trim() || null,
+          description:
+            [!animal && input.speciesHint?.trim() ? `প্রাণীর ধরন: ${input.speciesHint.trim()}` : '', input.description?.trim() ?? '']
+              .filter(Boolean)
+              .join('\n') || null,
           isEmergency: input.isEmergency,
           priority: input.isEmergency ? 'EMERGENCY' : 'NORMAL',
           deliveryMode: 'ONLINE_CONSULTATION',

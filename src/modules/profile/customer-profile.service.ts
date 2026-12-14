@@ -59,6 +59,11 @@ export type MobileMeDto = {
   coverPhotoUrl: string | null;
   coverPhotoThumbUrl: string | null;
   profileComplete?: boolean;
+  location?: {
+    latitude: number;
+    longitude: number;
+    capturedAt: string | null;
+  } | null;
 };
 
 export type EnsureCustomerProfileHints = {
@@ -110,6 +115,9 @@ export class CustomerProfileService {
       coverPhotoUrl: string | null;
       coverPhotoThumbUrl: string | null;
       primaryVillageId?: string | null;
+      latitude?: number | null;
+      longitude?: number | null;
+      locationCapturedAt?: Date | null;
     };
   }): MobileMeDto {
     const cp = user.customerProfile;
@@ -136,6 +144,14 @@ export class CustomerProfileService {
       coverPhotoUrl: cp.coverPhotoUrl,
       coverPhotoThumbUrl: cp.coverPhotoThumbUrl,
       profileComplete,
+      location:
+        cp.latitude != null && cp.longitude != null
+          ? {
+              latitude: cp.latitude,
+              longitude: cp.longitude,
+              capturedAt: cp.locationCapturedAt ? cp.locationCapturedAt.toISOString() : null,
+            }
+          : null,
       // Backward-compatible aliases for mobile clients
       avatarUrl: cp.profilePhotoUrl,
       avatarThumbUrl: cp.profilePhotoThumbUrl,

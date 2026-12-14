@@ -35,6 +35,20 @@ export const patchAddressBodySchema = z
   })
   .strict();
 
+export const patchFullAddressBodySchema = z
+  .object({
+    line1: z.string().trim().max(500).optional(),
+    postalCode: z.string().trim().max(20).optional(),
+  })
+  .strict();
+
+export const patchLocationBodySchema = z
+  .object({
+    latitude: z.number().min(-90).max(90),
+    longitude: z.number().min(-180).max(180),
+  })
+  .strict();
+
 export function readAreaLabel(addressJson: unknown): string | null {
   if (addressJson == null || typeof addressJson !== 'object' || Array.isArray(addressJson)) {
     return null;

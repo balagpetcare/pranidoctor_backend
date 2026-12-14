@@ -1,7 +1,6 @@
 import type { LivestockSpecies } from '../../../../generated/prisma/index.js';
 import { getTherapeuticClassificationService } from '../knowledge/therapeutic-classification.service.js';
 import { getGenericRegistryService } from '../knowledge/generic-registry.service.js';
-import { getBrandRegistryService } from '../knowledge/brand-registry.service.js';
 
 export type SafetyContext = {
   species: LivestockSpecies;
@@ -55,7 +54,6 @@ export class ComprehensiveSafetyEngine {
 
   private therapeuticClassification = getTherapeuticClassificationService();
   private genericRegistry = getGenericRegistryService();
-  private brandRegistry = getBrandRegistryService();
 
   /**
    * Perform comprehensive safety assessment for a medicine in given context
@@ -595,7 +593,7 @@ export class ComprehensiveSafetyEngine {
     return (guidelines[drugClass]?.[species] || 10) * weight; // mg/kg/day * weight
   }
 
-  private async findSpeciesAlternatives(genericId: string, species: LivestockSpecies): Promise<string[]> {
+  private async findSpeciesAlternatives(_genericId: string, _species: LivestockSpecies): Promise<string[]> {
     // This would query for alternative medicines approved for the species
     return ['Consult veterinarian for species-appropriate alternatives'];
   }
@@ -615,7 +613,7 @@ export class ComprehensiveSafetyEngine {
     return [];
   }
 
-  private async assessCumulativeEffects(genericCodes: string[]): Promise<string[]> {
+  private async assessCumulativeEffects(_genericCodes: string[]): Promise<string[]> {
     // This would assess cumulative toxicity, organ burden, etc.
     return []; // Simplified for now
   }

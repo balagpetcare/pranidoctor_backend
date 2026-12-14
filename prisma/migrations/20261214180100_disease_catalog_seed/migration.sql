@@ -1,0 +1,26 @@
+-- Starter disease catalogue (common and notifiable). Rows are unverified until an admin saves them in the catalogue page.
+INSERT INTO "DiseaseCatalog" ("id","code","nameBn","nameEn","speciesGroups","isNotifiable","category","isActive","updatedAt") VALUES
+  ('dz_fmd','FMD','ক্ষুরা রোগ','Foot and mouth disease',ARRAY['cattle','buffalo','goat','sheep']::TEXT[],true,'VIRAL',true,CURRENT_TIMESTAMP),
+  ('dz_anthrax','ANTHRAX','তড়কা','Anthrax',ARRAY['cattle','buffalo','goat','sheep']::TEXT[],true,'BACTERIAL',true,CURRENT_TIMESTAMP),
+  ('dz_hs','HS','গলাফুলা রোগ','Haemorrhagic septicaemia',ARRAY['cattle','buffalo']::TEXT[],true,'BACTERIAL',true,CURRENT_TIMESTAMP),
+  ('dz_bq','BQ','বাদলা','Black quarter',ARRAY['cattle','buffalo','goat','sheep']::TEXT[],true,'BACTERIAL',true,CURRENT_TIMESTAMP),
+  ('dz_ppr','PPR','পিপিআর','Peste des petits ruminants',ARRAY['goat','sheep']::TEXT[],true,'VIRAL',true,CURRENT_TIMESTAMP),
+  ('dz_lsd','LSD','লাম্পি স্কিন ডিজিজ','Lumpy skin disease',ARRAY['cattle','buffalo']::TEXT[],true,'VIRAL',true,CURRENT_TIMESTAMP),
+  ('dz_brucellosis','BRUCELLOSIS','ব্রুসেলোসিস','Brucellosis',ARRAY['cattle','buffalo','goat','sheep']::TEXT[],true,'BACTERIAL',true,CURRENT_TIMESTAMP),
+  ('dz_rabies','RABIES','জলাতঙ্ক','Rabies',ARRAY['cattle','goat','sheep','dog','cat']::TEXT[],true,'VIRAL',true,CURRENT_TIMESTAMP),
+  ('dz_bird_flu','BIRD_FLU','বার্ড ফ্লু','Avian influenza',ARRAY['poultry']::TEXT[],true,'VIRAL',true,CURRENT_TIMESTAMP),
+  ('dz_ranikhet','RANIKHET','রানীক্ষেত','Newcastle disease',ARRAY['poultry']::TEXT[],true,'VIRAL',true,CURRENT_TIMESTAMP),
+  ('dz_gumboro','GUMBORO','গামবোরো','Infectious bursal disease',ARRAY['poultry']::TEXT[],false,'VIRAL',true,CURRENT_TIMESTAMP),
+  ('dz_mastitis','MASTITIS','ওলান প্রদাহ','Mastitis',ARRAY['cattle','buffalo','goat']::TEXT[],false,'OTHER',true,CURRENT_TIMESTAMP),
+  ('dz_bloat','BLOAT','পেট ফাঁপা','Bloat',ARRAY['cattle','buffalo','goat','sheep']::TEXT[],false,'METABOLIC',true,CURRENT_TIMESTAMP),
+  ('dz_acidosis','ACIDOSIS','অ্যাসিডোসিস','Rumen acidosis',ARRAY['cattle','buffalo','goat','sheep']::TEXT[],false,'METABOLIC',true,CURRENT_TIMESTAMP),
+  ('dz_milk_fever','MILK_FEVER','দুগ্ধজ্বর','Milk fever (hypocalcaemia)',ARRAY['cattle','buffalo']::TEXT[],false,'METABOLIC',true,CURRENT_TIMESTAMP),
+  ('dz_ketosis','KETOSIS','কিটোসিস','Ketosis',ARRAY['cattle','buffalo']::TEXT[],false,'METABOLIC',true,CURRENT_TIMESTAMP),
+  ('dz_diarrhea','DIARRHEA','ডায়রিয়া','Diarrhoea',ARRAY[]::TEXT[],false,'OTHER',true,CURRENT_TIMESTAMP),
+  ('dz_pneumonia','PNEUMONIA','নিউমোনিয়া','Pneumonia',ARRAY[]::TEXT[],false,'OTHER',true,CURRENT_TIMESTAMP),
+  ('dz_endoparasite','ENDOPARASITE','অন্তঃপরজীবী সংক্রমণ','Endoparasitic infestation',ARRAY[]::TEXT[],false,'PARASITIC',true,CURRENT_TIMESTAMP),
+  ('dz_ectoparasite','ECTOPARASITE','বহিঃপরজীবী সংক্রমণ','Ectoparasitic infestation',ARRAY[]::TEXT[],false,'PARASITIC',true,CURRENT_TIMESTAMP),
+  ('dz_retained_placenta','RETAINED_PLACENTA','ফুল না পড়া','Retained placenta',ARRAY['cattle','buffalo','goat']::TEXT[],false,'REPRODUCTIVE',true,CURRENT_TIMESTAMP),
+  ('dz_repeat_breeder','REPEAT_BREEDER','বারবার গরম হওয়া (রিপিট ব্রিডার)','Repeat breeding',ARRAY['cattle','buffalo']::TEXT[],false,'REPRODUCTIVE',true,CURRENT_TIMESTAMP),
+  ('dz_anestrus','ANESTRUS','গরম না হওয়া','Anoestrus',ARRAY['cattle','buffalo']::TEXT[],false,'REPRODUCTIVE',true,CURRENT_TIMESTAMP)
+ON CONFLICT ("code") DO NOTHING;

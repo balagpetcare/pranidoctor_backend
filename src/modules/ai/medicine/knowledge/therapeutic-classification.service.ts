@@ -1,6 +1,5 @@
 import type { LivestockSpecies } from '../../../../generated/prisma/index.js';
 import { getPrisma } from '../../../../shared/database/prisma.js';
-import type { MedicineGenericView } from '../medicine.types.js';
 
 /**
  * Species groups used by the therapeutic tables (they are written per group, e.g. POULTRY, not per Prisma enum value).
@@ -436,9 +435,9 @@ export class TherapeuticClassificationService {
   }
 
   private async getContraindications(
-    genericCode?: string, 
+    _genericCode?: string, 
     drugClass?: string | null, 
-    therapeuticClass?: string | null
+    _therapeuticClass?: string | null
   ): Promise<ContraindicationRule[]> {
     // In production, this would query a comprehensive contraindications database
     // For now, returning common contraindication patterns
@@ -472,7 +471,7 @@ export class TherapeuticClassificationService {
   }
 
   private async getWithdrawalRules(
-    genericCode?: string, 
+    _genericCode?: string, 
     drugClass?: string | null
   ): Promise<WithdrawalRule[]> {
     // In production, this would query regulatory databases

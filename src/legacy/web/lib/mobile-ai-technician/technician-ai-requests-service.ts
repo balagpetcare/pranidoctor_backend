@@ -9,6 +9,7 @@ import {
   technicianCoversRequestLocation,
 } from "@/lib/mobile-ai-services/ai-services-service";
 import type { CompleteAiServiceRequestBody } from "@/lib/mobile-ai-technician/technician-ai-requests-schemas";
+import { checkBatchForService, isSemenBatchRequired } from "@/lib/mobile-ai-technician/semen-batch-service";
 import type { ListTechnicianAiRequestsQuery } from "@/lib/mobile-ai-technician/technician-ai-requests-schemas";
 
 const technicianRequestInclude = {
@@ -358,6 +359,23 @@ export async function completeTechnicianAiServiceRequest(params: {
   const paymentStatus =
     params.body.paymentStatus ?? row.paymentStatus ?? undefined;
 
+  let batch: { id: string; semenProviderId: string; bullId: string | null; batchNo: string } | null = null;
+  if (params.body.semenBatchId) {
+    const tech = await prisma.aiTechnicianProfile.findUnique({
+      where: { id: params.technicianProfileId },
+      select: { userId: true },
+    });
+    const check = await checkBatchForService(
+      tech?.userId ?? "",
+      params.body.semenBatchId,
+      new Date(params.body.serviceDate),
+    );
+    if (!check.ok) return { ok: false as const, code: check.code };
+    batch = check.batch;
+  } else if (isSemenBatchRequired()) {
+    return { ok: false as const, code: "BATCH_REQUIRED" as const };
+  }
+
   const result = await prisma.$transaction(async (tx) => {
     const record = await tx.aiServiceRecord.create({
       data: {
@@ -368,7 +386,12 @@ export async function completeTechnicianAiServiceRequest(params: {
         animalType: params.body.animalType,
         serviceNote: params.body.serviceNote.trim(),
         breedOrSemenType: params.body.breedOrSemenType?.trim() || null,
-        semenBatch: params.body.semenBatch?.trim() || null,
+        semenBatch: batch?.batchNo ?? (params.body.semenBatch?.trim() || null),
+        semenProviderId: batch?.semenProviderId ?? null,
+        semenBatchId: batch?.id ?? null,
+        semenBullId: batch?.bullId ?? null,
+        strawId: params.body.strawId?.trim() || null,
+        strawCount: params.body.strawCount ?? null,
         heatObservation: params.body.heatObservation?.trim() || null,
         inseminationTime: params.body.inseminationTime
           ? new Date(params.body.inseminationTime)

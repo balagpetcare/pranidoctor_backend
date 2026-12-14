@@ -66,6 +66,21 @@ export const VERIFIED_COMPOSITION: Record<string, VerifiedComposition> = {
 /** Ingredients that are new to the seed (not in the original 24). */
 export const VERIFIED_NEW_INGREDIENTS = [
   {
+    ingredientCode: 'BD_NATIVE_GRASS',
+    localNamesBn: ['দেশি কাঁচা ঘাস', 'দেশীয় ঘাস', 'দেশি ঘাস', 'মাঠের ঘাস'],
+    localNamesEn: ['Native green grass', 'Local field grass'],
+    titleBn: 'দেশি কাঁচা ঘাস',
+    titleEn: 'Native green grass (mixed local field grass), fresh',
+    // Same nutrient values as the ordinary field grass (BD_BERMUDA_GRASS proxy).
+    dmPercent: 31.3, cpPercent: 9.8, ndfPercent: 66.7, adfPercent: 36.7, caPercent: 0.45, pPercent: 0.22, meValueMjPerKg: 8.1,
+    tdnPercent: tdnFromMe(8.1),
+    bdAvailability: 'WIDELY_AVAILABLE' as const,
+    priceVolatility: 'STABLE' as const,
+    maxInclusions: [],
+    avgPriceBdtPerKg: 0,
+    sourceAttributions: [`EVIDENCE:PROXY`, `Same nutrient values as ordinary grass (Feedipedia node 11847 Bermuda grass fresh, proxy for mixed local field grass)`, `ACCESSED:${ACCESSED}`],
+  },
+  {
     ingredientCode: 'BD_PARA_GRASS',
     localNamesBn: ['পারা ঘাস', 'para ঘাস'],
     localNamesEn: ['Para Grass', 'Brachiaria mutica'],

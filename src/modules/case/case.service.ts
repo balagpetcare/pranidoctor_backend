@@ -15,7 +15,7 @@ const DOCTOR_CLINICAL_REQUEST_STATUSES: ServiceRequestStatus[] = [
 ];
 
 export type DoctorClinicalAccessResult =
-  | { ok: 'ALLOWED'; animalId: string; status: ServiceRequestStatus }
+  | { ok: 'ALLOWED'; animalId: string | null; status: ServiceRequestStatus }
   | { ok: 'NOT_FOUND' }
   | { ok: 'INVALID_STATUS'; status: ServiceRequestStatus };
 

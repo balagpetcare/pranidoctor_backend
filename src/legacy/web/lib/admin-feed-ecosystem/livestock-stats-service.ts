@@ -1,4 +1,3 @@
-import { LivestockLifecycleStatus } from '@/generated/prisma/client';
 import { prisma } from '@/lib/prisma.js';
 
 export type PlatformLivestockStats = {
@@ -20,44 +19,30 @@ export async function adminGetPlatformLivestockStats(): Promise<PlatformLivestoc
   since.setUTCDate(since.getUTCDate() - 30);
   since.setUTCHours(0, 0, 0, 0);
 
-  const [
-    totalAll,
-    totalActive,
-    speciesGroups,
-    purposeGroups,
-    healthGroups,
-    healthRecordsCount,
-    vaccinationsPending,
-    recentByDay,
-  ] = await Promise.all([
-    prisma.livestock.count(),
-    prisma.livestock.count({ where: { lifecycleStatus: LivestockLifecycleStatus.ACTIVE } }),
-    prisma.livestock.groupBy({
-      by: ['species'],
-      _count: { _all: true },
-      where: { lifecycleStatus: LivestockLifecycleStatus.ACTIVE },
-    }),
-    prisma.livestock.groupBy({
-      by: ['purpose'],
-      _count: { _all: true },
-      where: { lifecycleStatus: LivestockLifecycleStatus.ACTIVE },
-    }),
-    prisma.livestock.groupBy({
-      by: ['healthStatus'],
-      _count: { _all: true },
-      where: { lifecycleStatus: LivestockLifecycleStatus.ACTIVE },
-    }),
-    prisma.livestockHealthRecord.count({
-      where: { recordedDate: { gte: since } },
-    }),
-    prisma.livestockVaccination.count({
-      where: { status: 'SCHEDULED', scheduledDate: { lte: new Date() } },
-    }),
-    prisma.livestock.findMany({
-      where: { createdAt: { gte: since } },
-      select: { createdAt: true },
-    }),
-  ]);
+  const [totalAll, totalActive, speciesRows, kindGroups, healthRecordsCount, vaccinationsPending, recentByDay] =
+    await Promise.all([
+      prisma.animal.count({ where: { deletedAt: null } }),
+      prisma.animal.count({ where: { deletedAt: null, status: 'ACTIVE' } }),
+      prisma.animal.findMany({
+        where: { deletedAt: null, status: 'ACTIVE' },
+        select: { species: { select: { code: true } } },
+      }),
+      prisma.animal.groupBy({
+        by: ['kind'],
+        _count: { _all: true },
+        where: { deletedAt: null, status: 'ACTIVE' },
+      }),
+      prisma.healthEvent.count({ where: { createdAt: { gte: since }, animalId: { not: null } } }),
+      prisma.vaccineRecord.count({
+        where: { animalId: { not: null }, status: { not: 'COMPLETED' }, scheduledDate: { lte: new Date() } },
+      }),
+      prisma.animal.findMany({
+        where: { createdAt: { gte: since }, deletedAt: null },
+        select: { createdAt: true },
+      }),
+    ]);
+  const speciesCounts = new Map<string, number>();
+  for (const r of speciesRows) speciesCounts.set(r.species.code, (speciesCounts.get(r.species.code) ?? 0) + 1);
 
   const recentRegistrationsMap = new Map<string, number>();
   for (const row of recentByDay) {
@@ -71,20 +56,11 @@ export async function adminGetPlatformLivestockStats(): Promise<PlatformLivestoc
       active: totalActive,
       archived: totalAll - totalActive,
     },
-    bySpecies: speciesGroups.map((g) => ({
-      species: g.species,
-      count: g._count._all,
-    })),
-    byPurpose: purposeGroups
-      .filter((g) => g.purpose != null)
-      .map((g) => ({
-        purpose: g.purpose!,
-        count: g._count._all,
-      })),
-    byHealthStatus: healthGroups.map((g) => ({
-      healthStatus: g.healthStatus,
-      count: g._count._all,
-    })),
+    bySpecies: [...speciesCounts.entries()].map(([species, count]) => ({ species, count })),
+    // The registry has two kinds (LARGE / PET) in place of the old purpose field.
+    byPurpose: kindGroups.map((g) => ({ purpose: g.kind, count: g._count._all })),
+    // Health status is no longer stored on the animal.
+    byHealthStatus: [],
     healthRecordsLast30Days: healthRecordsCount,
     vaccinationsPending,
     recentRegistrations: [...recentRegistrationsMap.entries()].map(([date, count]) => ({

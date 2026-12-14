@@ -1,3 +1,4 @@
+import { toAnimalBrief } from "@/lib/animal-registry/mapper";
 import type { Prisma } from '@/generated/prisma/client';
 import { PrescriptionStatus } from '@/generated/prisma/client';
 
@@ -25,8 +26,8 @@ const listInclude = {
     select: {
       id: true,
       name: true,
-      species: true,
-      animalType: true,
+      kind: true,
+      species: { select: { code: true, labelBn: true } },
     },
   },
   doctor: {
@@ -116,7 +117,7 @@ type PrescriptionDetailRow = Prisma.PrescriptionGetPayload<{
 
 export type AdminPrescriptionListItemDto = DoctorPrescriptionSummaryDto & {
   serviceRequestId: string;
-  animalId: string;
+  animalId: string | null;
   doctorId: string | null;
   aiTechnicianId: string | null;
   updatedAt: string;
@@ -125,9 +126,9 @@ export type AdminPrescriptionListItemDto = DoctorPrescriptionSummaryDto & {
     name: string;
     species: string;
     animalType: string | null;
-  };
-  doctor: { id: string; displayName: string } | null;
-  aiTechnician: { id: string; displayName: string } | null;
+  } | null;
+  doctor: { id: string; displayName: string | null } | null;
+  aiTechnician: { id: string; displayName: string | null } | null;
   customer: {
     id: string;
     displayName: string;
@@ -155,14 +156,14 @@ export type AdminTreatmentCaseRefDto = {
 export type AdminPrescriptionDetailDto = {
   prescription: DoctorPrescriptionSummaryDto & {
     serviceRequestId: string;
-    animalId: string;
+    animalId: string | null;
     doctorId: string | null;
     aiTechnicianId: string | null;
     updatedAt: string;
   };
   items: DoctorPrescriptionSummaryDto['items'];
-  doctor: { id: string; displayName: string } | null;
-  aiTechnician: { id: string; displayName: string } | null;
+  doctor: { id: string; displayName: string | null } | null;
+  aiTechnician: { id: string; displayName: string | null } | null;
   patient: {
     id: string;
     displayName: string;
@@ -228,7 +229,7 @@ function toListItemDto(row: PrescriptionListRow): AdminPrescriptionListItemDto {
     doctorId: row.doctorId,
     aiTechnicianId: row.aiTechnicianId,
     updatedAt: row.updatedAt.toISOString(),
-    animal: row.animal,
+    animal: toAnimalBrief(row.animal),
     doctor: row.doctor,
     aiTechnician: row.aiTechnician,
     customer: {
@@ -281,7 +282,7 @@ function toDetailDto(row: PrescriptionDetailRow): AdminPrescriptionDetailDto {
       phone: customer.user.phone,
       email: customer.user.email,
     },
-    animal: row.animal,
+    animal: toAnimalBrief(row.animal),
     serviceRequest: {
       id: sr.id,
       status: sr.status,

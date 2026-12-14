@@ -1,3 +1,4 @@
+import type { Prisma } from '@/generated/prisma/client';
 /** Canonical AI disclaimer tiers — docs/compliance/ai/ai-disclaimer-plan.md */
 
 export const AI_DISCLAIMER_SETTING_KEY = 'mobile.ai.disclaimer.config';
@@ -103,13 +104,13 @@ export function parseAiDisclaimerConfigJson(j: unknown): AiDisclaimerConfig {
 
 export function aiDisclaimerConfigToSettingJson(
   config: AiDisclaimerConfig,
-): Record<string, unknown> {
+): Prisma.InputJsonObject {
   return {
     contentVersion: config.contentVersion,
     enforceAcceptance: config.enforceAcceptance,
     banner: config.banner,
     contextual: config.contextual,
-  };
+  } as unknown as Prisma.InputJsonObject;
 }
 
 export type AiDisclaimerLocale = 'en' | 'bn';

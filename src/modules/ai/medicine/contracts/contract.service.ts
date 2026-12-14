@@ -96,21 +96,23 @@ export class ContractService {
     if (params?.contractType) where.contractType = params.contractType;
     if (params?.sponsorCompanyId) where.sponsorCompanyId = params.sponsorCompanyId;
     if (params?.organizationId) where.organizationId = params.organizationId;
+    // Each OR group goes into AND so a text search can never replace the "currently effective" date window.
+    const and: Prisma.MedicineContractWhereInput[] = [];
     if (params?.activeOnly) {
       where.status = 'ACTIVE';
       where.effectiveFrom = { lte: new Date() };
-      where.OR = [
-        { effectiveUntil: null },
-        { effectiveUntil: { gte: new Date() } },
-      ];
+      and.push({ OR: [{ effectiveUntil: null }, { effectiveUntil: { gte: new Date() } }] });
     }
     if (params?.search) {
-      where.OR = [
-        { titleEn: { contains: params.search, mode: 'insensitive' } },
-        { titleBn: { contains: params.search, mode: 'insensitive' } },
-        { contractCode: { contains: params.search, mode: 'insensitive' } },
-      ];
+      and.push({
+        OR: [
+          { titleEn: { contains: params.search, mode: 'insensitive' } },
+          { titleBn: { contains: params.search, mode: 'insensitive' } },
+          { contractCode: { contains: params.search, mode: 'insensitive' } },
+        ],
+      });
     }
+    if (and.length > 0) where.AND = and;
 
     const [rows, total] = await Promise.all([
       prisma.medicineContract.findMany({

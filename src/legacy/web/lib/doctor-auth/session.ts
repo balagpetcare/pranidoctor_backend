@@ -1,7 +1,7 @@
 import { cookies } from "next/headers";
 
-import { DOCTOR_SESSION_COOKIE } from "./constants";
-import { verifyDoctorToken, type DoctorJwtPayload } from "./jwt";
+import { DOCTOR_SESSION_COOKIE } from "./constants.js";
+import { verifyDoctorToken, type DoctorJwtPayload } from "./jwt.js";
 
 export async function getDoctorSession(): Promise<DoctorJwtPayload | null> {
   const jar = await cookies();

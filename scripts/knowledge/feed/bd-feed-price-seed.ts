@@ -43,6 +43,7 @@ export const PRICES: Row[] = [
   { code: 'BD_SORGHUM_GREEN', price: 3.5, kind: 'ESTIMATE', note: 'fresh, mostly own-grown' },
   { code: 'BD_MAIZE_GREEN', price: 4, kind: 'ESTIMATE', note: 'fresh, mostly own-grown/seasonal' },
   { code: 'BD_BERMUDA_GRASS', price: 2, kind: 'ESTIMATE', note: 'field grass; usually own-collected' },
+  { code: 'BD_NATIVE_GRASS', price: 2, kind: 'ESTIMATE', note: 'native field grass; usually own-collected' },
   { code: 'BD_RICE_STRAW', price: 8, kind: 'ESTIMATE', note: 'as-fed, seasonal/regional; farmers usually enter their own' },
   { code: 'BD_NAPIER_GRASS', price: 3, kind: 'ESTIMATE', note: 'fresh, mostly own-grown; farmers usually enter their own' },
   { code: 'BD_PARA_GRASS', price: 3, kind: 'ESTIMATE', note: 'fresh, mostly own-grown; farmers usually enter their own' },

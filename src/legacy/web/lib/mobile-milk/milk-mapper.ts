@@ -15,13 +15,13 @@ export type MilkRecordJsonDto = {
 };
 
 export function toMilkRecordJsonDto(
-  row: MilkRecord & { animal: { name: string } },
+  row: MilkRecord & { animal: { name: string | null } },
 ): MilkRecordJsonDto {
   return {
     id: row.id,
     customerId: row.customerId,
     animalId: row.animalId,
-    animalName: row.animal.name,
+    animalName: row.animal.name ?? "",
     farmRef: row.farmRef,
     recordedDate: row.recordedDate.toISOString().slice(0, 10),
     session: row.session,

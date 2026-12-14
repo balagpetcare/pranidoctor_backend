@@ -3,7 +3,7 @@
  *
  * Invariants (test enforced):
  *  - Only clinically eligible products (VERIFIED, active, registration not expired, matches
- *    disease + group) are ever considered. A sponsor can NEVER make an ineligible product appear.
+ *    disease + group, and safe for the animal's pregnancy/lactation state) are ever considered. A sponsor can NEVER make an ineligible product appear.
  *  - Sponsorship only changes ORDER among eligible products.
  *  - Customer/vet views contain brand first and generic below, and no sponsor fields at all.
  */
@@ -22,7 +22,22 @@ export interface ProductCandidate {
   verification: 'UNVERIFIED' | 'VERIFIED' | 'WITHDRAWN';
   isActive: boolean;
   registrationExpiryKey: DateKey | null;
+  /** Label policy for pregnant / lactating animals. UNKNOWN is fail-safe (blocks). */
+  pregnancyPolicy: ReproPolicy;
+  lactationPolicy: ReproPolicy;
+  /** Where the product can be obtained (admin-entered); omitted/empty = unknown. */
+  availabilityChannels?: string[];
+  availabilityNoteBn?: string | null;
+  /** UploadedFile ids of the pack / label photos; the first is the cover shown to farmers. */
+  labelImageFileIds?: string[];
 }
+
+export const AVAILABILITY_CHANNELS = ['LOCAL_SHOP', 'GOVT_FACILITY', 'VET_CLINIC', 'COMPANY_DEALER'] as const;
+export const cleanChannels = (v: readonly string[] | null | undefined): string[] => AVAILABILITY_CHANNELS.filter((c) => v?.includes(c));
+
+export type ReproPolicy = 'ALLOWED' | 'DEFER' | 'CONTRAINDICATED' | 'UNKNOWN';
+export const REPRO_POLICIES: readonly ReproPolicy[] = ['ALLOWED', 'DEFER', 'CONTRAINDICATED', 'UNKNOWN'];
+export const normalizeReproPolicy = (v: string | null | undefined): ReproPolicy => (REPRO_POLICIES.includes(v as ReproPolicy) ? (v as ReproPolicy) : 'UNKNOWN');
 
 export interface SponsorshipRow {
   productId: string;
@@ -39,9 +54,24 @@ export interface RankContext {
   todayKey: DateKey;
   /** Subject's region code, if known; sponsorships with a region scope only apply inside it. */
   regionCode: string | null;
+  /** The animal's reproductive state. Anything but NOT_PREGNANT / NOT_APPLICABLE is treated as a risk. */
+  reproductiveState: 'PREGNANT' | 'NOT_PREGNANT' | 'NOT_APPLICABLE' | 'UNKNOWN';
+  lactationState: 'LACTATING' | 'NOT_LACTATING' | 'NOT_APPLICABLE' | 'UNKNOWN';
 }
 
-export type IneligibleReason = 'NOT_VERIFIED' | 'INACTIVE' | 'REGISTRATION_EXPIRED' | 'DISEASE_MISMATCH' | 'GROUP_MISMATCH';
+export type IneligibleReason = 'NOT_VERIFIED' | 'INACTIVE' | 'REGISTRATION_EXPIRED' | 'DISEASE_MISMATCH' | 'GROUP_MISMATCH' | 'PREGNANCY_RESTRICTED' | 'LACTATION_RESTRICTED';
+
+/**
+ * Strict reproductive gate. A product passes for a pregnant / lactating / UNKNOWN-state animal ONLY when its
+ * label policy is explicitly ALLOWED. DEFER, CONTRAINDICATED and an unset (UNKNOWN) policy all block.
+ */
+export function reproductiveBlock(p: Pick<ProductCandidate, 'pregnancyPolicy' | 'lactationPolicy'>, ctx: Pick<RankContext, 'reproductiveState' | 'lactationState'>): 'PREGNANCY_RESTRICTED' | 'LACTATION_RESTRICTED' | null {
+  const preg = ctx.reproductiveState;
+  if (preg !== 'NOT_PREGNANT' && preg !== 'NOT_APPLICABLE' && p.pregnancyPolicy !== 'ALLOWED') return 'PREGNANCY_RESTRICTED';
+  const lact = ctx.lactationState;
+  if (lact !== 'NOT_LACTATING' && lact !== 'NOT_APPLICABLE' && p.lactationPolicy !== 'ALLOWED') return 'LACTATION_RESTRICTED';
+  return null;
+}
 
 export function ineligibleReason(p: ProductCandidate, ctx: RankContext): IneligibleReason | null {
   if (p.verification !== 'VERIFIED') return 'NOT_VERIFIED';
@@ -49,7 +79,7 @@ export function ineligibleReason(p: ProductCandidate, ctx: RankContext): Ineligi
   if (p.registrationExpiryKey && p.registrationExpiryKey < ctx.todayKey) return 'REGISTRATION_EXPIRED';
   if (!p.diseaseCodes.includes(ctx.diseaseCode)) return 'DISEASE_MISMATCH';
   if (!p.groupCodes.includes(ctx.groupCode)) return 'GROUP_MISMATCH';
-  return null;
+  return reproductiveBlock(p, ctx);
 }
 
 function activeBoost(rows: SponsorshipRow[], productId: string, ctx: RankContext): number {
@@ -99,6 +129,10 @@ export interface ProductView {
   /** Shown below the brand. */
   genericName: { bn: string; en: string };
   companyNameBn: string | null;
+  /** Where to get it; channels empty = not known yet (the app then shows a general hint). */
+  availability: { channels: string[]; noteBn: string | null };
+  /** Pack photo (relative `/api/mobile/uploads/<id>`); null = none on file. */
+  imageUrl: string | null;
 }
 
 /** The ONLY shape that may leave the backend for a product. Built field-by-field on purpose. */
@@ -108,6 +142,8 @@ export function toProductView(p: ProductCandidate): ProductView {
     primaryName: { bn: p.brandNameBn, en: p.brandNameEn },
     genericName: { bn: p.genericNameBn, en: p.genericNameEn },
     companyNameBn: p.companyNameBn,
+    availability: { channels: cleanChannels(p.availabilityChannels), noteBn: p.availabilityNoteBn?.trim() || null },
+    imageUrl: p.labelImageFileIds?.[0] ? `/api/mobile/uploads/${p.labelImageFileIds[0]}` : null,
   };
 }
 

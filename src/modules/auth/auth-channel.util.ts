@@ -9,6 +9,8 @@ export function toPrismaAuthChannel(channel: AuthChannel | string): PrismaAuthCh
       return PrismaAuthChannel.DOCTOR_PANEL;
     case AUTH_CHANNELS.technicianPanel:
       return PrismaAuthChannel.TECHNICIAN_PANEL;
+    case AUTH_CHANNELS.orgPortal:
+      return PrismaAuthChannel.ORG_PORTAL;
     case AUTH_CHANNELS.mobile:
     default:
       return PrismaAuthChannel.MOBILE;

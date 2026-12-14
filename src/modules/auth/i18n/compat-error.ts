@@ -11,7 +11,6 @@ import {
 } from './locale.js';
 import {
   credentialMessageKey,
-  messageKeyForErrorCode,
   resolveAuthMessage,
   resolveAuthMessageForCode,
 } from './index.js';

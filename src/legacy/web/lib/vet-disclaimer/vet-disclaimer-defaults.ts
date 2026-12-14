@@ -1,3 +1,4 @@
+import type { Prisma } from '@/generated/prisma/client';
 /** Canonical veterinary disclaimer tiers — docs/compliance/veterinary/veterinary-disclaimer-plan.md */
 
 export const VET_DISCLAIMER_SETTING_KEY = 'mobile.vet.disclaimer.config';
@@ -186,7 +187,7 @@ export function parseVetDisclaimerConfigJson(j: unknown): VetDisclaimerConfig {
 
 export function vetDisclaimerConfigToSettingJson(
   config: VetDisclaimerConfig,
-): Record<string, unknown> {
+): Prisma.InputJsonObject {
   return {
     contentVersion: config.contentVersion,
     enforceAcceptance: config.enforceAcceptance,
@@ -194,7 +195,7 @@ export function vetDisclaimerConfigToSettingJson(
     emergency: config.emergency,
     full: config.full,
     contextual: config.contextual,
-  };
+  } as unknown as Prisma.InputJsonObject;
 }
 
 export type VetDisclaimerLocale = 'en' | 'bn';

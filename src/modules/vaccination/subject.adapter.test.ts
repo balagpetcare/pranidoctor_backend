@@ -1,18 +1,17 @@
 import { describe, expect, it } from 'vitest';
 
-import { fromAnimalProfile, fromFlock, fromLivestock, normalizeSex } from './subject.adapter.js';
+import { asksReproductiveQuestions, fromAnimal, fromFlock, normalizeSex } from './subject.adapter.js';
 
 const NOW = new Date('2026-11-09T06:00:00Z'); // 2026-11-09 Dhaka
 
-const livestock = (over: Record<string, unknown> = {}) => ({
-  id: 'l1',
+const animal = (over: Record<string, unknown> = {}) => ({
+  id: 'a1',
   customerId: 'c1',
-  species: 'COW',
-  gender: 'FEMALE',
-  purpose: 'DAIRY',
+  speciesCode: 'COW',
+  farmSubType: 'CATTLE_DAIRY',
+  sex: 'FEMALE',
   dateOfBirth: new Date('2024-11-09T00:00:00Z'),
-  purchaseDate: null,
-  pregnancyStatus: 'NOT_PREGNANT',
+  createdAt: new Date('2026-10-01T00:00:00Z'),
   ...over,
 });
 
@@ -26,62 +25,39 @@ describe('normalizeSex', () => {
   });
 });
 
-describe('fromLivestock', () => {
-  it('resolves dairy cattle and computes age in days', () => {
-    const s = fromLivestock(livestock(), NOW);
-    expect(s).toMatchObject({ speciesCode: 'CATTLE', groupCode: 'CATTLE_DAIRY', groupResolution: 'RESOLVED', ageDays: 730, sex: 'FEMALE' });
+describe('fromAnimal', () => {
+  it('resolves dairy cattle from the farm sub type and computes age in days', () => {
+    const s = fromAnimal(animal(), NOW);
+    expect(s).toMatchObject({ kind: 'ANIMAL', speciesCode: 'CATTLE', groupCode: 'CATTLE_DAIRY', ageDays: 730, sex: 'FEMALE' });
   });
-  it('maps meat purpose to beef/fattening', () => {
-    expect(fromLivestock(livestock({ purpose: 'MEAT' }), NOW).groupCode).toBe('CATTLE_BEEF_FATTENING');
+  it('maps a fattening farm to beef/fattening', () => {
+    expect(fromAnimal(animal({ farmSubType: 'CATTLE_FATTENING' }), NOW).groupCode).toBe('CATTLE_BEEF_FATTENING');
   });
-  it('never auto-picks a group for ambiguous purpose, and never auto-picks qurbani', () => {
-    for (const purpose of ['MIXED', 'BREEDING', null, 'OTHER']) {
-      const s = fromLivestock(livestock({ purpose }), NOW);
-      expect(s).toMatchObject({ groupCode: null, groupResolution: 'NEEDS_SELECTION' });
-    }
+  it('cattle without a known purpose needs selection', () => {
+    expect(fromAnimal(animal({ farmSubType: null }), NOW)).toMatchObject({ groupCode: null, groupResolution: 'NEEDS_SELECTION' });
   });
-  it('unknown DOB stays unknown (not 0) and records the purchase day', () => {
-    const s = fromLivestock(livestock({ dateOfBirth: null, purchaseDate: new Date('2026-10-01T00:00:00Z') }), NOW);
+  it('unknown DOB stays unknown (not 0) and tracking starts at registration', () => {
+    const s = fromAnimal(animal({ dateOfBirth: null }), NOW);
     expect(s.ageDays).toBeNull();
-    expect(s.ageSource).toBe('UNKNOWN');
     expect(s.trackingStartKey).toBe('2026-10-01');
-    expect(s.issues).toContain('DOB_MISSING');
   });
   it('future DOB is flagged, not used', () => {
-    const s = fromLivestock(livestock({ dateOfBirth: new Date('2027-01-01T00:00:00Z') }), NOW);
+    const s = fromAnimal(animal({ dateOfBirth: new Date('2027-01-01T00:00:00Z') }), NOW);
     expect(s.ageDays).toBeNull();
-    expect(s.issues).toContain('DOB_IN_FUTURE');
+    expect(s.issues.length).toBeGreaterThan(0);
   });
-  it('species with no configured group are schedule-unavailable', () => {
-    expect(fromLivestock(livestock({ species: 'HORSE' }), NOW)).toMatchObject({ groupResolution: 'SCHEDULE_UNAVAILABLE', groupCode: null });
-    expect(fromLivestock(livestock({ species: 'CUSTOM' }), NOW).issues).toContain('SPECIES_UNSUPPORTED');
+  it('goat, sheep, dog and cat resolve directly', () => {
+    expect(fromAnimal(animal({ speciesCode: 'GOAT', farmSubType: 'GOAT_FARM' }), NOW)).toMatchObject({ speciesCode: 'GOAT', groupCode: 'GOAT', groupResolution: 'RESOLVED' });
+    expect(fromAnimal(animal({ speciesCode: 'DOG', farmSubType: null }), NOW).groupCode).toBe('DOG');
+    expect(fromAnimal(animal({ speciesCode: 'CAT', farmSubType: null }), NOW).groupCode).toBe('CAT');
   });
-  it('goat and sheep resolve directly to their own groups', () => {
-    expect(fromLivestock(livestock({ species: 'GOAT' }), NOW)).toMatchObject({ speciesCode: 'GOAT', groupCode: 'GOAT', groupResolution: 'RESOLVED' });
-    expect(fromLivestock(livestock({ species: 'SHEEP' }), NOW)).toMatchObject({ speciesCode: 'SHEEP', groupCode: 'SHEEP', groupResolution: 'RESOLVED' });
-  });
-  it('poultry/ducks as single animals need a flock group', () => {
-    expect(fromLivestock(livestock({ species: 'CHICKEN' }), NOW).groupResolution).toBe('NEEDS_SELECTION');
+  it('species without a schedule are unsupported', () => {
+    const s = fromAnimal(animal({ speciesCode: 'RABBIT', farmSubType: null }), NOW);
+    expect(s).toMatchObject({ groupResolution: 'SCHEDULE_UNAVAILABLE', groupCode: null });
+    expect(s.issues).toContain('SPECIES_UNSUPPORTED');
   });
   it('unknown pregnancy stays unknown', () => {
-    expect(fromLivestock(livestock({ pregnancyStatus: null }), NOW).reproductiveState).toBe('UNKNOWN');
-  });
-});
-
-describe('fromAnimalProfile', () => {
-  const base = { id: 'a1', customerId: 'c1', animalType: 'DOG', gender: 'MALE', sex: null, dateOfBirth: new Date('2026-08-09T03:00:00Z'), pregnancyStatus: null };
-  it('resolves dog and cat directly', () => {
-    expect(fromAnimalProfile(base, NOW)).toMatchObject({ speciesCode: 'DOG', groupCode: 'DOG', ageDays: 92, sex: 'MALE' });
-    expect(fromAnimalProfile({ ...base, animalType: 'CAT' }, NOW).groupCode).toBe('CAT');
-  });
-  it('cattle without purpose needs selection; poultry needs selection; OTHER unsupported', () => {
-    expect(fromAnimalProfile({ ...base, animalType: 'CATTLE' }, NOW)).toMatchObject({ groupCode: null, groupResolution: 'NEEDS_SELECTION' });
-    expect(fromAnimalProfile({ ...base, animalType: 'POULTRY' }, NOW).groupResolution).toBe('NEEDS_SELECTION');
-    expect(fromAnimalProfile({ ...base, animalType: 'OTHER' }, NOW).groupResolution).toBe('SCHEDULE_UNAVAILABLE');
-  });
-  it('uses the Dhaka calendar day for instant dates', () => {
-    // 2026-08-08T20:00Z is already 2026-08-09 in Dhaka
-    expect(fromAnimalProfile({ ...base, dateOfBirth: new Date('2026-08-08T20:00:00Z') }, NOW).ageDays).toBe(92);
+    expect(fromAnimal(animal(), NOW).reproductiveState).toBe('UNKNOWN');
   });
 });
 
@@ -94,5 +70,21 @@ describe('fromFlock', () => {
     const s = fromFlock({ id: 'f1', customerId: 'c1', groupCode: 'DUCK_MEAT', speciesCode: 'DUCK', placementDate: new Date('2026-11-20T00:00:00Z'), ageAtPlacementDays: 3 }, NOW);
     expect(s.ageDays).toBeNull();
     expect(s.issues).toContain('PLACEMENT_AFTER_TODAY');
+  });
+});
+
+describe('asksReproductiveQuestions', () => {
+  it('never asks for a male', () => {
+    expect(asksReproductiveQuestions({ unit: 'ANIMAL', sex: 'MALE', ageDays: 900 })).toBe(false);
+  });
+  it('never asks for a female too young to breed', () => {
+    expect(asksReproductiveQuestions({ unit: 'ANIMAL', sex: 'FEMALE', ageDays: 120 })).toBe(false);
+  });
+  it('asks for an adult female, and when age is unknown', () => {
+    expect(asksReproductiveQuestions({ unit: 'ANIMAL', sex: 'FEMALE', ageDays: 700 })).toBe(true);
+    expect(asksReproductiveQuestions({ unit: 'ANIMAL', sex: 'FEMALE', ageDays: null })).toBe(true);
+  });
+  it('does not ask for a flock', () => {
+    expect(asksReproductiveQuestions({ unit: 'FLOCK', sex: 'UNKNOWN', ageDays: 300 })).toBe(false);
   });
 });

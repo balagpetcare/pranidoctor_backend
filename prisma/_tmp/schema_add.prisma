@@ -1,0 +1,123 @@
+
+// ─── Deworming engine — owner history, plans and reminders (mirrors the vaccination plan layer) ───
+
+/// Per-subject deworming setup: the owner's history declaration. null = not answered (never "none given").
+model DewormSubjectSetup {
+  id                 String                          @id @default(cuid())
+  customerId         String
+  subjectKind        VaccinationSubjectKind
+  subjectId          String
+  historyDeclaration VaccinationHistoryDeclaration?
+  updatedByUserId    String?
+  createdAt          DateTime                        @default(now())
+  updatedAt          DateTime                        @updatedAt
+
+  @@unique([subjectKind, subjectId])
+  @@index([customerId])
+}
+
+/// One administered (or reported) deworming. Subject is polymorphic (animal profile / livestock / flock).
+model DewormEvent {
+  id                   String                  @id @default(cuid())
+  customerId           String
+  subjectKind          VaccinationSubjectKind
+  subjectId            String
+  targetId             String
+  ruleVersionId        String?
+  administeredOn       DateTime                @db.Date
+  /// Body weight on the day of treatment (kg) when the owner/vet recorded it.
+  weightKg             Decimal?                @db.Decimal(8, 2)
+  doseText             String?
+  batchNo              String?
+  administeredByUserId String?
+  administeredByName   String?
+  /// Flocks: how many birds were covered.
+  coveredCount         Int?
+  source               VaccinationRecordSource
+  verification         VaccinationVerification @default(UNVERIFIED)
+  verifiedByUserId     String?
+  verifiedAt           DateTime?
+  notes                String?
+  dedupeKey            String                  @unique @db.VarChar(160)
+  createdAt            DateTime                @default(now())
+  updatedAt            DateTime                @updatedAt
+  deletedAt            DateTime?
+
+  target      DewormTarget       @relation(fields: [targetId], references: [id], onDelete: Restrict)
+  ruleVersion DewormRuleVersion? @relation(fields: [ruleVersionId], references: [id], onDelete: SetNull)
+
+  @@index([subjectKind, subjectId, administeredOn])
+  @@index([customerId])
+  @@index([targetId])
+}
+
+/// Versioned plan. Only an AUTHORIZED plan is ever shown to the owner or drives reminders.
+model DewormPlan {
+  id                 String                 @id @default(cuid())
+  customerId         String
+  subjectKind        VaccinationSubjectKind
+  subjectId          String
+  versionNo          Int
+  status             VaccinationPlanStatus  @default(DRAFT)
+  evaluatedOn        DateTime               @db.Date
+  engineVersion      String                 @db.VarChar(32)
+  /// Full engine output at generation time (traceability).
+  snapshotJson       Json
+  vetNoteBn          String?
+  createdByUserId    String?
+  authorizedByUserId String?
+  authorizedAt       DateTime?
+  createdAt          DateTime               @default(now())
+  updatedAt          DateTime               @updatedAt
+
+  items DewormPlanItem[]
+
+  @@unique([subjectKind, subjectId, versionNo])
+  @@index([customerId, status])
+}
+
+model DewormPlanItem {
+  id               String                    @id @default(cuid())
+  planId           String
+  targetId         String
+  ruleVersionId    String?
+  treatmentNo      Int?
+  plannedOn        DateTime                  @db.Date
+  windowEndOn      DateTime?                 @db.Date
+  engineStatus     String                    @db.VarChar(32)
+  status           VaccinationPlanItemStatus @default(PLANNED)
+  vetNoteBn        String?
+  overrideReason   String?
+  completedEventId String?
+  createdAt        DateTime                  @default(now())
+  updatedAt        DateTime                  @updatedAt
+
+  plan        DewormPlan         @relation(fields: [planId], references: [id], onDelete: Cascade)
+  target      DewormTarget       @relation(fields: [targetId], references: [id], onDelete: Restrict)
+  ruleVersion DewormRuleVersion? @relation(fields: [ruleVersionId], references: [id], onDelete: SetNull)
+  reminders   DewormReminder[]
+
+  @@index([planId])
+  @@index([targetId])
+}
+
+model DewormReminder {
+  id              String                @id @default(cuid())
+  planItemId      String
+  recipientUserId String
+  kind            VaccineReminderKind
+  leadDays        Int                   @default(0)
+  scheduledFor    DateTime              @db.Date
+  status          VaccineReminderStatus @default(PENDING)
+  attempts        Int                   @default(0)
+  sentAt          DateTime?
+  failureReason   String?
+  dedupeKey       String                @unique @db.VarChar(160)
+  createdAt       DateTime              @default(now())
+  updatedAt       DateTime              @updatedAt
+
+  planItem DewormPlanItem @relation(fields: [planItemId], references: [id], onDelete: Cascade)
+
+  @@index([status, scheduledFor])
+  @@index([planItemId])
+}

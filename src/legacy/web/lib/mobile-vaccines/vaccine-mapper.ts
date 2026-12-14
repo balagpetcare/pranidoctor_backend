@@ -18,7 +18,7 @@ export type VaccineRecordJsonDto = {
   updatedAt: string;
 };
 
-type Row = VaccineRecord & { animal?: { name: string } | null };
+type Row = VaccineRecord & { animal?: { name: string | null } | null };
 
 export function toVaccineRecordJsonDto(row: Row): VaccineRecordJsonDto {
   return {

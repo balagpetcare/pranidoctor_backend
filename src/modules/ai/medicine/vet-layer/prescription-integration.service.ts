@@ -3,7 +3,7 @@ import { getVetRecommendationService } from './vet-recommendation.service.js';
 import { getGenericRegistryService } from '../knowledge/generic-registry.service.js';
 import { getBrandRegistryService } from '../knowledge/brand-registry.service.js';
 import { getGenericBrandMappingService } from '../mapping/generic-brand-mapping.service.js';
-import type { RankedBrand, MedicineGenericView, MedicineBrandView } from '../medicine.types.js';
+import type { MedicineGenericView, MedicineBrandView } from '../medicine.types.js';
 
 export type MedicineRecommendationContext = {
   genericSlug?: string | undefined;
@@ -141,7 +141,7 @@ export class PrescriptionIntegrationService {
 
   async enrichDrugMatchWithBrands(
     drugMatch: { entityId: string; slug: string; genericName: string },
-    context: { species?: LivestockSpecies; region?: string },
+    _context: { species?: LivestockSpecies; region?: string },
   ): Promise<{
     drugMatch: typeof drugMatch;
     brands: MedicineBrandView[];
@@ -170,7 +170,7 @@ export class PrescriptionIntegrationService {
   async getAlternativeBrandsForDrug(
     drugSlug: string,
     currentBrandId: string,
-    context: { species?: LivestockSpecies; region?: string },
+    _context: { species?: LivestockSpecies; region?: string },
   ): Promise<MedicineBrandView[]> {
     const genericCode = this.slugToGenericCode(drugSlug);
     const generic = await this.genericRegistry.findByCode(genericCode);

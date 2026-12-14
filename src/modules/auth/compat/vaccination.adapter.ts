@@ -18,8 +18,12 @@ import * as catalog from '../../vaccination/catalog.service.js';
 import * as coadmin from '../../vaccination/coadmin.service.js';
 import * as flocks from '../../vaccination/flock.service.js';
 import * as history from '../../vaccination/history.service.js';
+import * as picker from '../../vaccination/history-picker.service.js';
 import { listUpcomingForOwner } from '../../vaccination/upcoming.service.js';
 import * as plans from '../../vaccination/plan.service.js';
+import * as planAdmin from '../../vaccination/plan-admin.service.js';
+import { getOwnerGuideline } from '../../vaccination/guideline.service.js';
+import { adminWeeklySummary } from '../../vaccination/weekly-summary.service.js';
 import * as products from '../../vaccination/product.service.js';
 import * as rules from '../../vaccination/rule.service.js';
 import type { RuleStatus } from '../../vaccination/rule.rules.js';
@@ -39,7 +43,7 @@ async function readJson(request: Request): Promise<unknown> {
 }
 const bad = (): Response => jsonError('VALIDATION_ERROR', 'তথ্য সঠিক নয়', 422);
 
-const KINDS: Record<string, SubjectKind> = { animals: 'ANIMAL_PROFILE', livestock: 'LIVESTOCK', flocks: 'FLOCK' };
+const KINDS: Record<string, SubjectKind> = { animals: 'ANIMAL', flocks: 'FLOCK' };
 const kindOf = (s: string | undefined): SubjectKind | null => (s ? (KINDS[s] ?? null) : null);
 
 const dateKey = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
@@ -116,7 +120,7 @@ export async function handleFlockDelete(request: Request, ctx: Ctx): Promise<Res
 
 // ── Owner: per-subject setup / plan / history ────────────────────────────────
 
-const setupSchema = z.object({ groupCode: z.string().min(1).max(48).optional(), historyDeclaration: z.enum(['NONE_GIVEN', 'SOME_GIVEN', 'UNKNOWN']).optional(), lactationState: z.enum(['LACTATING', 'NOT_LACTATING']).optional() }).strict();
+const setupSchema = z.object({ groupCode: z.string().min(1).max(48).optional(), historyDeclaration: z.enum(['NONE_GIVEN', 'SOME_GIVEN', 'UNKNOWN']).optional(), lactationState: z.enum(['LACTATING', 'NOT_LACTATING']).optional(), pregnancyState: z.enum(['PREGNANT', 'NOT_PREGNANT']).optional(), pregnancyMonth: z.number().int().min(1).max(10).optional() }).strict();
 
 const eventSchema = z
   .object({
@@ -130,6 +134,27 @@ const eventSchema = z
     coveredCount: z.number().int().optional().nullable(),
     evidenceUploadId: z.string().max(64).optional().nullable(),
     notes: z.string().max(1000).optional().nullable(),
+    datePrecision: z.enum(['EXACT', 'APPROX']).optional(),
+    ownerTypedName: z.string().max(80).optional().nullable(),
+  })
+  .strict();
+
+const historyBatchSchema = z
+  .object({
+    entries: z
+      .array(
+        z
+          .object({
+            diseaseCode: z.string().min(1).max(48),
+            answer: z.enum(['GIVEN', 'NOT_GIVEN', 'UNKNOWN']),
+            when: z.enum(['LAST_MONTH', 'M1_3', 'M3_6', 'M6_12', 'OVER_12']).optional().nullable(),
+            dateKey: dateKey.optional().nullable(),
+            typedName: z.string().max(80).optional().nullable(),
+          })
+          .strict(),
+      )
+      .min(1)
+      .max(60),
   })
   .strict();
 
@@ -145,6 +170,8 @@ function toEventInput(d: z.infer<typeof eventSchema>): history.RecordEventInput 
     coveredCount: d.coveredCount ?? null,
     evidenceUploadId: d.evidenceUploadId ?? null,
     notes: d.notes ?? null,
+    ...(d.datePrecision ? { datePrecision: d.datePrecision } : {}),
+    ownerTypedName: d.ownerTypedName ?? null,
   };
 }
 
@@ -164,7 +191,7 @@ export async function handleSetupPut(request: Request, ctx: Ctx): Promise<Respon
   const k = kindOf(kind);
   const p = setupSchema.safeParse(await readJson(request));
   if (!k || !id || !p.success) return bad();
-  return respond(await history.updateSetup(auth.ctx.customerProfileId, k, id, { ...(p.data.groupCode ? { groupCode: p.data.groupCode } : {}), ...(p.data.historyDeclaration ? { historyDeclaration: p.data.historyDeclaration } : {}), ...(p.data.lactationState ? { lactationState: p.data.lactationState } : {}) }, auth.ctx.userId));
+  return respond(await history.updateSetup(auth.ctx.customerProfileId, k, id, { ...(p.data.groupCode ? { groupCode: p.data.groupCode } : {}), ...(p.data.historyDeclaration ? { historyDeclaration: p.data.historyDeclaration } : {}), ...(p.data.lactationState ? { lactationState: p.data.lactationState } : {}), ...(p.data.pregnancyState ? { pregnancyState: p.data.pregnancyState } : {}), ...(p.data.pregnancyMonth !== undefined ? { pregnancyMonth: p.data.pregnancyMonth } : {}) }, auth.ctx.userId));
 }
 
 export async function handleOwnerUpcoming(request: Request): Promise<Response> {
@@ -208,6 +235,26 @@ export async function handleOwnerEventDelete(request: Request, ctx: Ctx): Promis
   const r = await history.deleteEvent(auth.ctx.customerProfileId, eventId);
   if (r.ok) await plans.afterEventRemoved(eventId);
   return respond(r);
+}
+
+export async function handleHistoryOptions(request: Request, ctx: Ctx): Promise<Response> {
+  const auth = await requireMobileCustomer(request);
+  if (!auth.ok) return auth.response;
+  const { kind, id } = await ctx.params;
+  const k = kindOf(kind);
+  if (!k || !id) return bad();
+  return respond(await picker.getHistoryOptions(auth.ctx.customerProfileId, k, id));
+}
+
+export async function handleHistoryBatch(request: Request, ctx: Ctx): Promise<Response> {
+  const auth = await requireMobileCustomer(request);
+  if (!auth.ok) return auth.response;
+  const { kind, id } = await ctx.params;
+  const k = kindOf(kind);
+  const p = historyBatchSchema.safeParse(await readJson(request));
+  if (!k || !id || !p.success) return bad();
+  const entries = p.data.entries.map((e) => ({ diseaseCode: e.diseaseCode, answer: e.answer, when: e.when ?? null, dateKey: e.dateKey ?? null, typedName: e.typedName ?? null }));
+  return respond(await picker.recordHistoryBatch(auth.ctx.customerProfileId, k, id, entries, { userId: auth.ctx.userId, role: 'OWNER' }), 201);
 }
 
 export async function handleOwnerLegacy(request: Request, ctx: Ctx): Promise<Response> {
@@ -342,7 +389,17 @@ export async function handlePartnerSuggest(request: Request): Promise<Response> 
   const diseaseCode = q.get('diseaseCode');
   const groupCode = q.get('groupCode');
   if (!diseaseCode || !groupCode) return bad();
-  return jsonOk({ products: await products.suggestProducts({ diseaseCode, groupCode, actorUserId: p.userId }) });
+  const rs = q.get('reproductiveState');
+  const ls = q.get('lactationState');
+  return jsonOk({
+    products: await products.suggestProducts({
+      diseaseCode,
+      groupCode,
+      actorUserId: p.userId,
+      ...(rs === 'PREGNANT' || rs === 'NOT_PREGNANT' || rs === 'NOT_APPLICABLE' ? { reproductiveState: rs } : {}),
+      ...(ls === 'LACTATING' || ls === 'NOT_LACTATING' || ls === 'NOT_APPLICABLE' ? { lactationState: ls } : {}),
+    }),
+  });
 }
 
 // ── Admin ────────────────────────────────────────────────────────────────────
@@ -559,6 +616,14 @@ const productSchema = z
     registrationExpiryKey: dateKey.nullable().optional(),
     labelVersion: z.string().max(64).nullable().optional(),
     labelUrl: z.string().url().max(500).nullable().optional(),
+    pregnancyPolicy: z.enum(['ALLOWED', 'DEFER', 'CONTRAINDICATED', 'UNKNOWN']).optional(),
+    lactationPolicy: z.enum(['ALLOWED', 'DEFER', 'CONTRAINDICATED', 'UNKNOWN']).optional(),
+    reproNoteBn: z.string().max(1000).nullable().optional(),
+    milkWithdrawalDays: z.number().int().min(0).max(365).nullable().optional(),
+    meatWithdrawalDays: z.number().int().min(0).max(365).nullable().optional(),
+    availabilityChannels: z.array(z.enum(['LOCAL_SHOP', 'GOVT_FACILITY', 'VET_CLINIC', 'COMPANY_DEALER'])).max(4).optional(),
+    availabilityNoteBn: z.string().max(300).nullable().optional(),
+    labelImageFileIds: z.array(z.string().max(64)).max(8).optional(),
   })
   .strict();
 const toProduct = (d: z.infer<typeof productSchema>): products.ProductInput => ({
@@ -578,6 +643,14 @@ const toProduct = (d: z.infer<typeof productSchema>): products.ProductInput => (
   registrationExpiryKey: d.registrationExpiryKey ?? null,
   labelVersion: d.labelVersion ?? null,
   labelUrl: d.labelUrl ?? null,
+  pregnancyPolicy: d.pregnancyPolicy ?? 'UNKNOWN',
+  lactationPolicy: d.lactationPolicy ?? 'UNKNOWN',
+  reproNoteBn: d.reproNoteBn ?? null,
+  milkWithdrawalDays: d.milkWithdrawalDays ?? null,
+  meatWithdrawalDays: d.meatWithdrawalDays ?? null,
+  ...(d.availabilityChannels !== undefined ? { availabilityChannels: d.availabilityChannels } : {}),
+  ...(d.availabilityNoteBn !== undefined ? { availabilityNoteBn: d.availabilityNoteBn } : {}),
+  ...(d.labelImageFileIds !== undefined ? { labelImageFileIds: d.labelImageFileIds } : {}),
 });
 
 export async function handleAdminProductsGet(request: Request): Promise<Response> {
@@ -687,4 +760,75 @@ export async function handleAdminCoAdminDelete(request: Request, ctx: Ctx): Prom
   if (a instanceof Response) return a;
   const id = (await ctx.params).id;
   return id ? respond(await coadmin.adminDeleteCoAdmin(id)) : bad();
+}
+
+// ── Owner: guideline (vet-style walk-through of the authorized plan) ─────────
+
+export async function handleOwnerGuideline(request: Request, ctx: Ctx): Promise<Response> {
+  const { kind, id } = await ctx.params;
+  const k = kindOf(kind);
+  if (!k || !id) return bad();
+  const auth = await requireMobileCustomer(request);
+  if (!auth.ok) return auth.response;
+  return respond(await getOwnerGuideline(auth.ctx.customerProfileId, k, id));
+}
+
+// ── Admin: plan review queue ─────────────────────────────────────────────────
+// Anyone with panel access can read; reviewing items or authorizing needs a verified vet profile.
+
+async function adminVet(request: Request): Promise<{ id: string } | Response> {
+  const a = await admin(request);
+  if (a instanceof Response) return a;
+  if (!(await planAdmin.isVerifiedVet(a.id))) return jsonError('VET_ONLY', 'এই কাজ শুধু যাচাইকৃত ডাক্তার করতে পারবেন।', 403);
+  return a;
+}
+
+export async function handleAdminPlansGet(request: Request): Promise<Response> {
+  const a = await admin(request);
+  if (a instanceof Response) return a;
+  const q = new URL(request.url).searchParams;
+  const st = q.get('status');
+  const status = st === 'DRAFT' || st === 'AUTHORIZED' || st === 'SUPERSEDED' || st === 'CANCELLED' || st === 'ALL' ? st : 'DRAFT';
+  const page = Math.max(Number(q.get('page') ?? '1') || 1, 1);
+  const take = 25;
+  const list = await planAdmin.adminListPlans({ status, scope: q.get('scope') === 'ALL' ? 'ALL' : 'NEEDS_VET', ...(q.get('q') ? { q: q.get('q') as string } : {}), take, skip: (page - 1) * take });
+  return jsonOk({ ...list, page, pageSize: take, canApprove: await planAdmin.isVerifiedVet(a.id) });
+}
+
+export async function handleAdminWeeklySummary(request: Request): Promise<Response> {
+  const a = await admin(request);
+  if (a instanceof Response) return a;
+  return jsonOk(await adminWeeklySummary());
+}
+
+export async function handleAdminPlanGet(request: Request, ctx: Ctx): Promise<Response> {
+  const a = await admin(request);
+  if (a instanceof Response) return a;
+  const id = (await ctx.params).id ?? '';
+  const r = await planAdmin.adminGetPlan(id);
+  if (!r.ok) return respond(r);
+  return jsonOk({ ...r.data, canApprove: await planAdmin.isVerifiedVet(a.id) });
+}
+
+export async function handleAdminPlanReviewItem(request: Request, ctx: Ctx): Promise<Response> {
+  const { id, itemId } = await ctx.params;
+  const body = reviewSchema.safeParse(await readJson(request));
+  if (!body.success || !id || !itemId) return bad();
+  const a = await adminVet(request);
+  if (a instanceof Response) return a;
+  const d = body.data;
+  const action: plans.ReviewAction =
+    d.type === 'SET_DATE'
+      ? { type: 'SET_DATE', plannedOnKey: d.plannedOnKey, windowEndKey: d.windowEndKey ?? null, ...(d.doseNo !== undefined ? { doseNo: d.doseNo } : {}), reason: d.reason }
+      : d;
+  return respond(await plans.reviewItem(id, itemId, action));
+}
+
+export async function handleAdminPlanAuthorize(request: Request, ctx: Ctx): Promise<Response> {
+  const planId = (await ctx.params).id ?? '';
+  const body = z.object({ vetNoteBn: z.string().max(1000).optional().nullable() }).strict().safeParse((await readJson(request)) ?? {});
+  if (!body.success || !planId) return bad();
+  const a = await adminVet(request);
+  if (a instanceof Response) return a;
+  return respond(await plans.authorizePlan(planId, a.id, body.data.vetNoteBn ?? null));
 }

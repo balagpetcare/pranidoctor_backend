@@ -6,7 +6,7 @@ import {
   paginatedResponse,
 } from '../../../shared/utils/pagination.js';
 
-import type { AreaLevel, AreaListQuery, AreaLocale, AreaNodeDto } from '../area-engine.types.js';
+import type { AreaLevel, AreaListQuery, AreaNodeDto } from '../area-engine.types.js';
 import {
   AREA_SELECT,
   DEFAULT_CHILD_ORDER,

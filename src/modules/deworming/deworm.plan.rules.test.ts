@@ -8,6 +8,7 @@ import {
   dewormPlanItemStatusFor,
   findDewormEngineItem,
   pickLatestWeight,
+  startNotInPast,
   toOwnerDewormItemView,
   type OwnerDewormItemSource,
 } from './deworm.plan.rules.js';
@@ -83,5 +84,18 @@ describe('pickLatestWeight', () => {
     expect(pickLatestWeight([{ kg: 20, measuredOnKey: '2026-10-01' }, { kg: 24, measuredOnKey: '2026-11-01' }, { kg: 0, measuredOnKey: '2026-12-01' }, { kg: 30, measuredOnKey: 'bad' }, null])).toEqual({ kg: 24, measuredOnKey: '2026-11-01' });
     expect(pickLatestWeight([])).toBeNull();
     expect(pickLatestWeight([{ kg: Number.NaN, measuredOnKey: '2026-11-01' }])).toBeNull();
+  });
+});
+
+describe('startNotInPast', () => {
+  it('moves a date in the past to today with a short grace window', () => {
+    expect(startNotInPast({ plannedOnKey: '2024-08-14', windowEndKey: null }, '2026-11-29')).toEqual({ plannedOnKey: '2026-11-29', windowEndKey: '2026-12-02' });
+  });
+  it('keeps a future date as it is', () => {
+    expect(startNotInPast({ plannedOnKey: '2026-12-10', windowEndKey: '2026-12-15' }, '2026-11-29')).toEqual({ plannedOnKey: '2026-12-10', windowEndKey: '2026-12-15' });
+  });
+  it('is due (not late) on the day it is set up', () => {
+    const d = startNotInPast({ plannedOnKey: '2024-08-14', windowEndKey: '2024-09-01' }, '2026-11-29');
+    expect(dewormOwnerState({ status: 'PLANNED', ...d }, '2026-11-29')).toBe('DUE');
   });
 });

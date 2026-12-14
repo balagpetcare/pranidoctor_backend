@@ -2,7 +2,7 @@ import type { LivestockSpecies } from '../../../../generated/prisma/index.js';
 import { Prisma } from '../../../../generated/prisma/index.js';
 import { getPrisma } from '../../../../shared/database/prisma.js';
 import { toInputJson } from '../../../../shared/database/prisma-json.js';
-import type { RecommendationResult, RankedBrand } from '../medicine.types.js';
+import type { RecommendationResult } from '../medicine.types.js';
 
 export type RecommendationLogEntry = {
   id: string;

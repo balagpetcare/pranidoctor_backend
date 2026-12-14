@@ -50,7 +50,7 @@ export class MedicineKnowledgeRetrievalService {
   async retrieveWithMedicineContext(
     query: string,
     context: MedicineKnowledgeRetrievalContext,
-    sessionId?: string,
+    _sessionId?: string,
   ): Promise<EnrichedMedicineKnowledge> {
     // First, get base knowledge retrieval
     const retrievalRequest: RetrievalRequest = {
@@ -186,7 +186,7 @@ export class MedicineKnowledgeRetrievalService {
   }
 
   private async enrichWithMedicineIntelligence(
-    query: string,
+    _query: string,
     context: MedicineKnowledgeRetrievalContext
   ) {
     const medicineContext: any = {
@@ -349,7 +349,7 @@ export class MedicineKnowledgeRetrievalService {
   }
 
   private generateSearchSuggestions(
-    query: string,
+    _query: string,
     matches: any[],
     options: any
   ): string[] {

@@ -4,6 +4,7 @@
  * VERIFIED; a vet can verify or reject others'. Subject loading is shared with the vaccination engine.
  */
 import { getPrisma } from '../../shared/database/prisma.js';
+import { createPrismaWeightStore } from '../animal-weight/index.js';
 import { fail, ok, type FlowResult } from '../service-flow/result.js';
 import { keyFromDbDate, keyFromInstant, todayKey, type DateKey } from '../vaccination/flock-age.rules.js';
 import type { HistoryDeclaration } from '../vaccination/engine.js';
@@ -66,6 +67,11 @@ export interface RecordDewormEventInput {
   administeredByName?: string | null;
   coveredCount?: number | null;
   notes?: string | null;
+  datePrecision?: 'EXACT' | 'APPROX';
+  /** Optional medicine name typed by the owner. */
+  ownerTypedName?: string | null;
+  /** Owner's rough count of treatments in the last 12 months. */
+  reportedTimesLastYear?: number | null;
 }
 
 export interface DewormEventView {
@@ -81,6 +87,9 @@ export interface DewormEventView {
   source: 'OWNER' | 'TECHNICIAN' | 'VET' | 'IMPORTED';
   verification: 'UNVERIFIED' | 'VERIFIED' | 'REJECTED';
   notes: string | null;
+  datePrecision: 'EXACT' | 'APPROX';
+  ownerTypedName: string | null;
+  reportedTimesLastYear: number | null;
 }
 
 type EventRow = {
@@ -94,6 +103,9 @@ type EventRow = {
   source: DewormEventView['source'];
   verification: DewormEventView['verification'];
   notes: string | null;
+  datePrecision: string;
+  ownerTypedName: string | null;
+  reportedTimesLastYear: number | null;
   target: { code: string; nameBn: string };
 };
 
@@ -110,6 +122,9 @@ const toEventView = (r: EventRow): DewormEventView => ({
   source: r.source,
   verification: r.verification,
   notes: r.notes,
+  datePrecision: r.datePrecision === 'APPROX' ? 'APPROX' : 'EXACT',
+  ownerTypedName: r.ownerTypedName,
+  reportedTimesLastYear: r.reportedTimesLastYear,
 });
 
 export const dewormDedupeKey = (kind: SubjectKind, subjectId: string, targetId: string, dateKey: DateKey) => `${kind}:${subjectId}:${targetId}:${dateKey}`;
@@ -145,7 +160,7 @@ export async function recordEvent(
   if (!target || target.status === 'ARCHIVED') return fail(404, 'TARGET_NOT_FOUND', 'কৃমিনাশকের ধরন পাওয়া যায়নি।');
 
   if (input.productId) {
-    const usable = await assertProductUsable(input.productId, target.code, subject.groupCode ?? null, now);
+    const usable = await assertProductUsable(input.productId, target.code, subject.groupCode ?? null, { reproductiveState: 'NOT_APPLICABLE', lactationState: 'NOT_APPLICABLE' }, now); // past treatment: the pregnancy/lactation gate is for choosing a product now
     if (!usable.ok) return usable;
   }
 
@@ -172,6 +187,10 @@ export async function recordEvent(
     verifiedByUserId: isVet ? actor.userId : null,
     verifiedAt: isVet ? now : null,
     notes: input.notes?.trim() || null,
+    datePrecision: input.datePrecision === 'APPROX' ? 'APPROX' : 'EXACT',
+    ownerTypedName: input.ownerTypedName?.trim() ? input.ownerTypedName.trim().slice(0, 80) : null,
+    reportedTimesLastYear:
+      typeof input.reportedTimesLastYear === 'number' && Number.isInteger(input.reportedTimesLastYear) && input.reportedTimesLastYear >= 1 && input.reportedTimesLastYear <= 99 ? input.reportedTimesLastYear : null,
     dedupeKey,
     deletedAt: null,
   };
@@ -228,12 +247,10 @@ export async function loadLatestWeight(kind: SubjectKind, id: string): Promise<W
   const prisma = getPrisma();
   const candidates: Array<{ kg: number; measuredOnKey: string } | null> = [];
 
-  if (kind === 'ANIMAL_PROFILE') {
-    const m = await prisma.animalWeightMeasurement.findFirst({ where: { animalId: id }, orderBy: [{ measuredOn: 'desc' }, { measuredAt: 'desc' }], select: { weightKg: true, measuredOn: true } });
-    if (m) candidates.push({ kg: Number(m.weightKg.toString()), measuredOnKey: keyFromDbDate(m.measuredOn) });
-  } else if (kind === 'LIVESTOCK') {
-    const l = await prisma.livestock.findUnique({ where: { id }, select: { weightKg: true, lastWeightAt: true } });
-    if (l?.weightKg && l.lastWeightAt) candidates.push({ kg: Number(l.weightKg.toString()), measuredOnKey: keyFromInstant(l.lastWeightAt) });
+  if (kind === 'ANIMAL') {
+    // The animal's confirmed weight (tape / known / AI) from the dedicated weight system; owner "estimates" never count.
+    const [m] = await createPrismaWeightStore().listConfirmed(id, 1);
+    if (m) candidates.push({ kg: m.kg, measuredOnKey: keyFromInstant(m.measuredAt) });
   }
 
   const ev = await prisma.dewormEvent.findFirst({

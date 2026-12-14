@@ -52,6 +52,10 @@ export const completeAiServiceRequestBodySchema = z
     serviceNote: trimmed.min(1).max(8000),
     breedOrSemenType: z.string().trim().max(200).optional().nullable(),
     semenBatch: z.string().trim().max(200).optional().nullable(),
+    /** SemenBatch.id — required when AI_SEMEN_BATCH_REQUIRED is on. The provider is taken from the batch. */
+    semenBatchId: z.string().trim().min(1).optional().nullable(),
+    strawId: z.string().trim().max(64).optional().nullable(),
+    strawCount: z.number().int().min(1).max(20).optional().nullable(),
     heatObservation: z.string().trim().max(8000).optional().nullable(),
     inseminationTime: z.string().datetime().optional().nullable(),
     nextFollowUpDate: z.string().datetime().optional().nullable(),

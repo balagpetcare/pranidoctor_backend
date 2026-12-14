@@ -2,7 +2,7 @@ import {
   ServiceRequestStatus,
   ServiceRequestType,
 } from '../../generated/prisma/index.js';
-import { getAnimalWeightAdminAnalytics } from '../../legacy/web/lib/mobile-animals/animal-weight-admin.service.js';
+import { getAnimalWeightAdminAnalytics } from '../../legacy/web/lib/animal-registry/admin-analytics.js';
 import { buildCacheKey, getCached, setCached } from './admin-analytics.cache.js';
 import { resolveAnalyticsDateRange } from './admin-analytics.date-range.js';
 import type { AdminAnalyticsDateRangeQuery } from './admin-analytics.schemas.js';

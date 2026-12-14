@@ -1,5 +1,4 @@
 import {
-  VoiceBandwidthMode,
   VoiceSessionStatus,
 } from '../../generated/prisma/index.js';
 import { ForbiddenError, NotFoundError } from '../../shared/errors/http.errors.js';

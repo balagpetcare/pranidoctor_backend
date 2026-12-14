@@ -1,0 +1,90 @@
+{
+  "_readme": "Source-backed DRAFT facts for existing deworm products. Only rows whose brand + dosage form + strength were confirmed against the cited page. NEVER marks anything verified. Importer fills only BLANK fields and appends a source line to sourceNote. Add rows here as sources are confirmed; do not copy a dose from a different brand or form.",
+  "rows": [
+    {
+      "code": "DW_SQUARE_ALMEX_VET_BOLU_600_MG",
+      "match": "EXACT (Almex-Vet Bolus, albendazole 600 mg, Square)",
+      "labelDoseText": "Cattle & Buffaloes: Roundworms, Tapeworms, Lungworms 7.5 mg/kg; Liver flukes 10 mg/kg. Sheep & Goats: Roundworms, Tapeworms, Lungworms 5 mg/kg; Liver flukes 7.5 mg/kg. Horses: Roundworms, Pinworms 7.5 mg/kg; Lungworms 25 mg/kg (b.i.d.) for 5 days. Dogs & Cats: 15 mg/kg.",
+      "sourceUrl": "https://squarepharma.com.bd/downloads/Almex-Vet Bolus.pdf",
+      "sourceLabel": "Square product leaflet (Almex-Vet Bolus)",
+      "sourceDate": "2026-11-15",
+      "extraNote": "উৎপাদকের লিফলেট: গর্ভবতী পশুতে ১ম মাসের পর ব্যবহার করা যায় বলা আছে (নীতি এখানে বসানো হয়নি — অন্য উৎসে ৪৫ দিনের কথা আছে, ডাক্তার ঠিক করবেন)।"
+    },
+    {
+      "code": "DW_ACME_LT_VET_BOLU_TRICLABEND",
+      "match": "EXACT (LT-VET bolus, triclabendazole 900 mg + levamisole 600 mg, ACME)",
+      "routeBn": "মুখে খাওয়ানো (সরাসরি মুখে, বা পানিতে গুলিয়ে/খাবারে মিশিয়ে)",
+      "labelDoseText": "1 bolus per 75 kg body weight (19.5 mg/kg body weight) or, as per the following dosage guide: 10-20 kg: 1/4 bolus; 21-40 kg: 1/2 bolus; 41-75 kg: 1 bolus; 76-150 kg: 2 boli; 151-225 kg: 3 boli; 226-300 kg: 4 boli; 301-375 kg: 5 boli; 376-450 kg: 6 boli.",
+      "sourceUrl": "https://www.acmeglobal.com/products/veterinary/brand/lt-vet",
+      "sourceLabel": "ACME Laboratories product page (LT-VET)",
+      "sourceDate": "2026-11-15"
+    },
+    {
+      "code": "DW_ACME_BENAZOLE_BOLU_600_MG",
+      "match": "BRAND-SPELLING VARIANT (BDNVF 'Benazole' vs market 'Benazol Vet Bolus', albendazole 600 mg, ACME); text from a reseller listing reproducing the leaflet",
+      "labelDoseText": "Cattle and Buffalo: Roundworm, Tapeworm, Lungworm - 7.5 mg/kg body weight or 1 bolus/80 kg body weight. Liver fluke - 10 mg/kg body weight or 1 bolus/60 kg body weight. Goat and sheep: Roundworm, Tapeworm, Lungworm - 5 mg/kg body weight or 1/12 bolus/10 kg body weight. Liver fluke - 7.5 mg/kg body weight or 1/8 bolus/10 kg body weight. Horse: Roundworm, Pinworm - 7.5 mg/kg body weight or 1 bolus/80 kg body weight. Lungworm - 25 mg/kg body weight or 1 bolus/24 kg body weight twice daily for 5 days. Dog and Cat: 15 mg/kg body weight or 1/4 bolus/10 kg body weight.",
+      "sourceUrl": "https://agromukam.com/benazol-vet-bolus-5-4s",
+      "sourceLabel": "Agromukam reseller listing (Benazol Vet Bolus) — পুনঃযাচাই দরকার, উৎপাদকের নিজস্ব পেজ নয়",
+      "sourceDate": "2026-11-15"
+    },
+    {
+      "code": "DW_ACME_FENZOL_VET_BOLU_250_MG",
+      "match": "BRAND-SPELLING VARIANT (BDNVF 'Fenzol Vet' vs ACME 'Fenazol Vet'; bolus fenbendazole 250 mg matches)",
+      "routeBn": "মুখে খাওয়ানো (অরাল)",
+      "labelDoseText": "Sheep & goat: 1 bolus/animal (5 mg/kg body weight) as a single dose.",
+      "sourceUrl": "https://www.acmeglobal.com/products/veterinary/brand/fenazol-vet",
+      "sourceLabel": "ACME Laboratories product page (Fenazol Vet — Bolus অংশ)",
+      "sourceDate": "2026-11-15",
+      "extraNote": "ACME পেজে গরু/মহিষের বোলাস-মাত্রা নেই; লেবেল দেখে বসান।"
+    },
+    {
+      "code": "DW_INCEPTA_HELMIBAN_VET_BOLU_600_MG",
+      "match": "EXACT (Helmiban Vet bolus, albendazole 600 mg, Incepta)",
+      "routeBn": "মুখে খাওয়ানো (অরাল)",
+      "labelDoseText": "To keep animal free from helminths animal should be treated at 3 months interval. Cattle & Buffalo: 7.5-10 mg/kg body weight or 1/2 bolus for 30-40 kg body weight, 1 bolus for 60-80 kg body weight & 2 boli for 120-160 kg body weight. Goat & Sheep: 5-7.5 mg/kg body weight. Dog & Cat: 15 mg/kg body weight. Or as directed by the registered Veterinarian.",
+      "sourceUrl": "https://www.inceptapharma.com/product-details.php?pid=641",
+      "sourceLabel": "Incepta product page (Helmiban Vet bolus)",
+      "sourceDate": "2026-11-15",
+      "extraNote": "পেজে ছাগল/ভেড়া ও কুকুর/বিড়ালের বোলাস-ভগ্নাংশ ঠিকমতো ছাপা নেই, তাই বাদ — লেবেল দেখে বসান। গর্ভ-নোট (পেজের ভাষ্য অস্পষ্ট, ডাক্তার মিলিয়ে নিন): গরুর গর্ভের প্রথম ৪৫ দিন, ভেড়া/ছাগলের প্রথম ৩০ দিন নিয়ে লেখা আছে; দুগ্ধকালের পর্যাপ্ত তথ্য নেই বলা আছে।"
+    },
+    {
+      "code": "DW_ESKAYEF_ALBEN_VET_SUSP_10",
+      "match": "EXACT (Alben Vet suspension, albendazole 10% = 100 mg/ml, Eskayef)",
+      "routeBn": "মুখে খাওয়ানো (অরাল)",
+      "labelDoseText": "Round worm: 10 mg/kg body weight or 0.1 ml/kg body weight. Tape worm: 20 mg/kg body weight or 0.2 ml/kg body weight. Or, as per direction of registered Veterinarian/Poultry consultant.",
+      "sourceUrl": "https://www.skfbd.com/uploads/ahd/pdf/YOKu581646465832Y5bJAlben vet Sus. Data Sheet.pdf",
+      "sourceLabel": "Eskayef (SK+F) Alben Vet Suspension data sheet",
+      "sourceDate": "2026-11-15",
+      "extraNote": "ডেটা-শিটে অপেক্ষার সময়: মাংস ১২ দিন, ডিম ৭ দিন (এখানে বসানো হয়নি — লেবেল থেকে বসান)। শিটের উদাহরণ পোল্ট্রি-কেন্দ্রিক; গরু/ছাগলের মাত্রা নেই।"
+    },
+    {
+      "code": "DW_ESKAYEF_DOUBLEDEX_VET_BOLU_TRICLABEND_2",
+      "match": "EXACT (Doubledex Vet bolus, triclabendazole 1800 mg + levamisole 1200 mg, Eskayef) — PARTIAL dose table captured",
+      "routeBn": "মুখে খাওয়ানো (অরাল)",
+      "labelDoseText": "Body weight 76-150 kg: 1 bolus; 151-225 kg: 1 1/2 boli; 226-300 kg: 2 boli; 301-375 kg: 2 1/2 boli; 376-450 kg: 3 boli. (ছোট ওজনের সারিগুলো সোর্স থেকে পাওয়া যায়নি — লেবেল দেখে সম্পূর্ণ করুন।)",
+      "sourceUrl": "https://skfbd.com/uploads/ahd/pdf/eghvMq1646463458NTegDoubledex Data Sheet.pdf",
+      "sourceLabel": "Eskayef (SK+F) Doubledex Vet data sheet",
+      "sourceDate": "2026-11-15",
+      "extraNote": "ডেটা-শিট: অপেক্ষার সময় দুধ ১০ দিন, মাংস ২৮ দিন; সুপারিশকৃত মাত্রায় গর্ভাবস্থায় প্রভাব নেই, ভ্রূণ-বিষাক্ততা জানা নেই বলা আছে (নীতি এখানে বসানো হয়নি)।"
+    },
+    {
+      "code": "DW_ESKAYEF_DOUBLEDEX_VET_BOLU_TRICLABEND",
+      "match": "BRAND-NAME VARIANT (BDNVF 'Doubledex ½ Vet' vs data sheet 'Doubledex M Vet'; 900 mg + 600 mg matches)",
+      "routeBn": "মুখে খাওয়ানো (অরাল)",
+      "labelDoseText": "1 bolus per 41-75 kg body weight or 19.5 mg per kg body weight or as per following schedule: 21-40 kg: 1/2 bolus; 41-75 kg: 1 bolus. Or, as per direction of registered veterinarian / consultant.",
+      "sourceUrl": "https://skfbd.com/uploads/ahd/pdf/19QrYz1730022209fVaxDoubledex M Data Sheet RPM1674 V01.pdf",
+      "sourceLabel": "Eskayef (SK+F) Doubledex M Vet insert",
+      "sourceDate": "2026-11-15"
+    },
+    {
+      "code": "DW_SQUARE_TRILVE_VET_BOLU_TRICLABEND",
+      "match": "BRAND-NAME VARIANT (BDNVF 'Trilve Vet' vs Square 'Trilev-Vet Bolus'; 900 mg + 600 mg); dose text via Medex aggregator, not Square's own page",
+      "routeBn": "মুখে খাওয়ানো (অরাল)",
+      "labelDoseText": "Administered 7.5 mg per kg body weight or as per the following schedule: 10-20 kg: 1/4 bolus; 21-40 kg: 1/2 bolus; 41-75 kg: 1 bolus; 76-150 kg: 2 boli; 151-225 kg: 3 boli; 226-300 kg: 4 boli; 301-375 kg: 5 boli; 376-450 kg: 6 boli.",
+      "sourceUrl": "https://medex.com.bd/brands/31310/trilev-vet-900mg",
+      "sourceLabel": "Medex (Trilev-Vet Bolus; Square-এর পণ্য) — অ্যাগ্রিগেটর, পুনঃযাচাই দরকার; Square পেজ: https://www.squarepharma.com.bd/product-details.php?pid=511",
+      "sourceDate": "2026-11-15",
+      "extraNote": "'7.5 mg per kg' অংশটি সন্দেহজনক (সারণির সাথে মেলে না) — লেবেল দেখে ঠিক করুন। উৎসে 'গর্ভ ও দুগ্ধকালে নিরাপদ' লেখা আছে (নীতি বসানো হয়নি)।"
+    }
+  ]
+}

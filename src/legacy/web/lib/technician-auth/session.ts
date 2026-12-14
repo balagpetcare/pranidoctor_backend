@@ -1,7 +1,7 @@
 import { cookies } from "next/headers";
 
-import { TECHNICIAN_SESSION_COOKIE } from "./constants";
-import { verifyTechnicianToken, type TechnicianJwtPayload } from "./jwt";
+import { TECHNICIAN_SESSION_COOKIE } from "./constants.js";
+import { verifyTechnicianToken, type TechnicianJwtPayload } from "./jwt.js";
 
 export async function getTechnicianSession(): Promise<TechnicianJwtPayload | null> {
   const jar = await cookies();

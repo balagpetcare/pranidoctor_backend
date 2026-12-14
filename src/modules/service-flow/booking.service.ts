@@ -20,7 +20,8 @@ export type CustomerCtx = { userId: string; customerProfileId: string };
 
 export type BookingInput = {
   offeringId: string;
-  animalId: string;
+  /** Optional: booking does not require a registered animal. */
+  animalId?: string | undefined;
   species: string;
   problemOrSymptom: string;
   /** Online consultation only. */
@@ -240,11 +241,14 @@ export async function placeBooking(
   if (ref.kind === 'HEALTH_WORKER') return fail(422, 'PROVIDER_KIND_UNSUPPORTED', 'এই ধরনের সেবাদাতার বুকিং এখনো চালু হয়নি।');
   if (ref.userId === customer.userId) return fail(422, 'SELF_BOOKING', 'নিজের সেবা নিজে বুক করা যাবে না।');
 
-  const animal = await prisma.animalProfile.findFirst({
-    where: { id: input.animalId, customerId: customer.customerProfileId, active: true },
-    select: { id: true },
-  });
-  if (!animal) return fail(404, 'NOT_FOUND', 'প্রাণীটি পাওয়া যায়নি।');
+  let animal: { id: string } | null = null;
+  if (input.animalId) {
+    animal = await prisma.animal.findFirst({
+      where: { id: input.animalId, ownerId: customer.customerProfileId, deletedAt: null, status: 'ACTIVE' },
+      select: { id: true },
+    });
+    if (!animal) return fail(404, 'NOT_FOUND', 'প্রাণীটি পাওয়া যায়নি।');
+  }
 
   // Species: the gig must target it and the provider must be approved for it.
   if (!offeringCoversSpecies(off.species, input.species)) {
@@ -337,7 +341,7 @@ export async function placeBooking(
   const row = await prisma.serviceRequest.create({
     data: {
       customerId: customer.customerProfileId,
-      animalId: animal.id,
+      animalId: animal?.id ?? null,
       serviceCategoryId: category.id,
       serviceType: cat.type,
       problemOrSymptom: input.problemOrSymptom.trim(),

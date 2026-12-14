@@ -9,6 +9,7 @@ import { captureException } from './shared/monitoring/error-tracking.js';
 import { alertUncaughtProcessError } from './shared/monitoring/alerting/health-alerts.js';
 import { bootstrapSentryMonitoring } from './shared/monitoring/sentry-bootstrap.js';
 import { createCompatWebRouter } from './modules/compat-web/index.js';
+import { createTelemedRouter } from './modules/telemed/calls/telemed.mount.js';
 import { initializeStorage, isStorageEnabled } from './modules/media/storage/index.js';
 import { bootstrapMinioStorage } from './legacy/web/lib/storage/minio-bootstrap.js';
 import { getStorageEnv } from './legacy/web/lib/storage/storage-env.js';
@@ -200,6 +201,11 @@ async function bootstrap(): Promise<void> {
   const app = createApp(config);
 
   app.use('/api/docs', createDocsAuthMiddleware(), createDocsRouter());
+
+  const telemedRouter = createTelemedRouter();
+  if (telemedRouter) {
+    app.use('/api/telemed', telemedRouter);
+  }
 
   try {
     const compatRouter = await createCompatWebRouter();

@@ -1,7 +1,5 @@
 import type {
   VetCompanyStatus,
-  MedicineContractStatus,
-  MedicineContractType,
   MedicineForm,
   BdFeedAvailability,
   LivestockSpecies,

@@ -1,5 +1,6 @@
 import { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
+import { slaDueAt } from "../../../../modules/support/support-policy.js";
 
 import {
   toSupportTicketDetailDto,
@@ -141,6 +142,9 @@ export async function createSupportTicketForCustomer(
     const created = await tx.supportTicket.create({
       data: {
         customerId: customerProfileId,
+        requesterUserId: userId,
+        requesterType: "FARMER",
+        slaDueAt: slaDueAt(body.priority, new Date()),
         category: body.category,
         subject: body.subject,
         description: body.description,

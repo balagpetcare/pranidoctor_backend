@@ -55,8 +55,8 @@ export async function createTreatmentForCustomer(
   body: CreateTreatmentBody,
 ): Promise<FarmTreatmentJsonDto> {
   if (body.animalId) {
-    const animal = await prisma.animalProfile.findFirst({
-      where: { id: body.animalId, customerId: customerProfileId, active: true },
+    const animal = await prisma.animal.findFirst({
+      where: { id: body.animalId, ownerId: customerProfileId, deletedAt: null, status: "ACTIVE" },
     });
     if (!animal) throw new Error("ANIMAL_NOT_FOUND");
   }

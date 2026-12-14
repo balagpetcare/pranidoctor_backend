@@ -126,8 +126,8 @@ export async function createFeedForCustomer(
   body: CreateFeedBody,
 ): Promise<FeedRecordJsonDto> {
   if (body.animalId) {
-    const animal = await prisma.animalProfile.findFirst({
-      where: { id: body.animalId, customerId: customerProfileId, active: true },
+    const animal = await prisma.animal.findFirst({
+      where: { id: body.animalId, ownerId: customerProfileId, deletedAt: null, status: "ACTIVE" },
     });
     if (!animal) throw new Error("ANIMAL_NOT_FOUND");
   }
@@ -229,8 +229,8 @@ export async function patchFeedForCustomer(
   if (!existing) return null;
 
   if (body.animalId) {
-    const animal = await prisma.animalProfile.findFirst({
-      where: { id: body.animalId, customerId: customerProfileId, active: true },
+    const animal = await prisma.animal.findFirst({
+      where: { id: body.animalId, ownerId: customerProfileId, deletedAt: null, status: "ACTIVE" },
     });
     if (!animal) throw new Error("ANIMAL_NOT_FOUND");
   }
@@ -409,8 +409,8 @@ export async function analyticsFeedsForCustomer(
     trend.set(dayKey, day);
   }
 
-  const animalCount = await prisma.animalProfile.count({
-    where: { customerId: customerProfileId, active: true },
+  const animalCount = await prisma.animal.count({
+    where: { ownerId: customerProfileId, deletedAt: null, status: "ACTIVE" },
   });
 
   const costPerKg = totalAmount > 0 ? totalCost / totalAmount : 0;

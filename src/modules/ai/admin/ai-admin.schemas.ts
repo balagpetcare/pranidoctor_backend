@@ -214,11 +214,21 @@ const encryptionSettingsJsonSchema = z.object({
   algorithm: z.string().max(32).optional(),
 });
 
+/** Which vision provider/model estimates an animal's weight from its photos. */
+const animalWeightVisionSettingsJsonSchema = z.object({
+  enabled: z.boolean(),
+  providerKey: z.string().min(1).max(32),
+  modelKey: z.string().max(128).optional(),
+  /** Photo estimates below this confidence are not shown to the owner. */
+  minConfidence: z.number().min(0).max(1).optional(),
+});
+
 const KNOWN_SETTINGS_SCHEMAS: Record<string, z.ZodType<Record<string, unknown>>> = {
   'routing.default': routingSettingsJsonSchema,
   'budget.global': budgetSettingsJsonSchema,
   'governance.features': governanceSettingsJsonSchema,
   'security.encryption': encryptionSettingsJsonSchema,
+  'animal.weight_vision': animalWeightVisionSettingsJsonSchema,
 };
 
 export function validateSettingsPayload(
