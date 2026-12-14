@@ -31,9 +31,8 @@ Last updated: 2026-12-15.
 - Continue with item 1 dedicated identified-access tests, then commit each checklist item separately after its focused gate.
 
 ## Last commit hashes
-- Backend current prior commit: 5fb76ed
-- Web current prior commit: 2c78f42
-- This session's grant hardening is uncommitted at the time of this progress update.
+- Backend commits made in this session: `64b0351` (90-day grant window guard), `5c7cfb1` (identified-access tests and enforcement reason audit).
+- Web current prior commit: `2c78f42`.
 
 ## Constraints
 - Do not use production database.
