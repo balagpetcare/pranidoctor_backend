@@ -12,7 +12,7 @@ Last updated: 2026-12-15.
 
 ## Checklist status
 - [x] 1. P3 dedicated identified-access tests: `council-identified.service.test.ts` has 6 passing tests; grant policy test covers >90 days; focused portal gate passed (10 files, 69 tests). Commit: see backend history.
-- [ ] 2. P3 enforcement tests: implementation now requires a reason and audits it, but full WARNING/DISMISSED/SUSPENDED role matrix tests are not completed.
+- [x] 2. P3 enforcement tests: `council-admin.service.test.ts` has 5 passing tests covering SUPPORT/non-admin denial, reason requirement, WARNING, DISMISS, SUSPEND, notification/audit and terminal enforcement. Focused typecheck passed. Commit: pending below.
 - [ ] 3. P3 compliance aggregate: implementation exists but complementary suppression and full tests are not completed.
 - [ ] 4. P4 stock correction: implementation exists but route/UI and full tests are not completed.
 - [ ] 5. P4 availability/pricing maker-checker: not completed.
