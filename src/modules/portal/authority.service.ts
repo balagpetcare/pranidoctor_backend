@@ -11,10 +11,10 @@ export async function diseaseSurveillance(actor: PortalActor, request: Request, 
   if (actor.organization.type !== 'GOVT_AUTHORITY') return fail(403, 'WRONG_ORG_TYPE', 'Not available');
   const q = schema.safeParse(raw); if (!q.success || q.data.from > q.data.to) return fail(422, 'INVALID_INPUT', 'তারিখের পরিসর সঠিক নয়।');
   const grant = await findCoveringGrant(actor.organization.id, 'DISEASE_SURVEILLANCE', 'AGGREGATE'); if (!grant) { await recordPortalAccess({ userId: actor.userId, organizationId: actor.organization.id, kind: 'DENIED', dataset: 'DISEASE_SURVEILLANCE', request }); return fail(403, 'NO_GRANT', 'এই ডেটা দেখার অনুমোদন নেই।'); }
-  const rows = await getPrisma().aggDiseaseDx.findMany({ where: { weekStart: { gte: q.data.from, lte: q.data.to }, ...(q.data.certainty === 'ALL' ? {} : { certainty: q.data.certainty }) } });
+  const rows = await getPrisma().aggDiseaseDx.findMany({ where: { weekStart: { gte: q.data.from, lte: q.data.to }, ...(q.data.certainty === 'ALL' ? {} : { certainty: q.data.certainty }) }, orderBy: [{weekStart:'asc'},{upazilaKey:'asc'},{speciesGroup:'asc'},{diseaseCode:'asc'}], take:5000 });
   const cells: Cell<string>[] = rows.map((r) => ({ key: `${r.weekStart}|${r.upazilaKey}|${r.speciesGroup}|${r.diseaseCode}|${r.certainty}`, count: r.caseCount }));
   const safe = applyMinCell(cells);
-  const value = { minCell: MIN_CELL, certainty: q.data.certainty, rows: safe.map((s, i) => ({ ...rows[i], caseCount: s.count, suppressed: s.suppressed })), notifiableAlerts: [] as string[] };
+  const value = { minCell: MIN_CELL, certainty: q.data.certainty, rows: safe.map((s, i) => ({ weekStart:rows[i]!.weekStart,upazilaKey:rows[i]!.upazilaKey,speciesGroup:rows[i]!.speciesGroup,diseaseCode:rows[i]!.diseaseCode,certainty:rows[i]!.certainty,caseCount: s.count, suppressed: s.suppressed })), notifiableAlerts: [] as string[] };
   await recordPortalAccess({ userId: actor.userId, organizationId: actor.organization.id, kind: 'VIEW', dataset: 'DISEASE_SURVEILLANCE', filters: q.data, rowCount: value.rows.length, grantId: grant.id, request });
   return { ok: true as const, value };
 }
