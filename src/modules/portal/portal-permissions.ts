@@ -35,7 +35,7 @@ const TYPE_FORBIDDEN: Record<OrganizationType, readonly PortalPermission[]> = {
 };
 
 /** Permissions that need a fresh email OTP (step-up) before use. */
-export const STEP_UP_PERMISSIONS: readonly PortalPermission[] = ['usage.export', 'members.manage', 'cases.view'];
+export const STEP_UP_PERMISSIONS: readonly PortalPermission[] = ['usage.export', 'members.manage', 'cases.view', 'cases.recommend'];
 
 export type MemberPermissionInput = {
   orgType: OrganizationType;
