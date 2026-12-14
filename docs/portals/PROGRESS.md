@@ -1,60 +1,38 @@
-# অগ্রগতি
-শেষ হালনাগাদ: ২০২৬-১২-১৫ — P0/P1 পুনঃযাচাই সম্পন্ন; P2 বাস্তবায়ন শুরু
-বর্তমান ধাপ: P2 / Medicine maker-checker ও company quality workflow
+# Phase 2 portal progress
+Last updated: 2026-12-15. P2 clinical reset and status work verified.
+Current step: P2, then P3, P4, P5 in order.
 
-## গেট ০ — অবস্থা: সম্পন্ন
-- `.env` থেকে DATABASE_URL প্রসেসে লোড করে (কোনো মান প্রিন্ট না করে) `prisma validate`, লোকাল `prisma migrate deploy` (127.0.0.1:55465; 170 migration, pending 0), `prisma generate` চালানো হয়েছে।
-- typecheck: [x] legacy-lib: [x] test: [x] (320 files, 2542 passed, 7 skipped; total 2549)। Web build এই সেশনের শেষ গেটে পুনরায় চালাতে হবে।
-- মূল কারণ: আগের validate ব্যর্থতার রিপোর্ট বর্তমান schema/Prisma config-এর সাথে মেলেনি; বর্তমান `prisma validate` সফল।
+## P0 - complete
+- Portal security tests cover organization isolation, role denial, grant denial, audit, privacy, and aggregate suppression.
+- Production data was not touched.
 
-## P0 — অবস্থা: সম্পন্ন
-- `src/modules/portal/portal-security.test.ts`: [x] org isolation [x] role/type denial [x] grant denial [x] audit/privacy assertions [x] aggregate suppression
-- নতুন test file: ১টি; নতুন test: ৯টি।
-- অবশিষ্ট উন্নতি (step-up/export service-level assertions) P0 hardening-এ যোগ হবে।
+## P1 - partial
+- Existing API-backed Medicine, Semen, Council, and Authority pages and navigation remain available.
+- Full Bengali validation, retry UX, and complete workflow forms remain open.
 
-## P1 — অবস্থা: আংশিক সম্পন্ন
-- বিদ্যমান API-backed Medicine/Semen/Council/Authority pages ও navigation আছে।
-- Usage loading ও primary empty/error states আছে।
-- পূর্ণ Bengali validation, retry UX, product submission/quality response form, registry/case workflow form এবং visual screenshot review: চলমান।
+## P2 - partial
+- Additive MedicineBrand and VaccineProduct maker-checker fields are in use.
+- ClinicalReviewer domain, maker-checker transitions, self-review denial, content hash guard, admin queue, and quality-report moderation are implemented.
+- Clinical hash fields are documented in code: names, generic, strength, form, pack size, route and dose guidance, restrictions, storage, registration, label version, pregnancy/lactation policy, withdrawal periods, and related clinical classification fields.
+- Catalog brand edits now reset verification centrally when clinical fields change. Non-clinical image-only changes are excluded from the hash.
+- Rejection reason is stored and shown in the company product status panel.
+- Focused gate: backend typecheck passed; legacy-lib typecheck passed; 2 files and 20 tests passed; web typecheck passed; web build generated 563 pages.
+- Remaining: full P2 company edit form and visual screenshot review.
 
-## P2 — অবস্থা: আংশিক সম্পন্ন
-- [x] Existing additive MedicineBrand/VaccineProduct columns দিয়ে reviewer transition API
-- [x] MEDICINE ClinicalReviewer domain, maker-checker/self-review/content hash guard
-- [x] Admin verification queue ও quality report moderation API/UI
-- [x] Dedicated maker-checker transition tests: 6 tests; portal securityসহ 18 focused pass
-- [ ] Company product edit হলে verification reset-এর কেন্দ্রীভূত server-side guarantee; underlying catalog edits currently outside this portal flow
-- [ ] Bengali visual screenshot review এবং complete form-based company product submission/edit UX
-- গেট P2 incremental: backend typecheck [x] legacy-lib [x] focused 18 [x] web typecheck [x]
+## P3 - partial
+- Council case flow, organization and grant scoping, recommendations, admin audit, identified access, and enforcement still require final gate verification.
+- Owner confirmation needed: confirm final WARNING, DISMISS, temporary suspension, and permanent suspension semantics before production rollout.
 
-## P3 — অবস্থা: আংশিক সম্পন্ন
-## P3 — অবস্থা: আংশিক সম্পন্ন
-- [x] Council case create → notice → response → recommendation API, org/grant scoped
-- [x] recommendation is stored only on CouncilCase; DoctorProfile is never mutated
-- [x] Admin audit on case writes
-- [ ] Admin enforcement endpoint (internal Admin only)
-- [ ] compliance aggregate, de-identified sample review, identified case grant/step-up
-- focused portal tests remain 12 passed; full gate after P3 changes pending
+## P4 - partial
+- Semen submission and audited stock correction foundations exist. Availability, pricing, tickets, UI, and final tests remain.
 
-## P4 — অবস্থা: আংশিক সম্পন্ন
-- [x] Company semen bull submission → PENDING_VERIFICATION
-- [x] Existing batch admin decision / maker-checker adapter retained
-- [x] Existing catalog scoped by semenProviderId
-- [ ] stock correction/transaction audit, availability and pricing workflow
-- [ ] ticket endpoint/UI and company forms
-- focused portal tests: 12 passed; full gate pending
+## P5 - planned
+- Coverage, DGDA/ADR reporting, and admin-approved alert dispatch remain.
 
-## P5 — অবস্থা: পরিকল্পিত
-- [ ] vaccination/AI coverage aggregate
-- [ ] DGDA/ADR aggregate
-- [ ] admin-approved alert dispatch
+## Production migration note
+- All validation used the local database only. The new rejection-reason migration is additive and must be reviewed and deployed by the production migration owner. No production database was changed.
 
-## বাদ/স্থগিত
-- Research grant workflow: স্থগিত; বিদ্যমান de-identified grant কাঠামো রাখা হয়েছে।
-- SUPPORT navigation সীমা, AdminRoleGrant, mobile ticket: অপেক্ষমাণ; স্পর্শ করা হবে না।
+## Open items
+- Research grant workflow remains deferred.
+- Do not commit generated build metadata, secrets, logs, scratch files, or unrelated parent-repository files.
 
-## অমিল/সতর্কতা
-- Current code already contains additive maker-checker columns and MedicineQualityReport; নতুন migration প্রয়োজন নাও হতে পারে।
-- HANDOFF-এ বলা PortalRepository abstraction বর্তমান portal services-এ নেই; existing scoped Prisma queries অপরিবর্তিত রেখে ধাপে ধাপে hardening করা হবে।
-
-## মালিকের করণীয়
-- Production deploy-এর আগে migration host/ownership যাচাই করুন; enum ownership বদলাবেন না।

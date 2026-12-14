@@ -39,8 +39,8 @@ export async function medicineProducts(actor: PortalActor): Promise<Ok<unknown> 
   const id = await companyId(actor); if (!id) return fail(403, 'WRONG_ORG_TYPE', 'Not available');
   const p = getPrisma();
   const [brands, vaccines, deworms] = await Promise.all([
-    p.medicineBrand.findMany({ where: { companyId: id }, select: { id: true, brandCode: true, brandNameBn: true, brandNameEn: true, registrationNumber: true, registrationExpiry: true, isActive: true, verification: true, submittedAt: true, vetReviewedAt: true } }),
-    p.vaccineProduct.findMany({ where: { companyId: id }, select: { id: true, code: true, brandNameBn: true, brandNameEn: true, registrationNumber: true, registrationExpiry: true, isActive: true, verification: true, submittedAt: true, vetReviewedAt: true } }),
+    p.medicineBrand.findMany({ where: { companyId: id }, select: { id: true, brandCode: true, brandNameBn: true, brandNameEn: true, registrationNumber: true, registrationExpiry: true, isActive: true, verification: true, submittedAt: true, vetReviewedAt: true, verificationRejectionReason: true } }),
+    p.vaccineProduct.findMany({ where: { companyId: id }, select: { id: true, code: true, brandNameBn: true, brandNameEn: true, registrationNumber: true, registrationExpiry: true, isActive: true, verification: true, submittedAt: true, vetReviewedAt: true, verificationRejectionReason: true } }),
     p.dewormProduct.findMany({ where: { companyId: id }, select: { id: true, code: true, brandNameBn: true, brandNameEn: true, registrationNumber: true, registrationExpiry: true, isActive: true, verification: true, submittedAt: true, vetReviewedAt: true } }),
   ]);
   return { ok: true, value: { brands, vaccines, deworms } };

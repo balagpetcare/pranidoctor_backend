@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 const db={medicineBrand:{findUnique:vi.fn(),update:vi.fn()},vaccineProduct:{findUnique:vi.fn(),update:vi.fn()},clinicalReviewer:{findMany:vi.fn()},clinicalVerificationEvent:{create:vi.fn()}};
 vi.mock('../../shared/database/prisma.js',()=>({getPrisma:()=>db}));
-import { medicineEntityAction } from './medicine-verification.service.js';
+import { medicineEntityAction, clinicalContentHash } from './medicine-verification.service.js';
 const submitter={id:'submitter',role:'ORG_USER'},vet={id:'vet',role:'ADMIN'},approver={id:'approver',role:'ADMIN'};
 const draft={id:'b1',companyId:'c1',brandCode:'b-code',brandNameBn:'নাম',brandNameEn:'Name',genericNameBn:'জেনেরিক',genericNameEn:'Generic',registrationNumber:'R1',registrationExpiry:null,labelImageFileIds:[],submittedAt:null,submittedByUserId:null,vetReviewedAt:null,vetReviewedByUserId:null,vetReviewHash:null,verification:'UNVERIFIED'};
 beforeEach(()=>{vi.clearAllMocks();db.medicineBrand.findUnique.mockResolvedValue({...draft});db.medicineBrand.update.mockResolvedValue({});db.clinicalReviewer.findMany.mockImplementation(({where}:any)=>Promise.resolve(where.userId==='vet'?[{role:'VET_REVIEWER'}]:where.userId==='approver'?[{role:'FINAL_APPROVER'}]:[]));db.clinicalVerificationEvent.create.mockResolvedValue({});});
@@ -12,4 +12,6 @@ describe('medicine maker-checker transitions',()=>{
  it('denies submitter self-review',async()=>{db.medicineBrand.findUnique.mockResolvedValue({...draft,submittedAt:new Date(),submittedByUserId:'vet'});expect(await medicineEntityAction('BRAND','b1',vet,{action:'VET_PASS'})).toMatchObject({ok:false,code:'SELF_REVIEW'});});
  it('rejects content changed since vet review',async()=>{db.medicineBrand.findUnique.mockResolvedValue({...draft,submittedAt:new Date(),submittedByUserId:'submitter',vetReviewedAt:new Date(),vetReviewHash:'bad'});expect(await medicineEntityAction('BRAND','b1',approver,{action:'FINAL_APPROVE'})).toMatchObject({ok:false,code:'CONTENT_CHANGED'});});
  it('rejects invalid transition',async()=>{expect(await medicineEntityAction('BRAND','b1',approver,{action:'FINAL_APPROVE'})).toMatchObject({ok:false,code:'WRONG_STAGE'});});
+ it('keeps approval eligible when only the label image changes',async()=>{const row={...draft,submittedAt:new Date(),submittedByUserId:'submitter',vetReviewedAt:new Date()};row.vetReviewHash=clinicalContentHash(row);row.labelImageFileIds=['new-image'];db.medicineBrand.findUnique.mockResolvedValue(row);expect(await medicineEntityAction('BRAND','b1',approver,{action:'FINAL_APPROVE'})).toMatchObject({ok:true,data:{stage:'VERIFIED'}});});
+ it('detects a clinical field change after vet review',async()=>{const row={...draft,submittedAt:new Date(),submittedByUserId:'submitter',vetReviewedAt:new Date(),registrationNumber:'R1'};row.vetReviewHash=clinicalContentHash(row);row.registrationNumber='R2';db.medicineBrand.findUnique.mockResolvedValue(row);expect(await medicineEntityAction('BRAND','b1',approver,{action:'FINAL_APPROVE'})).toMatchObject({ok:false,code:'CONTENT_CHANGED'});});
 });

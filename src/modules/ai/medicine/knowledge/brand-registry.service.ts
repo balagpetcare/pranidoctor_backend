@@ -181,9 +181,12 @@ export class BrandRegistryService {
     await this.getById(id);
 
     const data: Prisma.MedicineBrandUncheckedUpdateInput = {};
-    if (input.brandNameEn !== undefined) data.brandNameEn = input.brandNameEn;
-    if (input.brandNameBn !== undefined) data.brandNameBn = input.brandNameBn;
+    let clinicalChanged = false;
+    const markClinical = () => { clinicalChanged = true; };
+    if (input.brandNameEn !== undefined) { data.brandNameEn = input.brandNameEn; markClinical(); }
+    if (input.brandNameBn !== undefined) { data.brandNameBn = input.brandNameBn; markClinical(); }
     if (input.genericId !== undefined) {
+      markClinical();
       const generic = await prisma.medicineGeneric.findUnique({
         where: { id: input.genericId },
       });
@@ -197,19 +200,20 @@ export class BrandRegistryService {
       if (!company) throw new Error(`Company not found: ${input.companyId}`);
       data.companyId = input.companyId;
     }
-    if (input.strengthValue !== undefined) data.strengthValue = input.strengthValue ?? null;
-    if (input.strengthUnit !== undefined) data.strengthUnit = input.strengthUnit ?? null;
-    if (input.form !== undefined) data.form = input.form;
-    if (input.packSizeValue !== undefined) data.packSizeValue = input.packSizeValue ?? null;
-    if (input.packSizeUnit !== undefined) data.packSizeUnit = input.packSizeUnit ?? null;
+    if (input.strengthValue !== undefined) { data.strengthValue = input.strengthValue ?? null; markClinical(); }
+    if (input.strengthUnit !== undefined) { data.strengthUnit = input.strengthUnit ?? null; markClinical(); }
+    if (input.form !== undefined) { data.form = input.form; markClinical(); }
+    if (input.packSizeValue !== undefined) { data.packSizeValue = input.packSizeValue ?? null; markClinical(); }
+    if (input.packSizeUnit !== undefined) { data.packSizeUnit = input.packSizeUnit ?? null; markClinical(); }
     if (input.mrpBdt !== undefined) data.mrpBdt = input.mrpBdt ?? null;
     if (input.wholesaleBdt !== undefined) data.wholesaleBdt = input.wholesaleBdt ?? null;
     if (input.bdAvailability !== undefined) data.bdAvailability = input.bdAvailability;
     if (input.regionAvailabilityJson !== undefined) {
       data.regionAvailabilityJson = input.regionAvailabilityJson ? toInputJson(input.regionAvailabilityJson) : Prisma.JsonNull;
     }
-    if (input.registrationNumber !== undefined) data.registrationNumber = input.registrationNumber ?? null;
-    if (input.registrationExpiry !== undefined) data.registrationExpiry = input.registrationExpiry ?? null;
+    if (input.registrationNumber !== undefined) { data.registrationNumber = input.registrationNumber ?? null; markClinical(); }
+    if (input.registrationExpiry !== undefined) { data.registrationExpiry = input.registrationExpiry ?? null; markClinical(); }
+    if (clinicalChanged) Object.assign(data, { verification: 'UNVERIFIED', submittedAt: null, submittedByUserId: null, vetReviewedAt: null, vetReviewedByUserId: null, vetReviewHash: null, verifiedAt: null, verifiedByUserId: null });
     if (input.sortOrder !== undefined) data.sortOrder = input.sortOrder;
 
     const row = await prisma.medicineBrand.update({

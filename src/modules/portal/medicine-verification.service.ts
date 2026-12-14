@@ -14,7 +14,35 @@ type Stage = 'DRAFT' | 'PENDING_VET' | 'PENDING_FINAL' | 'VERIFIED' | 'WITHDRAWN
 const DOMAIN = 'MEDICINE';
 const modelFor = (entity: MedicineEntity) => entity === 'BRAND' ? getPrisma().medicineBrand : getPrisma().vaccineProduct;
 const stage = (row: any): Stage => row.verification === 'VERIFIED' ? 'VERIFIED' : row.verification === 'WITHDRAWN' ? 'WITHDRAWN' : !row.submittedAt ? 'DRAFT' : row.vetReviewedAt ? 'PENDING_FINAL' : 'PENDING_VET';
-const hash = (row: any) => createHash('sha256').update(JSON.stringify({ id: row.id, companyId: row.companyId, code: row.code ?? row.brandCode, names: [row.brandNameBn, row.brandNameEn, row.genericNameBn, row.genericNameEn], registrationNumber: row.registrationNumber, registrationExpiry: row.registrationExpiry, labelImageFileIds: row.labelImageFileIds ?? [] })).digest('hex');
+export const clinicalContentHash = (row: any) => createHash('sha256').update(JSON.stringify({
+  id: row.id,
+  companyId: row.companyId,
+  code: row.code ?? row.brandCode,
+  clinical: {
+    names: [row.brandNameBn, row.brandNameEn, row.genericNameBn, row.genericNameEn],
+    genericId: row.genericId,
+    strengthValue: row.strengthValue,
+    strengthUnit: row.strengthUnit,
+    form: row.form,
+    packSizeValue: row.packSizeValue,
+    packSizeUnit: row.packSizeUnit,
+    diseaseCodes: row.diseaseCodes,
+    groupCodes: row.groupCodes,
+    routeBn: row.routeBn,
+    doseText: row.doseText,
+    ageRestrictionText: row.ageRestrictionText,
+    storageText: row.storageText,
+    registrationNumber: row.registrationNumber,
+    registrationExpiry: row.registrationExpiry,
+    labelVersion: row.labelVersion,
+    pregnancyPolicy: row.pregnancyPolicy,
+    lactationPolicy: row.lactationPolicy,
+    reproNoteBn: row.reproNoteBn,
+    milkWithdrawalDays: row.milkWithdrawalDays,
+    meatWithdrawalDays: row.meatWithdrawalDays,
+  },
+})).digest('hex');
+const hash = clinicalContentHash;
 const noteOk = (note?: string | null) => !!note && note.trim().length >= 3;
 
 async function roles(actor: MedicineActor) {
@@ -32,7 +60,7 @@ export async function medicineEntityAction(entity: MedicineEntity, id: string, a
   const current = stage(row); const r = await roles(actor);
   if (input.action === 'SUBMIT') {
     if (current !== 'DRAFT') return fail(409, 'WRONG_STAGE', 'শুধু খসড়া পণ্য জমা দেওয়া যায়।');
-    await p.update({ where: { id }, data: { submittedAt: now, submittedByUserId: actor.id, vetReviewedAt: null, vetReviewedByUserId: null, vetReviewHash: null, verification: 'UNVERIFIED' } });
+    await p.update({ where: { id }, data: { submittedAt: now, submittedByUserId: actor.id, vetReviewedAt: null, vetReviewedByUserId: null, vetReviewHash: null, verificationRejectionReason: null, verification: 'UNVERIFIED' } });
     await audit(entity, id, 'SUBMIT', actor, null, hash(row)); return ok({ stage: 'PENDING_VET' });
   }
   if (input.action === 'VET_PASS' || input.action === 'VET_REJECT') {
@@ -41,7 +69,7 @@ export async function medicineEntityAction(entity: MedicineEntity, id: string, a
     if (row.submittedByUserId === actor.id) return fail(409, 'SELF_REVIEW', 'জমাদাতা নিজে রিভিউ করতে পারবেন না।');
     if (input.action === 'VET_REJECT') {
       if (!noteOk(input.note)) return fail(422, 'NOTE_REQUIRED', 'প্রত্যাখ্যানের কারণ লিখুন।');
-      await p.update({ where: { id }, data: { submittedAt: null, submittedByUserId: null, vetReviewedAt: null, vetReviewedByUserId: null, vetReviewHash: null } });
+      await p.update({ where: { id }, data: { submittedAt: null, submittedByUserId: null, vetReviewedAt: null, vetReviewedByUserId: null, vetReviewHash: null, verificationRejectionReason: input.note } });
       await audit(entity, id, 'VET_REJECT', actor, input.note); return ok({ stage: 'DRAFT' });
     }
     const h = hash(row); await p.update({ where: { id }, data: { vetReviewedAt: now, vetReviewedByUserId: actor.id, vetReviewHash: h } });
@@ -51,7 +79,7 @@ export async function medicineEntityAction(entity: MedicineEntity, id: string, a
   if (current !== 'PENDING_FINAL') return fail(409, 'WRONG_STAGE', 'পণ্যটি চূড়ান্ত অনুমোদনের অপেক্ষায় নেই।');
   if (input.action === 'FINAL_REJECT') {
     if (!noteOk(input.note)) return fail(422, 'NOTE_REQUIRED', 'প্রত্যাখ্যানের কারণ লিখুন।');
-    await p.update({ where: { id }, data: { submittedAt: null, submittedByUserId: null, vetReviewedAt: null, vetReviewedByUserId: null, vetReviewHash: null } });
+    await p.update({ where: { id }, data: { submittedAt: null, submittedByUserId: null, vetReviewedAt: null, vetReviewedByUserId: null, vetReviewHash: null, verificationRejectionReason: input.note } });
     await audit(entity, id, 'FINAL_REJECT', actor, input.note); return ok({ stage: 'DRAFT' });
   }
   if (row.vetReviewHash !== hash(row)) return fail(409, 'CONTENT_CHANGED', 'রিভিউয়ের পর পণ্যের তথ্য বদলেছে।');

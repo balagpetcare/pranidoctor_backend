@@ -4963,6 +4963,7 @@ model MedicineBrand {
   vetReviewedByUserId String?
   vetReviewedAt       DateTime?
   vetReviewHash       String?                    @db.VarChar(64)
+  verificationRejectionReason String?
 
   @@index([verification])
   @@index([companyId])
@@ -7341,6 +7342,7 @@ model VaccineProduct {
   vetReviewedByUserId String?
   vetReviewedAt       DateTime?
   vetReviewHash       String?   @db.VarChar(64)
+  verificationRejectionReason String?
 
   @@index([verification, isActive])
 }
