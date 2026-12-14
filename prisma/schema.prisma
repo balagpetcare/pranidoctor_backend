@@ -10926,6 +10926,9 @@ model CouncilCase {
   decisionNote   String?
   createdById    String
   reviewedById   String?
+  enforcedById   String?
+  enforcedAt     DateTime?
+  enforcementOutcome String? @db.VarChar(32)
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
   @@index([organizationId, status])

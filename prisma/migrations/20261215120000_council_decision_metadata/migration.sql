@@ -1,0 +1,3 @@
+ALTER TABLE "CouncilCase" ADD COLUMN IF NOT EXISTS "enforcedById" TEXT;
+ALTER TABLE "CouncilCase" ADD COLUMN IF NOT EXISTS "enforcedAt" TIMESTAMP(3);
+ALTER TABLE "CouncilCase" ADD COLUMN IF NOT EXISTS "enforcementOutcome" VARCHAR(32);

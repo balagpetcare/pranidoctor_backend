@@ -20,8 +20,12 @@ Current step: P2, then P3, P4, P5 in order.
 - Remaining: full P2 company edit form and visual screenshot review.
 
 ## P3 - partial
-- Council case flow, organization and grant scoping, recommendations, admin audit, identified access, and enforcement still require final gate verification.
-- Owner confirmation needed: confirm final WARNING, DISMISS, temporary suspension, and permanent suspension semantics before production rollout.
+- Council case flow, organization and grant scoping, recommendations, admin audit, identified access route, and decision metadata are implemented.
+- Identified grants require a matching case reference and are capped at 90 days. The route is protected by the portal `cases.view` step-up guard (10-minute token window).
+- WARNING records a warning notification and does not change doctor status. DISMISS closes the case. SUSPEND changes status only through the Admin enforcement service.
+- Focused gate: backend typecheck passed; legacy-lib typecheck passed; 2 files and 18 tests passed.
+- Remaining: add dedicated identified route tests and confirm temporary versus permanent suspension semantics with the owner before production rollout.
+- Owner confirmation needed: confirm final WARNING, DISMISS, temporary suspension, and permanent suspension semantics.
 
 ## P4 - partial
 - Semen submission and audited stock correction foundations exist. Availability, pricing, tickets, UI, and final tests remain.
