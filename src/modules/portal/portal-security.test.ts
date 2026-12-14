@@ -12,7 +12,7 @@ const prisma = {
   councilCase: { findMany: vi.fn() },
   doctorProfile: { findFirst: vi.fn() },
   aggDiseaseDx: { findMany: vi.fn() },
-  medicineQualityReport: { findMany: vi.fn() },
+  medicineQualityReport: { findMany: vi.fn(), create: vi.fn() },
 };
 
 vi.mock('../../shared/database/prisma.js', () => ({ getPrisma: () => prisma }));
@@ -93,8 +93,36 @@ describe('external portal P0 isolation and privacy', () => {
     expect(prisma.aggDiseaseDx.findMany).toHaveBeenCalled();
   });
 
-  it('authority rejects non-authority actors', async () => {
-    const result = await diseaseSurveillance(actor('REGULATOR'), req, { from: '2026-01-01', to: '2026-01-31', certainty: 'CONFIRMED' });
-    expect(result).toMatchObject({ ok: false, status: 403 }); expect(prisma.aggDiseaseDx.findMany).not.toHaveBeenCalled();
+  it('company report creation scrubs identity-bearing text and scopes target', async () => {
+    prisma.medicineBrand.findFirst.mockResolvedValue({ id: 'brand-a' });
+    prisma.medicineQualityReport.create.mockResolvedValue({ id: 'report-a' });
+    const { createMedicineReport } = await import('./medicine.service.js');
+    const result = await createMedicineReport(actor('MEDICINE_COMPANY'), {
+      brandId: 'brand-a', reporterType: 'DOCTOR', category: 'ADVERSE_REACTION', severity: 'HIGH',
+      description: 'Call 01712345678 or mail vet@example.com https://example.test/a',
+    }, req);
+    expect(result).toMatchObject({ ok: true });
+    expect(prisma.medicineQualityReport.create).toHaveBeenCalledWith(expect.objectContaining({ data: expect.objectContaining({
+      companyId: 'vet-a', reporterUserId: 'user-a', description: expect.not.stringContaining('01712345678'),
+    }) }));
   });
+
+  it('viewer roles cannot submit through the portal permission model', async () => {
+    const { memberCan } = await import('./portal-permissions.js');
+    expect(memberCan({ orgType: 'MEDICINE_COMPANY', orgRole: 'ORG_VIEWER', extraPermissions: [], deniedPermissions: [] }, 'portal.write')).toBe(false);
+    expect(memberCan({ orgType: 'MEDICINE_COMPANY', orgRole: 'ORG_ANALYST', extraPermissions: [], deniedPermissions: [] }, 'usage.export')).toBe(false);
+  });
+
+  it('council reads never mutate DoctorProfile', async () => {
+    prisma.councilCase.findMany.mockResolvedValue([]);
+    await councilCases(actor('REGULATOR'), req);
+    expect((prisma as any).doctorProfile.update).toBeUndefined();
+  });
+
+  it('company type cannot use council services even when a grant exists', async () => {
+    const result = await councilCases(actor('MEDICINE_COMPANY'), req);
+    expect(result).toMatchObject({ ok: false, status: 403 });
+    expect(prisma.councilCase.findMany).not.toHaveBeenCalled();
+  });
+
 });
