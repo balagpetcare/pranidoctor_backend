@@ -73,3 +73,6 @@ node_modules.partial*/
 _to_delete/
 cloudeflarar2tokens.txt
 *.patch
+
+prisma/_tmp/
+prisma/*.tmp
