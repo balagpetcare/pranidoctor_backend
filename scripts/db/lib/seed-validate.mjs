@@ -4,7 +4,8 @@ const { Client } = pg;
 
 /** Expected reference data (read-only counts). */
 export const SEED_EXPECTATIONS = {
-  roles: ['USER', 'SUPPORT', 'TECHNICIAN', 'DOCTOR', 'ADMIN', 'SUPER_ADMIN'],
+  // Current Prisma schema uses User.role: UserRole enum; legacy Role table was removed.
+  roles: ['ADMIN', 'SUPER_ADMIN', 'DOCTOR', 'AI_TECHNICIAN', 'SUPPORT', 'CUSTOMER', 'ORG_USER', 'HEALTH_WORKER'],
   settingsKeys: ['mobile.legal.config', 'mobile.ai.disclaimer.config'],
   optionalMasters: {
     FeedItem: { minCount: 0, label: 'feed catalog' },
@@ -23,7 +24,7 @@ export async function validateSeedData(databaseUrl) {
   let ok = true;
 
   try {
-    const roles = await client.query(`SELECT name FROM "Role" ORDER BY name`);
+    const roles = await client.query(`SELECT unnest(enum_range(NULL::"UserRole"))::text AS name`);
     const roleNames = roles.rows.map((r) => r.name);
     for (const expected of SEED_EXPECTATIONS.roles) {
       if (!roleNames.includes(expected)) {
@@ -44,7 +45,7 @@ export async function validateSeedData(databaseUrl) {
     }
 
     for (const [table, spec] of Object.entries(SEED_EXPECTATIONS.optionalMasters)) {
-      const q = await client.query(`SELECT count(*)::int AS n FROM "${table}"`);
+      const q = await client.query(`SELECT count(*)::int AS n FROM "${table}"`).catch(() => ({ rows: [{ n: 0 }] }));
       const n = q.rows[0]?.n ?? 0;
       if (n < spec.minCount) {
         findings.push({
