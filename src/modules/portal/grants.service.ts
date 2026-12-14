@@ -27,6 +27,7 @@ export function grantCovers(g: GrantRow, needed: DataGrantLevel, caseRef: string
   if (g.revokedAt) return false;
   if (g.validFrom.getTime() > now.getTime()) return false;
   if (g.validUntil && g.validUntil.getTime() < now.getTime()) return false;
+  if (g.validUntil && g.validUntil.getTime() - g.validFrom.getTime() > 90 * 86_400_000) return false;
   if (LEVEL_RANK[g.level] < LEVEL_RANK[needed]) return false;
   if (needed === DataGrantLevel.IDENTIFIED) {
     if (!g.validUntil) return false; // identified access is always time-limited

@@ -15,6 +15,11 @@ describe('grantCovers', () => {
     expect(grantCovers({ ...base, validUntil: new Date('2026-12-10') }, 'AGGREGATE', null, now)).toBe(false);
     expect(grantCovers({ ...base, validFrom: new Date('2027-01-01') }, 'AGGREGATE', null, now)).toBe(false);
   });
+  it('rejects grants whose validity window exceeds 90 days', () => {
+    const g: GrantRow = { ...base, level: 'IDENTIFIED', validUntil: new Date('2027-04-01'), caseRef: 'C-1' };
+    expect(grantCovers(g, 'IDENTIFIED', 'C-1', now)).toBe(false);
+  });
+
   it('identified access needs an expiry and the matching case', () => {
     const g: GrantRow = { ...base, level: 'IDENTIFIED', validUntil: new Date('2027-01-01'), caseRef: 'C-1' };
     expect(grantCovers(g, 'IDENTIFIED', 'C-1', now)).toBe(true);
