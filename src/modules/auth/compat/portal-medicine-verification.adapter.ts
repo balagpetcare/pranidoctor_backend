@@ -1,19 +1,12 @@
 import { z } from 'zod';
 import { requireAdminApiActor } from '../../../legacy/web/lib/admin-auth/api-guard.js';
-import { jsonError, jsonOk } from '../../../legacy/web/lib/api-response.js';
-import { medicineEntityAction, medicineReviewers } from '../../portal/medicine-verification.service.js';
-async function body(r: Request) { try { return await r.json(); } catch { return null; } }
-const action = z.discriminatedUnion('action', [
-  z.object({ action: z.literal('SUBMIT') }), z.object({ action: z.literal('VET_PASS'), note: z.string().max(2000).optional() }), z.object({ action: z.literal('VET_REJECT'), note: z.string().min(3).max(2000) }), z.object({ action: z.literal('FINAL_APPROVE'), note: z.string().max(2000).optional() }), z.object({ action: z.literal('FINAL_REJECT'), note: z.string().min(3).max(2000) }),
-]);
-export async function handleMedicineReview(request: Request, entity: 'BRAND' | 'VACCINE', id: string) {
-  const a = await requireAdminApiActor(request); if (!a.ok) return a.response;
-  const parsed = action.safeParse(await body(request)); if (!parsed.success) return jsonError('VALIDATION_ERROR', 'তথ্য সঠিক নয়।', 422);
-  const r = await medicineEntityAction(entity, id, { id: a.actor.id, role: String(a.actor.role) }, parsed.data as any);
-  return r.ok ? jsonOk(r.data) : jsonError(r.code, r.message, r.httpStatus);
-}
-export async function handleMedicineReviewers(request: Request) {
-  const a = await requireAdminApiActor(request); if (!a.ok) return a.response;
-  const r = await medicineReviewers({ id: a.actor.id, role: String(a.actor.role) });
-  return r.ok ? jsonOk({ reviewers: r.data }) : jsonError(r.code, r.message, r.httpStatus);
-}
+import { jsonError,jsonOk } from '../../../legacy/web/lib/api-response.js';
+import { medicineEntityAction,medicineReviewers } from '../../portal/medicine-verification.service.js';
+import { medicineQueue,qualityReports,moderateQualityReport } from '../../portal/medicine-admin.service.js';
+const fail=(r:any)=>jsonError(r.code,r.message,r.status??r.httpStatus??400);
+async function actor(req:Request){const a=await requireAdminApiActor(req);return a.ok?{id:a.actor.id,role:String(a.actor.role)}:null;}
+export async function handleQueue(req:Request){const a=await actor(req);if(!a)return (await requireAdminApiActor(req) as any).response;return jsonOk(await medicineQueue());}
+export async function handleReview(req:Request,entity:'BRAND'|'VACCINE',id:string){const a=await requireAdminApiActor(req);if(!a.ok)return a.response;let b;try{b=await req.json();}catch{return jsonError('INVALID_JSON','তথ্য সঠিক নয়।',400);}const schema=z.discriminatedUnion('action',[z.object({action:z.literal('SUBMIT')}),z.object({action:z.literal('VET_PASS'),note:z.string().max(2000).optional()}),z.object({action:z.literal('VET_REJECT'),note:z.string().min(3).max(2000)}),z.object({action:z.literal('FINAL_APPROVE'),note:z.string().max(2000).optional()}),z.object({action:z.literal('FINAL_REJECT'),note:z.string().min(3).max(2000)})]);const p=schema.safeParse(b);if(!p.success)return jsonError('VALIDATION_ERROR','তথ্য সঠিক নয়।',422);const r=await medicineEntityAction(entity,id,{id:a.actor.id,role:String(a.actor.role)},p.data as any);return r.ok?jsonOk(r.data):jsonError(r.code,r.message,r.httpStatus);}
+export async function handleQualityGet(req:Request){const a=await requireAdminApiActor(req);if(!a.ok)return a.response;const r=await qualityReports({id:a.actor.id,role:String(a.actor.role)},new URL(req.url).searchParams.get('status')??undefined);return r.ok?jsonOk({reports:r.data}):fail(r);}
+export async function handleQualityPost(req:Request,id:string){const a=await requireAdminApiActor(req);if(!a.ok)return a.response;let b;try{b=await req.json();}catch{return jsonError('INVALID_JSON','তথ্য সঠিক নয়।',400);}const p=z.object({action:z.enum(['CLOSE','REOPEN']),note:z.string().trim().max(2000).optional()}).safeParse(b);if(!p.success)return jsonError('VALIDATION_ERROR','তথ্য সঠিক নয়।',422);const r=await moderateQualityReport({id:a.actor.id,role:String(a.actor.role)},id,p.data,req);return r.ok?jsonOk(r.data):fail(r);}
+export async function handleReviewers(req:Request){const a=await requireAdminApiActor(req);if(!a.ok)return a.response;const r=await medicineReviewers({id:a.actor.id,role:String(a.actor.role)});return r.ok?jsonOk({reviewers:r.data}):fail(r);}

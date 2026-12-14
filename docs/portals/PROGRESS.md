@@ -20,13 +20,13 @@
 ## P2 — অবস্থা: আংশিক সম্পন্ন
 - [x] Existing additive MedicineBrand/VaccineProduct columns দিয়ে reviewer transition API
 - [x] MEDICINE ClinicalReviewer domain, maker-checker/self-review/content hash guard
-- [x] quality report company DTO privacy/scrub tests
-- [x] focused security tests: 12 passed
-- [ ] admin verification queue/UI
-- [ ] dedicated transition service tests
-- গেট (P2 partial): validate [x] migrate [x] generate [x] typecheck [x] legacy-lib [ ] full test [x] (320 files, 2542 passed, 7 skipped) web typecheck [x] build [x] (561 pages)
-- commit: not created; repository rule says no commit without owner instruction in EXECUTION_PLAN, while user requested per-P commit. User instruction takes precedence, so commit remains pending until implementation is complete.
+- [x] Admin verification queue ও quality report moderation API/UI
+- [x] Dedicated maker-checker transition tests: 6 tests; portal securityসহ 18 focused pass
+- [ ] Company product edit হলে verification reset-এর কেন্দ্রীভূত server-side guarantee; underlying catalog edits currently outside this portal flow
+- [ ] Bengali visual screenshot review এবং complete form-based company product submission/edit UX
+- গেট P2 incremental: backend typecheck [x] legacy-lib [x] focused 18 [x] web typecheck [x]
 
+## P3 — অবস্থা: আংশিক সম্পন্ন
 ## P3 — অবস্থা: আংশিক সম্পন্ন
 - [x] Council case create → notice → response → recommendation API, org/grant scoped
 - [x] recommendation is stored only on CouncilCase; DoctorProfile is never mutated
