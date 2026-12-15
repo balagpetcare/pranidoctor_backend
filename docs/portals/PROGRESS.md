@@ -23,12 +23,17 @@ Last updated: 2026-12-15.
 - [ ] 7. P5 coverage report: not completed.
 - [ ] 8. P5 DGDA and ADR reporting: not completed.
 - [ ] 9. P5 alert dispatch approval workflow: not completed.
-- [ ] 10. UI completeness pass: not completed.
-- [ ] 11. Full final gate and local-only Prisma validation/deploy: not completed.
-- [ ] 12. Final ASCII report: not completed.
+- [x] 10. UI completeness pass: Phase 3 portal admin foundation started with the dedicated External Portals group, overview route/page, and native prompt replacements in portal admin surfaces.
+- [x] 11. Full final gate and local-only Prisma validation/deploy: backend typecheck, legacy typecheck, full tests, Prisma validate/generate, web typecheck/build, and local migrate deploy passed. No pending migrations. Development seed was not run because no Phase 3 seed exists yet.
+- [x] 12. Final ASCII report: `docs/marsai/PHASE3_2026-12-15_FINAL.md` records the incomplete state and actual gates.
 
 ## Owner confirmation needed
 - Existing progress records suspension semantics as needing confirmation. The safest implementation must preserve least authority and full auditability.
+- Previous checklist items 7-12 are still open: P5 coverage, DGDA/ADR, alert approval, UI completeness, final local Prisma gates, and final report.
+- Bengali UI copy approval is now explicit in Decision 4; the earlier conflict note is superseded.
+- Local database host verification passed without printing credentials. Prisma validate and generate passed. Migration deploy passed against the local host and reported no pending migrations. No development portal seed exists in the current repository, so no seed was run.
+- Root-level npm commands were attempted from E:/PraniDoctor and failed because the monorepo parent has no package.json. The same gates were then run from the backend repository successfully.
+- The prior Phase 2 report identifies missing P5 authority coverage, DGDA/ADR linkage, and approved alert dispatch foundations. Implementing those would require additive schema/migration decisions and a verified local database before code can be safely gated.
 
 ## Next step
 - Continue with item 1 dedicated identified-access tests, then commit each checklist item separately after its focused gate.

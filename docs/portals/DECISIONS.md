@@ -21,5 +21,27 @@
 - রিপোর্ট তৈরি: অ্যাডমিন বা ডাক্তার/অ্যাপ থেকে (এখনকার ধাপে অন্তত অ্যাডমিন + API; মোবাইল UI পরে)। কোম্পানি শুধু নিজের পণ্যের রিপোর্টে উত্তর দিতে পারবে; স্ট্যাটাস CLOSED/UNDER_REVIEW অ্যাডমিন সেট করবে।
 - প্রতিটি কাজ `PortalAccessEvent`/`AdminAuditEvent`-এ।
 
-## নির্ধারিত নিয়ম
-- এই তিন সিদ্ধান্ত HANDOFF §১-এর কোনো সিদ্ধান্ত বদলায় না; তাই "কখন থামবে"-র ২ নং শর্ত এগুলোর জন্য ঘটে না।
+## Decision 4 (15 Dec): Phase 3 approvals
+
+The owner approved the following Phase 3 decisions:
+
+1. Schema: add new tables or additive nullable columns where truly needed, including a must-change-password flag and invite status fields. No enum changes, no changes to existing rows, and no destructive migrations. Each schema change must be recorded here and in production migration notes.
+2. Overview and monitoring numbers must be computed from existing organizations, members, invites, sessions, access and audit events, review items, tickets, and cases. Do not add aggregate tables for this purpose.
+3. The development mail outbox is in memory only: a ring buffer of the last 50 mails with automatic expiry after 60 minutes. Enable it only when APP_ENV is development or local and no real SMTP is configured. It must be fully disabled in production and staging, with tests proving that its route and page return 404 and that nothing is stored.
+4. Force password reset must not set passwords. Revoke all sessions for the member and send a normal reset mail. Locally, that mail appears in the development outbox.
+5. Login history and recent actions must use existing PortalAccessEvent and auth audit data.
+6. ASCII English applies only to reports, PROGRESS.md, and commit messages. Product UI may use Bengali labels and English titleEn values in UTF-8 source files.
+7. Load DATABASE_URL from pranidoctor-backend/.env without printing it. Verify only that the host is localhost or 127.0.0.1, then run local migration deploy and the development seed. Never print the URL or any password.
+8. The generated web next-env.d.ts must not be committed. Restore it after builds if needed.
+
+The owner directed this order:
+
+- Finish previous checklist items 7 to 12 first unless already complete: P5 coverage, DGDA and ADR, admin-approved alert dispatch, UI completeness, the full final gate, and the final report.
+- Then complete Phase 3 sections A through E: the dedicated External Portals sidebar group, overview dashboard, portal users and organization management, development seed and in-memory development mail outbox, and portal sidebar verification.
+- Start with the missing foundations: overview API, portal users and invitation management API, session administration, and password-reset administration.
+- Use the persistence loop: record root cause, fix, rerun the whole gate, and repeat up to eight different approaches per problem.
+- Use git -C with full paths; check repository top-level and branch before each commit; never touch the parent repository; make one commit per sub-task after a green gate; use additive changes only; use the local database only; print no secrets; never weaken tests; update PROGRESS.md after every sub-step.
+- The only valid hard stops are production database or secret involvement, destruction of existing data, direct conflict with DECISIONS.md, or eight different failed approaches to one problem. All other issues require the safest option to be recorded under Owner confirmation needed and work must continue.
+
+This decision supersedes the earlier Phase 3 hard-stop notes about schema approval, local database availability, and Bengali UI text conflict.
+
