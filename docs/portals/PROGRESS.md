@@ -16,7 +16,8 @@ Last updated: 2026-12-15.
 - [x] 3. P3 compliance aggregate: `listComplianceAggregate` now uses minimum-5 complementary suppression via `applyMinCell`; privacy tests pass (17 tests across aggregate/security files). Commit: `ca2e3ae`.
 - [x] 4. P4 stock correction: transactional audited admin route at `/api/admin/portal/semen/inventory/[id]/correction`, reason required, role denial and missing inventory tests pass (3 tests); backend typecheck and legacy typecheck pass. Commit: pending.
 
-- [ ] 5. P4 availability/pricing maker-checker: not completed.
+- [x] 5. P4 availability/pricing maker-checker: additive pending-change fields and migration, hash guard, different-admin review, rejection reason, audited route and 2 passing service tests. Backend and legacy typechecks pass. Commit: pending.
+
 - [ ] 6. P4 semen-company ticket workflow/UI: not completed.
 - [ ] 7. P5 coverage report: not completed.
 - [ ] 8. P5 DGDA and ADR reporting: not completed.

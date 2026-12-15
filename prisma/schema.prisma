@@ -779,6 +779,9 @@ model SemenServiceTemplate {
   approvedById               String?
   approvedAt                 DateTime?
   rejectedReason             String?
+  pendingChangeJson          Json?
+  pendingChangeHash          String?                        @db.VarChar(128)
+  submittedById              String?
   createdAt                  DateTime                       @default(now())
   updatedAt                  DateTime                       @updatedAt
   technicianServices         AiTechnicianService[]
@@ -4955,14 +4958,14 @@ model MedicineBrand {
   qualityReports MedicineQualityReport[] @relation("MedicineQualityBrand")
 
   /// Portal maker-checker fields. Existing rows remain visible; only new submissions use the pipeline.
-  verification        VaccineProductVerification @default(UNVERIFIED)
-  verifiedByUserId    String?
-  verifiedAt          DateTime?
-  submittedByUserId   String?
-  submittedAt         DateTime?
-  vetReviewedByUserId String?
-  vetReviewedAt       DateTime?
-  vetReviewHash       String?                    @db.VarChar(64)
+  verification                VaccineProductVerification @default(UNVERIFIED)
+  verifiedByUserId            String?
+  verifiedAt                  DateTime?
+  submittedByUserId           String?
+  submittedAt                 DateTime?
+  vetReviewedByUserId         String?
+  vetReviewedAt               DateTime?
+  vetReviewHash               String?                    @db.VarChar(64)
   verificationRejectionReason String?
 
   @@index([verification])
@@ -7337,11 +7340,11 @@ model VaccineProduct {
   sponsorships   VaccineSponsorship[]
   qualityReports MedicineQualityReport[] @relation("MedicineQualityVaccine")
 
-  submittedByUserId   String?
-  submittedAt         DateTime?
-  vetReviewedByUserId String?
-  vetReviewedAt       DateTime?
-  vetReviewHash       String?   @db.VarChar(64)
+  submittedByUserId           String?
+  submittedAt                 DateTime?
+  vetReviewedByUserId         String?
+  vetReviewedAt               DateTime?
+  vetReviewHash               String?   @db.VarChar(64)
   verificationRejectionReason String?
 
   @@index([verification, isActive])
@@ -10896,41 +10899,43 @@ model AggDiseaseDx {
 
 /// Council-owned registry submissions and recommendations. Final enforcement remains internal Admin.
 model CouncilRegistryEntry {
-  id                String   @id @default(cuid())
+  id                String    @id @default(cuid())
   organizationId    String
-  licenseNumber     String   @db.VarChar(64)
-  submittedName     String?  @db.VarChar(160)
+  licenseNumber     String    @db.VarChar(64)
+  submittedName     String?   @db.VarChar(160)
   matchedDoctorId   String?
-  matchStatus       String   @default("NOT_FOUND") @db.VarChar(16)
-  recommendedStatus String   @default("ACTIVE") @db.VarChar(16)
+  matchStatus       String    @default("NOT_FOUND") @db.VarChar(16)
+  recommendedStatus String    @default("ACTIVE") @db.VarChar(16)
   note              String?
   submittedById     String
   reviewedById      String?
   reviewedAt        DateTime?
-  createdAt         DateTime @default(now())
-  updatedAt         DateTime @updatedAt
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
   @@index([organizationId, matchStatus])
   @@index([licenseNumber])
 }
 
 /// Council recommendation workflow; this record never directly changes DoctorProfile status.
 model CouncilCase {
-  id             String   @id @default(cuid())
-  organizationId String
-  doctorId       String?
-  licenseNumber  String?  @db.VarChar(64)
-  status         String   @default("OPEN") @db.VarChar(24)
-  recommendation String?  @db.VarChar(24)
-  noticeText     String?
-  responseText   String?
-  decisionNote   String?
-  createdById    String
-  reviewedById   String?
-  enforcedById   String?
-  enforcedAt     DateTime?
-  enforcementOutcome String? @db.VarChar(32)
-  createdAt      DateTime @default(now())
-  updatedAt      DateTime @updatedAt
+  id                 String    @id @default(cuid())
+  organizationId     String
+  doctorId           String?
+  licenseNumber      String?   @db.VarChar(64)
+  status             String    @default("OPEN") @db.VarChar(24)
+  recommendation     String?   @db.VarChar(24)
+  noticeText         String?
+  responseText       String?
+  decisionNote       String?
+  createdById        String
+  reviewedById       String?
+  enforcedById       String?
+  enforcedAt         DateTime?
+  enforcementOutcome String?   @db.VarChar(32)
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+
   @@index([organizationId, status])
   @@index([doctorId])
 }
