@@ -1,6 +1,6 @@
-import { getPrisma } from '../../shared/database/prisma.js';
-import { requireAdminApiActor } from '../../legacy/web/lib/admin-auth/api-guard.js';
-import { jsonError, jsonOk } from '../../legacy/web/lib/api-response.js';
+import { getPrisma } from '@shared/database/prisma.js';
+import { requireAdminApiActor } from '@/lib/admin-auth/api-guard.js';
+import { jsonError, jsonOk } from '@/lib/api-response.js';
 
 type OverviewDb = ReturnType<typeof getPrisma>;
 

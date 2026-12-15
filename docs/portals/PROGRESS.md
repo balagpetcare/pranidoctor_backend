@@ -31,7 +31,7 @@ Last updated: 2026-12-15.
 - [x] 13. Development portal seed and memory-only mail outbox foundation: seed command, local demo organizations/member/grants, bounded outbox, SUPER_ADMIN-only backend route, and production/staging-off tests added.
 - [ ] 14. Portal user lifecycle administration.
 - [x] 14a. Portal user listing, member updates, session listing/revocation, organization session revocation, and force-reset orchestration added with organization-scoped lookups, reason validation, session revocation, and audit events. Invitation resend/cancel, login-history UI, and full admin pages remain.
-- [x] 14b. Invitation list, resend, and cancel endpoints added; matching Bengali admin navigation and loading/empty page routes added for users, invitations, grants, review queues, council cases, portal tickets, and active sessions.
+- [x] 14c. Reproduced and fixed runtime route-module failures in portal administration routes. Added dynamic import regression coverage for all portal and portal-admin route.ts modules, plus dev mail outbox 404/403/200 behavior tests. Full backend gates passed after correcting additional broken relative imports and a latent syntax error in the portal user adapter.
 
 ## Owner confirmation needed
 - Existing progress records suspension semantics as needing confirmation. The safest implementation must preserve least authority and full auditability.

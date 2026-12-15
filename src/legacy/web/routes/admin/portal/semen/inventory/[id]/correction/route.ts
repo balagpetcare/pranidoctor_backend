@@ -1,6 +1,6 @@
-import { jsonError, jsonOk } from '../../../../../../legacy/web/lib/api-response.js';
-import { requireAdminApiActor } from '../../../../../lib/admin-auth/api-guard.js';
-import { correctSemenStock } from '../../../../../../../modules/portal/semen-stock-admin.service.js';
+import { jsonError, jsonOk } from '@/lib/api-response.js';
+import { requireAdminApiActor } from '@/lib/admin-auth/api-guard.js';
+import { correctSemenStock } from '@modules/portal/semen-stock-admin.service.js';
 
 export async function POST(request: Request, ctx: { params: Promise<{ id: string }> }) {
   const auth = await requireAdminApiActor(request);

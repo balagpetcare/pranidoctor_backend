@@ -1,6 +1,6 @@
-import { jsonError, jsonOk } from '../../../../legacy/web/lib/api-response.js';
-import { requirePortalActor } from '../../../../modules/portal/portal-guard.js';
-import { openIdentifiedCouncilCase } from '../../../../modules/portal/council-identified.service.js';
+import { jsonError, jsonOk } from '@/lib/api-response.js';
+import { requirePortalActor } from '@modules/portal/portal-guard.js';
+import { openIdentifiedCouncilCase } from '@modules/portal/council-identified.service.js';
 
 export async function GET(request: Request, ctx: { params: Promise<{ id: string }> }) {
   const guard = await requirePortalActor(request, 'cases.view');
