@@ -14,11 +14,11 @@ Last updated: 2026-12-15.
 - [x] 1. P3 dedicated identified-access tests: `council-identified.service.test.ts` has 6 passing tests; grant policy test covers >90 days; focused portal gate passed (10 files, 69 tests). Commit: see backend history.
 - [x] 2. P3 enforcement tests: `council-admin.service.test.ts` has 5 passing tests covering SUPPORT/non-admin denial, reason requirement, WARNING, DISMISS, SUSPEND, notification/audit and terminal enforcement. Focused typecheck passed. Commit: `8db58d3`.
 - [x] 3. P3 compliance aggregate: `listComplianceAggregate` now uses minimum-5 complementary suppression via `applyMinCell`; privacy tests pass (17 tests across aggregate/security files). Commit: `ca2e3ae`.
-- [x] 4. P4 stock correction: transactional audited admin route at `/api/admin/portal/semen/inventory/[id]/correction`, reason required, role denial and missing inventory tests pass (3 tests); backend typecheck and legacy typecheck pass. Commit: pending.
+- [x] 4. P4 stock correction: transactional audited admin route at `/api/admin/portal/semen/inventory/[id]/correction`, reason required, role denial and missing inventory tests pass (3 tests); backend typecheck and legacy typecheck pass. Commit: `12a82bd`.
 
-- [x] 5. P4 availability/pricing maker-checker: additive pending-change fields and migration, hash guard, different-admin review, rejection reason, audited route and 2 passing service tests. Backend and legacy typechecks pass. Commit: pending.
+- [x] 5. P4 availability/pricing maker-checker: additive pending-change fields and migration, hash guard, different-admin review, rejection reason, audited route and 2 passing service tests. Backend and legacy typechecks pass. Commit: `d06ee20`.
 
-- [x] 6. P4 semen-company ticket workflow: company-scoped create/list/reply service and portal route; org type isolation, audit, and SLA fields reused from SupportTicket. Backend and legacy typechecks pass. Commit: pending.
+- [x] 6. P4 semen-company ticket workflow: company-scoped create/list/reply service and portal route; org type isolation, audit, and SLA fields reused from SupportTicket. Backend and legacy typechecks pass. Commits: `893d5bd`, `4241c96`, web `5bcfdd2`.
 
 - [ ] 7. P5 coverage report: not completed.
 - [ ] 8. P5 DGDA and ADR reporting: not completed.
