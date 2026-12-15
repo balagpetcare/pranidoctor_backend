@@ -10,6 +10,15 @@ Last updated: 2026-12-15.
 - [ ] Authenticated browser traversal across all four demo organizations remains owner/manual proof; command-only tools cannot create or operate the owner's SUPER_ADMIN browser session.
 - Report: `docs/marsai/PORTAL_LOGIN_FIX_2026-12-15.md`.
 
+## Portal UI redesign - English-only Larkon shell
+- [x] Added scoped Larkon-style portal sidebar, responsive mobile drawer, topbar organization/role menu, page content shell, and footer.
+- [x] Applied the shell/auth styling to every existing portal route, including login, OTP, accept-invite, reset-password, Medicine, Semen, Council, and Authority pages.
+- [x] Removed portal language hook, localStorage language logic, Bengali portal strings, and obsolete portal messages.
+- [x] Added `npm run check:portal-english` source scan.
+- [x] Web typecheck, tests (27 files/116 tests), build, and English-only scan passed.
+- [ ] Browser screenshots and console/hydration verification were not available in this command session.
+- Report: web `docs/marsai/PORTAL_UI_REDESIGN_2026-12-15.md`.
+
 ## Completed in this session
 - Reopened the existing backend progress and portal reports.
 - Confirmed backend and web repositories are on feat/external-portals-phase2.
