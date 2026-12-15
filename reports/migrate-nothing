@@ -1,0 +1,9 @@
+✓ Lockfile passes supply-chain policies (verified 2d ago)
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+Packages: +1
++
+Progress: resolved 1, reused 1, downloaded 0, added 1, done
+
+Done in 964ms using pnpm v11.9.0
+Config file not found at "E:\PraniDoctor\pranidoctor-backend\C:\Users\balag\AppData\Local\Temp\nope"

@@ -1,0 +1,484 @@
+[
+  {
+    "inventory_id": "cmxovauqy0003m48o14rbk3kp",
+    "movement_count": 4,
+    "movement_ids": [
+      "cmxovaurz0004m48ot3fvsr9m",
+      "cmxovautc0007m48oxbe0z2as",
+      "cmxovausv0006m48o6wsvebm1",
+      "cmxovausg0005m48oge1rs0dl"
+    ],
+    "prefixes": [
+      "961837097140"
+    ]
+  },
+  {
+    "inventory_id": "cmxovauty000bm48os6z73b20",
+    "movement_count": 2,
+    "movement_ids": [
+      "cmxovauve000dm48og8vjmafu",
+      "cmxovauuc000cm48ocjjep9i9"
+    ],
+    "prefixes": [
+      "961837097140"
+    ]
+  },
+  {
+    "inventory_id": "cmxovauvu000hm48of396m0il",
+    "movement_count": 0,
+    "movement_ids": null,
+    "prefixes": [
+      "961837097140"
+    ]
+  },
+  {
+    "inventory_id": "cmxovauw8000lm48ofbruadm2",
+    "movement_count": 0,
+    "movement_ids": null,
+    "prefixes": [
+      "961837097140"
+    ]
+  },
+  {
+    "inventory_id": "cmxovaux6000pm48opdj5wnf4",
+    "movement_count": 0,
+    "movement_ids": null,
+    "prefixes": [
+      "961837097140"
+    ]
+  },
+  {
+    "inventory_id": "cmxovauyg000tm48onnqdk33s",
+    "movement_count": 0,
+    "movement_ids": null,
+    "prefixes": [
+      "961837097140"
+    ]
+  },
+  {
+    "inventory_id": "cmxovauz6000xm48ozet2fkxe",
+    "movement_count": 0,
+    "movement_ids": null,
+    "prefixes": [
+      "961837097140"
+    ]
+  },
+  {
+    "inventory_id": "cmxovav000011m48oxmtutv9r",
+    "movement_count": 1,
+    "movement_ids": [
+      "cmxovav0a0012m48ohyygh2dc"
+    ],
+    "prefixes": [
+      "961837097140"
+    ]
+  },
+  {
+    "inventory_id": "cmxovav3l0018m48oops8g733",
+    "movement_count": 5,
+    "movement_ids": [
+      "cmxovav58001bm48ox7tafimn",
+      "cmxovav5g001cm48ow0uvad3p",
+      "cmxovav4c0019m48oz20z7l6h",
+      "cmxovav50001am48oyyztmkph",
+      "cmxovav5o001dm48ozuucmkfp"
+    ],
+    "prefixes": [
+      "961837097140"
+    ]
+  },
+  {
+    "inventory_id": "cmxovc3a60003r48otk17hllj",
+    "movement_count": 7,
+    "movement_ids": [
+      "cmxovc3c40006r48oca6q3c0v",
+      "cmxovc3b80004r48ovsv91qly",
+      "cmxovc3bo0005r48o7bndzy4j",
+      "cmxovc3cm0007r48oa5fya9ko",
+      "cmxovc3d60008r48oom94newb",
+      "cmxovc3do0009r48oheeboxc2",
+      "cmxovc3e4000ar48oiw8dtkcz"
+    ],
+    "prefixes": [
+      "bd61098d4991"
+    ]
+  },
+  {
+    "inventory_id": "cmxovc3ez000er48o6oss8wss",
+    "movement_count": 2,
+    "movement_ids": [
+      "cmxovc3gl000gr48o86btg6tb",
+      "cmxovc3fg000fr48oep6gf8nm"
+    ],
+    "prefixes": [
+      "bd61098d4991"
+    ]
+  },
+  {
+    "inventory_id": "cmxovc3ha000kr48oojfrv3ce",
+    "movement_count": 0,
+    "movement_ids": null,
+    "prefixes": [
+      "bd61098d4991"
+    ]
+  },
+  {
+    "inventory_id": "cmxovc3ht000or48odo8ciqdr",
+    "movement_count": 0,
+    "movement_ids": null,
+    "prefixes": [
+      "bd61098d4991"
+    ]
+  },
+  {
+    "inventory_id": "cmxovc3iv000sr48o7j3ekjvo",
+    "movement_count": 0,
+    "movement_ids": null,
+    "prefixes": [
+      "bd61098d4991"
+    ]
+  },
+  {
+    "inventory_id": "cmxovc3k6000wr48o1zko3x3y",
+    "movement_count": 0,
+    "movement_ids": null,
+    "prefixes": [
+      "bd61098d4991"
+    ]
+  },
+  {
+    "inventory_id": "cmxovc3kw0010r48ohu6vbsuf",
+    "movement_count": 0,
+    "movement_ids": null,
+    "prefixes": [
+      "bd61098d4991"
+    ]
+  },
+  {
+    "inventory_id": "cmxovc3lo0014r48o6fcq4wv2",
+    "movement_count": 1,
+    "movement_ids": [
+      "cmxovc3m00015r48o4383fmz7"
+    ],
+    "prefixes": [
+      "bd61098d4991"
+    ]
+  },
+  {
+    "inventory_id": "cmxovc3oc001br48onftin1s8",
+    "movement_count": 5,
+    "movement_ids": [
+      "cmxovc3qm001er48o6mupb8ol",
+      "cmxovc3r3001gr48ozdh08osc",
+      "cmxovc3qu001fr48owbhdogb9",
+      "cmxovc3pf001cr48og8a73i8n",
+      "cmxovc3qd001dr48onc5i9x9x"
+    ],
+    "prefixes": [
+      "bd61098d4991"
+    ]
+  },
+  {
+    "inventory_id": "cmxovckzc0003788oetlmsm8p",
+    "movement_count": 7,
+    "movement_ids": [
+      "cmxovcl0d0004788o9dvtw8iv",
+      "cmxovcl1p0007788o1cl4sfhw",
+      "cmxovcl250008788ok8r5yju5",
+      "cmxovcl2k0009788ovgfj1p6u",
+      "cmxovcl2y000a788o14td0sba",
+      "cmxovcl190006788ou08iiuy1",
+      "cmxovcl0u0005788o3ews51ne"
+    ],
+    "prefixes": [
+      "f5e41190dc73"
+    ]
+  },
+  {
+    "inventory_id": "cmxovcl3h000e788ofuw4yxh3",
+    "movement_count": 1,
+    "movement_ids": [
+      "cmxovcl3t000f788o12kt2vqi"
+    ],
+    "prefixes": [
+      "f5e41190dc73"
+    ]
+  },
+  {
+    "inventory_id": "cmxovcl4j000j788olfguyujv",
+    "movement_count": 2,
+    "movement_ids": [
+      "cmxovcl5v000l788ocfbdbo7i",
+      "cmxovcl4v000k788oqitcvrf2"
+    ],
+    "prefixes": [
+      "f5e41190dc73"
+    ]
+  },
+  {
+    "inventory_id": "cmxovcl6e000p788orgsbkokn",
+    "movement_count": 0,
+    "movement_ids": null,
+    "prefixes": [
+      "f5e41190dc73"
+    ]
+  },
+  {
+    "inventory_id": "cmxovcl6s000t788ox7ja8rmp",
+    "movement_count": 0,
+    "movement_ids": null,
+    "prefixes": [
+      "f5e41190dc73"
+    ]
+  },
+  {
+    "inventory_id": "cmxovcl7u000x788o4qxfhy25",
+    "movement_count": 0,
+    "movement_ids": null,
+    "prefixes": [
+      "f5e41190dc73"
+    ]
+  },
+  {
+    "inventory_id": "cmxovcl960011788oz9o8kncw",
+    "movement_count": 0,
+    "movement_ids": null,
+    "prefixes": [
+      "f5e41190dc73"
+    ]
+  },
+  {
+    "inventory_id": "cmxovcl9w0015788olq0cscrf",
+    "movement_count": 0,
+    "movement_ids": null,
+    "prefixes": [
+      "f5e41190dc73"
+    ]
+  },
+  {
+    "inventory_id": "cmxovclao0019788outn7aud1",
+    "movement_count": 1,
+    "movement_ids": [
+      "cmxovclay001a788oaeq04dw2"
+    ],
+    "prefixes": [
+      "f5e41190dc73"
+    ]
+  },
+  {
+    "inventory_id": "cmxovcld7001g788orgw10e48",
+    "movement_count": 5,
+    "movement_ids": [
+      "cmxovclfw001l788o22bmblys",
+      "cmxovclea001h788oh1i3frqg",
+      "cmxovclf4001i788olxusb5n3",
+      "cmxovclfe001j788o303ugb61",
+      "cmxovclfn001k788ozzxcrk9o"
+    ],
+    "prefixes": [
+      "f5e41190dc73"
+    ]
+  },
+  {
+    "inventory_id": "cmxovcwst00033o8owt889qix",
+    "movement_count": 7,
+    "movement_ids": [
+      "cmxovcwv600063o8og78cxc6e",
+      "cmxovcwul00053o8ok09hhxa8",
+      "cmxovcwu400043o8o5zt5piw5",
+      "cmxovcwxs000a3o8o3z3npnqk",
+      "cmxovcwx400093o8orks64deb",
+      "cmxovcwwe00083o8ogrfnedd6",
+      "cmxovcwvp00073o8onyekwwvl"
+    ],
+    "prefixes": [
+      "591c23f52d91"
+    ]
+  },
+  {
+    "inventory_id": "cmxovcwyc000e3o8o358kixwl",
+    "movement_count": 1,
+    "movement_ids": [
+      "cmxovcwyp000f3o8ol9dgs8py"
+    ],
+    "prefixes": [
+      "591c23f52d91"
+    ]
+  },
+  {
+    "inventory_id": "cmxovcwzh000j3o8or2g3nf5p",
+    "movement_count": 2,
+    "movement_ids": [
+      "cmxovcx0v000l3o8o240j9cl7",
+      "cmxovcwzu000k3o8oz4vv1fgz"
+    ],
+    "prefixes": [
+      "591c23f52d91"
+    ]
+  },
+  {
+    "inventory_id": "cmxovcx1d000p3o8otrkhas9q",
+    "movement_count": 0,
+    "movement_ids": null,
+    "prefixes": [
+      "591c23f52d91"
+    ]
+  },
+  {
+    "inventory_id": "cmxovcx1r000t3o8o7t3xkprw",
+    "movement_count": 0,
+    "movement_ids": null,
+    "prefixes": [
+      "591c23f52d91"
+    ]
+  },
+  {
+    "inventory_id": "cmxovcx2x000x3o8ohizml4pq",
+    "movement_count": 0,
+    "movement_ids": null,
+    "prefixes": [
+      "591c23f52d91"
+    ]
+  },
+  {
+    "inventory_id": "cmxovcx4c00113o8o6emsbrtt",
+    "movement_count": 0,
+    "movement_ids": null,
+    "prefixes": [
+      "591c23f52d91"
+    ]
+  },
+  {
+    "inventory_id": "cmxovcx5500153o8omee21vg9",
+    "movement_count": 0,
+    "movement_ids": null,
+    "prefixes": [
+      "591c23f52d91"
+    ]
+  },
+  {
+    "inventory_id": "cmxovcx6000193o8ouyrr3e92",
+    "movement_count": 1,
+    "movement_ids": [
+      "cmxovcx6b001a3o8ojzeqd6to"
+    ],
+    "prefixes": [
+      "591c23f52d91"
+    ]
+  },
+  {
+    "inventory_id": "cmxovcx95001g3o8ox0t9wuf0",
+    "movement_count": 5,
+    "movement_ids": [
+      "cmxovcxch001l3o8o4w77harw",
+      "cmxovcxau001h3o8ok7q6cgt4",
+      "cmxovcxbp001i3o8o86ed9qoi",
+      "cmxovcxby001j3o8o7nd297bn",
+      "cmxovcxc8001k3o8ou7wq4kxv"
+    ],
+    "prefixes": [
+      "591c23f52d91"
+    ]
+  },
+  {
+    "inventory_id": "cmxovdacw0003488ov6kapdoa",
+    "movement_count": 7,
+    "movement_ids": [
+      "cmxovdajx000a488ot5makt8t",
+      "cmxovdaec0004488or5of7t2q",
+      "cmxovdaf10005488om828trtn",
+      "cmxovdag10006488ouw5r1hsw",
+      "cmxovdah30007488ooib0isbb",
+      "cmxovdaia0008488ou3hfiw43",
+      "cmxovdaj50009488orsgp2bxn"
+    ],
+    "prefixes": [
+      "81e472b7e3e7"
+    ]
+  },
+  {
+    "inventory_id": "cmxovdaku000e488og9yzupw3",
+    "movement_count": 1,
+    "movement_ids": [
+      "cmxovdalf000f488ozy9hldh5"
+    ],
+    "prefixes": [
+      "81e472b7e3e7"
+    ]
+  },
+  {
+    "inventory_id": "cmxovdamw000j488o8zgyy6ba",
+    "movement_count": 2,
+    "movement_ids": [
+      "cmxovdang000k488oddjcirfn",
+      "cmxovdapx000l488ozdupty6z"
+    ],
+    "prefixes": [
+      "81e472b7e3e7"
+    ]
+  },
+  {
+    "inventory_id": "cmxovdaqu000p488oad0gvh6l",
+    "movement_count": 0,
+    "movement_ids": null,
+    "prefixes": [
+      "81e472b7e3e7"
+    ]
+  },
+  {
+    "inventory_id": "cmxovdarf000t488oy6vba4en",
+    "movement_count": 0,
+    "movement_ids": null,
+    "prefixes": [
+      "81e472b7e3e7"
+    ]
+  },
+  {
+    "inventory_id": "cmxovdate000x488oqpew5r8q",
+    "movement_count": 0,
+    "movement_ids": null,
+    "prefixes": [
+      "81e472b7e3e7"
+    ]
+  },
+  {
+    "inventory_id": "cmxovdavv0011488osg1b5nym",
+    "movement_count": 0,
+    "movement_ids": null,
+    "prefixes": [
+      "81e472b7e3e7"
+    ]
+  },
+  {
+    "inventory_id": "cmxovdaww0015488opteba2hu",
+    "movement_count": 0,
+    "movement_ids": null,
+    "prefixes": [
+      "81e472b7e3e7"
+    ]
+  },
+  {
+    "inventory_id": "cmxovday30019488o8ttrzbg9",
+    "movement_count": 1,
+    "movement_ids": [
+      "cmxovdayl001a488o44i3jm7p"
+    ],
+    "prefixes": [
+      "81e472b7e3e7"
+    ]
+  },
+  {
+    "inventory_id": "cmxovdb1p001g488oah4ka7ec",
+    "movement_count": 5,
+    "movement_ids": [
+      "cmxovdb3d001i488o3opglslj",
+      "cmxovdb5a001j488oejr2hyqq",
+      "cmxovdb5v001k488oi7k6wb7z",
+      "cmxovdb71001l488o1tl1uve1",
+      "cmxovdb2u001h488ozwwbe0po"
+    ],
+    "prefixes": [
+      "81e472b7e3e7"
+    ]
+  }
+]

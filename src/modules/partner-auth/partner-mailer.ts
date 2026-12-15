@@ -43,9 +43,13 @@ export async function sendPartnerMail(message: MailMessage): Promise<MailResult>
     return { ok: true };
   }
   if (provider() === 'console') {
-    console.warn('[partner-mail:DEV] OTP content is withheld; set NODE_ENV=development and EMAIL_PROVIDER=dev-outbox, then restart the backend to read local codes.');
-    console.info(`[partner-mail:DEV] to=${message.to} subject="${message.subject}" (content withheld)`);
-    return { ok: true };
+    if (process.env['NODE_ENV'] === 'development') {
+      // Local-only delivery fallback for invite links and OTPs.
+      console.info(`[partner-mail:DEV] to=${message.to} subject="${message.subject}"\\n${message.text}`);
+      return { ok: true };
+    }
+    console.warn('[partner-mail] console delivery is disabled outside development');
+    return { ok: false, reason: 'DEV_MAIL_DISABLED' };
   }
 
   const apiKey = process.env['BREVO_API_KEY']?.trim();
