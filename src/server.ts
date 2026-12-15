@@ -9,6 +9,7 @@ import { captureException } from './shared/monitoring/error-tracking.js';
 import { alertUncaughtProcessError } from './shared/monitoring/alerting/health-alerts.js';
 import { bootstrapSentryMonitoring } from './shared/monitoring/sentry-bootstrap.js';
 import { createCompatWebRouter } from './modules/compat-web/index.js';
+import { semenStockRouter } from './modules/semen-stock/semen-stock.routes.js';
 import { createTelemedRouter } from './modules/telemed/calls/telemed.mount.js';
 import { initializeStorage, isStorageEnabled } from './modules/media/storage/index.js';
 import { bootstrapMinioStorage } from './legacy/web/lib/storage/minio-bootstrap.js';
@@ -206,6 +207,7 @@ async function bootstrap(): Promise<void> {
   }
 
   const app = createApp(config);
+  app.use('/api/semen-stock', semenStockRouter);
 
   app.use('/api/docs', createDocsAuthMiddleware(), createDocsRouter());
 

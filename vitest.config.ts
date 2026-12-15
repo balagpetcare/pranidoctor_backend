@@ -19,7 +19,7 @@ export default defineConfig({
   test: {
     environment: 'node',
     setupFiles: ['./vitest.setup.ts'],
-    include: ['src/**/*.test.ts', 'scripts/db/**/*.test.mjs'],
+    include: ['src/**/*.test.ts', 'scripts/db/**/*.test.mjs', 'scripts/breeding/**/*.test.ts'],
     exclude: ['**/_archived_foundation/**'],
     coverage: {
       provider: 'v8',

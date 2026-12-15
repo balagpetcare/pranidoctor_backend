@@ -886,6 +886,7 @@ model TechnicianSemenInventory {
   updatedAt             DateTime            @updatedAt
   aiTechnicianService   AiTechnicianService @relation(fields: [aiTechnicianServiceId], references: [id], onDelete: Cascade)
   semenBatch            SemenBatch?         @relation(fields: [semenBatchId], references: [id])
+  stockMovements         SemenStockMovement[]
 
   @@index([aiTechnicianServiceId])
   @@index([isActive])
@@ -10575,6 +10576,43 @@ enum SemenBullStatus {
   PENDING_VERIFICATION
   APPROVED
   RETIRED
+  NTRC_RECORD
+}
+
+enum SemenStockMovementType {
+  OPENING_BALANCE
+  RECEIVED
+  RESERVED
+  RELEASED
+  USED
+  CORRECTION
+  EXPIRED_WRITEOFF
+  TRANSFER
+}
+
+enum SemenStockAlertKind {
+  TECH_LOW_STOCK
+  TECH_EXPIRY
+  COMPANY_BATCH_LOW
+  COMPANY_DEMAND_SIGNAL
+}
+
+enum SemenStockAlertState {
+  OPEN
+  ACKNOWLEDGED
+  RESOLVED
+}
+
+enum SemenChangeTargetType {
+  BULL
+  BATCH
+  STOCK
+}
+
+enum SemenChangeRequestStatus {
+  PENDING
+  APPROVED
+  REJECTED
 }
 
 /// An external organisation (company, regulator, authority). Links to the existing company master where one exists.
@@ -10608,6 +10646,8 @@ model Organization {
   members          OrganizationMember[]
   invites          OrganizationInvite[]
   grants           DataAccessGrant[]
+  semenStockAlerts SemenStockAlert[]
+  semenChangeRequests SemenChangeRequest[]
 
   @@index([type, status])
 }
@@ -10781,7 +10821,22 @@ model SemenBull {
   breedId           String?
   birthDate         DateTime?
   pedigreeJson      Json?
-  healthCertFileIds String[]
+  healthCertFileIds String[]             @default([])
+  nationalRegistrationNo String? @db.VarChar(96)
+  ownBullId         String?         @db.VarChar(96)
+  breedMixJson      Json?
+  sireId            String?         @db.VarChar(96)
+  sireBreed         String?         @db.VarChar(96)
+  damId             String?         @db.VarChar(96)
+  grandsireId       String?         @db.VarChar(96)
+  damDailyMilkLitres Float?
+  damTotalMilkLitres Float?
+  certificationDate DateTime?
+  certifyingBody    String?         @db.VarChar(16)
+  catalogOrigin     String?         @db.VarChar(32)
+  provenanceJson    Json?
+  mediaRightsStatus String?         @db.VarChar(40)
+  needsHumanReview  Boolean         @default(false)
   status            SemenBullStatus @default(PENDING_VERIFICATION)
   verifiedAt        DateTime?
   verifiedById      String?
@@ -10791,7 +10846,9 @@ model SemenBull {
   batches           SemenBatch[]
 
   @@unique([semenProviderId, code])
+  @@index([semenProviderId, nationalRegistrationNo])
   @@index([status])
+  @@index([needsHumanReview])
 }
 
 /// A semen production batch. Technician-reported batches start PENDING_VERIFICATION and never count in verified analytics.
@@ -10803,6 +10860,9 @@ model SemenBatch {
   producedOn       DateTime?
   expiresOn        DateTime?
   strawsTotal      Int?
+  strawsAvailable  Int?
+  lowStockThreshold Int?
+  lastLowStockAlertAt DateTime?
   motilityPostThaw Float?
   storageNote      String?
   status           SemenBatchStatus           @default(PENDING_VERIFICATION)
@@ -10818,10 +10878,68 @@ model SemenBatch {
   bull             SemenBull?                 @relation(fields: [bullId], references: [id])
   aiServiceRecords AiServiceRecord[]
   inventoryLots    TechnicianSemenInventory[]
+  stockMovements   SemenStockMovement[]
 
   @@unique([semenProviderId, batchNo])
   @@index([status])
   @@index([bullId])
+}
+
+model SemenStockMovement {
+  id              String                  @id @default(cuid())
+  inventoryId     String?
+  batchId         String?
+  type            SemenStockMovementType
+  quantityDelta   Int
+  balanceAfter    Int
+  reason          String                  @db.VarChar(500)
+  actorUserId     String
+  actorRole       String                  @db.VarChar(32)
+  referenceType   String?                 @db.VarChar(48)
+  referenceId     String?                 @db.VarChar(96)
+  idempotencyKey  String                  @unique @db.VarChar(128)
+  createdAt       DateTime                @default(now())
+  inventory       TechnicianSemenInventory? @relation(fields: [inventoryId], references: [id], onDelete: Restrict)
+  batch           SemenBatch?             @relation(fields: [batchId], references: [id], onDelete: Restrict)
+
+  @@index([inventoryId, createdAt])
+  @@index([batchId, createdAt])
+  @@index([referenceType, referenceId])
+}
+
+model SemenStockAlert {
+  id              String                 @id @default(cuid())
+  kind            SemenStockAlertKind
+  targetUserId    String?
+  organizationId  String?
+  subject         String                 @db.VarChar(160)
+  state           SemenStockAlertState   @default(OPEN)
+  dedupeKey       String                 @unique @db.VarChar(192)
+  createdAt       DateTime               @default(now())
+  resolvedAt      DateTime?
+  organization    Organization?          @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+
+  @@index([targetUserId, state, createdAt])
+  @@index([organizationId, state, createdAt])
+}
+
+model SemenChangeRequest {
+  id              String                    @id @default(cuid())
+  organizationId  String
+  targetType      SemenChangeTargetType
+  targetId        String                    @db.VarChar(96)
+  proposedJson    Json
+  reason          String                    @db.VarChar(500)
+  status          SemenChangeRequestStatus  @default(PENDING)
+  reviewedById    String?
+  reviewNote      String?
+  createdAt       DateTime                  @default(now())
+  updatedAt       DateTime                  @updatedAt
+  reviewedAt      DateTime?
+  organization    Organization              @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+
+  @@index([organizationId, status, createdAt])
+  @@index([targetType, targetId, status])
 }
 
 /// Follow-up result of an insemination. UNKNOWN is counted, never dropped.
