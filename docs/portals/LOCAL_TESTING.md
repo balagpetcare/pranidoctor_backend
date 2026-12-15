@@ -1,62 +1,27 @@
-# Phase 3 local testing
+# Portal local testing requirements
 
-## Backend
+This table is derived from the portal route adapters and services. A permission check and a dataset grant are both required; removing either must remain a `403`. Company and council records are scoped to the linked organization record.
 
-From `pranidoctor-backend`:
+| Page / API | Organization type | Permission | Dataset grant and minimum level | Required organization link | Demo data / empty behavior |
+|---|---|---|---|---|---|
+| `/portal` dashboard | All portal types | `dashboard.view` | None | None | Dashboard cards, chart and activity list may show zero/empty state |
+| Medicine usage `/portal/medicine` | `MEDICINE_COMPANY` | `usage.view` | `MEDICINE_USAGE` / `AGGREGATE` | `catalogCompanyId` for usage aggregate; `vetCompanyId` for profile/catalog | Aggregate rows are privacy-filtered; show `Insufficient data` when suppressed |
+| Medicine products `/portal/medicine/products` | `MEDICINE_COMPANY` | `dashboard.view` GET; `portal.write` POST | `MEDICINE_USAGE` / `AGGREGATE` | `vetCompanyId` | Company-owned brands, vaccines and dewormers; empty list is not an error |
+| Medicine quality reports `/portal/medicine/reports` | `MEDICINE_COMPANY` | `dashboard.view` GET; `portal.write` response | Company-owned record scope; no dataset grant in service | `vetCompanyId` | Reports are company-scoped; no reports is an empty state |
+| Medicine profile `/api/portal/medicine/profile` | `MEDICINE_COMPANY` | `dashboard.view` | None | `vetCompanyId` | Missing link is a friendly unavailable state |
+| Medicine export `/api/portal/medicine/export` | `MEDICINE_COMPANY` | `usage.export` plus step-up | `MEDICINE_USAGE` / `AGGREGATE` | `catalogCompanyId` | Export remains aggregate-only and step-up protected |
+| Semen usage `/portal/semen` | `SEMEN_COMPANY` | `usage.view` | `SEMEN_USAGE` / `AGGREGATE` | `semenProviderId` | Aggregate rows are privacy-filtered; show `Insufficient data` when suppressed |
+| Semen catalog `/portal/semen/catalog` | `SEMEN_COMPANY` | `dashboard.view` GET; `portal.write` submissions | Provider-owned records; usage aggregate where analytics are shown | `semenProviderId` | Bulls and batches are provider-scoped; empty catalog is an empty state |
+| Semen tickets `/portal/semen/tickets` | `SEMEN_COMPANY` | `support.ticket.view` GET; `support.ticket.write` POST/reply | None | `semenProviderId` | Ticket list empty state; ticket-not-found is distinct 404 |
+| Semen profile `/api/portal/semen/profile` | `SEMEN_COMPANY` | `dashboard.view` | None | `semenProviderId` | Missing provider is a friendly unavailable state |
+| Council registry `/portal/council/registry` | `REGULATOR` | `registry.view` GET; `portal.write` POST | `DOCTOR_REGISTRY` / `DEIDENTIFIED` | None | Empty registry is an empty state; rows are de-identified |
+| Council cases `/portal/council/cases` | `REGULATOR` | `cases.view` GET; `cases.recommend` actions | `CASE_REVIEW` / `DEIDENTIFIED` | None | Empty case list is an empty state; identified case opening additionally needs a case-specific `CASE_REVIEW` / `IDENTIFIED` grant with `caseRef` and max 90 days |
+| Council compliance `/api/portal/council/compliance` | `REGULATOR` | `cases.view` | `COMPLIANCE` / `AGGREGATE` | None | Minimum group size is 5; suppressed groups show `Insufficient data` |
+| Authority disease surveillance `/portal/authority/disease-surveillance` | `GOVT_AUTHORITY` | `usage.view` | `DISEASE_SURVEILLANCE` / `AGGREGATE` | None | Minimum group size is 5; suppressed groups show `Insufficient data` |
+| Auth `/portal/login`, `/portal/accept-invite`, `/portal/reset-password` | Portal user | Auth/session guards | None | None | Auth failures are friendly and never expose raw errors |
 
-```powershell
-npm run typecheck
-npm run typecheck:legacy-lib
-npm test
-npx prisma validate
-npx prisma generate
-npm run db:migrate:deploy
-```
+## Demo fixture rules
 
-The migration command must use the local database URL from `.env`. Verify its host is `127.0.0.1` or `localhost` without printing the URL. Do not run this against production or staging.
+`npm run portal:dev-seed` is development-only and refuses non-local database hosts. It creates four clearly named `DEMO` organizations, links the Medicine organization to both `DEMO VetCompany` and `DEMO CatalogMedicineCompany`, links the Semen organization to `DEMO SemenProvider`, and creates only aggregate grants required by the routes. Fixture records are marked `DEMO` and are removable with `npm run portal:dev-reset`. No password or database URL is printed.
 
-## Web
-
-From `pranidoctor-web`:
-
-```powershell
-npm run typecheck
-npm run build
-git checkout -- next-env.d.ts
-```
-
-Before testing, run the local doctor from `pranidoctor-backend`:
-
-```powershell
-npm run portal:doctor
-```
-
-It prints only non-secret PASS/FAIL facts and fixes. Secret equality is checked by SHA-256 hash without printing either value. If checks fail, apply the exact fix shown, then rerun the doctor.
-
-The development seed is available from the backend repository:
-
-```powershell
-$env:NODE_ENV = "development"
-$env:PORTAL_DEV_SEED_PASSWORD = "choose-a-local-password-of-10-plus-chars"
-npm run portal:dev-seed
-```
-
-This creates or updates one local demo member, `portal-demo@pranidoctor.local`, in four DEMO organizations: Medicine, Semen, Council, and Authority. The same member can sign in to each portal using the chosen local password and complete the configured OTP step. Each organization receives an AGGREGATE grant for its portal dataset. The password is never printed. The command refuses non-development environments.
-
-For local mail inspection, set `EMAIL_PROVIDER=dev-outbox` with `NODE_ENV=development`. The outbox is memory-only, keeps at most 50 messages for 60 minutes, and is available to SUPER_ADMIN at `/api/admin/portal/dev-mail-outbox`. It is disabled in production and staging.
-
-
-- `/admin/portal-overview`
-- `/admin/organizations`
-- `/admin/organizations/[orgId]`
-- `/admin/semen-batches`
-- `/admin/portal-audit`
-- `/admin/unmatched-terms`
-- `/admin/medicine/verification`
-- `/admin/medicine/quality-reports`
-
-The External Portals group preserves the existing routes while adding the aggregate overview entry. ADMIN and SUPER_ADMIN manage portal organizations; SUPPORT access remains read-only where an existing route permits it.
-
-## Safety
-
-Do not print database URLs, passwords, reset tokens, or mail credentials. The development mail outbox is not enabled by this pass; when implemented it must be memory-only and disabled outside local development.
+The fixture intentionally does not create five rows for every aggregate. Aggregate privacy minimum group size is five; pages must render `Insufficient data` rather than implying precision from a smaller synthetic sample.
