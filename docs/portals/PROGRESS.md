@@ -56,6 +56,7 @@ Last updated: 2026-12-15.
 - Previous checklist items 7-12 are still open: P5 coverage, DGDA/ADR, alert approval, UI completeness, final local Prisma gates, and final report.
 - Bengali UI copy approval is now explicit in Decision 4; the earlier conflict note is superseded.
 - Local database host verification passed without printing credentials. Prisma validate and generate passed. Migration deploy passed against the local host and reported no pending migrations. No development portal seed exists in the current repository, so no seed was run.
+- Diagnostic follow-up: commands run in Windows 10/MSYS Git Bash with Node `win32` at `E:/PraniDoctor`; Vitest uses no `DATABASE_URL` override and `vitest.setup.ts` does not load or mutate it. The earlier P1000 was caused by my command substituting `REDACTED` literally for the password rather than loading `.env`. Added `npm run db:check-test-connection`; it loads only backend `.env`, masks credentials, and reported `user=bala_app host=127.0.0.1 port=55465 database=pranidoctor_dec2`, `OK`.
 - Root-level npm commands were attempted from E:/PraniDoctor and failed because the monorepo parent has no package.json. The same gates were then run from the backend repository successfully.
 - The prior Phase 2 report identifies missing P5 authority coverage, DGDA/ADR linkage, and approved alert dispatch foundations. Implementing those would require additive schema/migration decisions and a verified local database before code can be safely gated.
 
