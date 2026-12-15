@@ -30,6 +30,7 @@ Last updated: 2026-12-15.
 ## Phase 3 continuation
 - [x] 13. Development portal seed and memory-only mail outbox foundation: seed command, local demo organizations/member/grants, bounded outbox, SUPER_ADMIN-only backend route, and production/staging-off tests added.
 - [ ] 14. Portal user lifecycle administration.
+- [x] 14a. Portal user listing, member updates, session listing/revocation, organization session revocation, and force-reset orchestration added with organization-scoped lookups, reason validation, session revocation, and audit events. Invitation resend/cancel, login-history UI, and full admin pages remain.
 
 ## Owner confirmation needed
 - Existing progress records suspension semantics as needing confirmation. The safest implementation must preserve least authority and full auditability.
