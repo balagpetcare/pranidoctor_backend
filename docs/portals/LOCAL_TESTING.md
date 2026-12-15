@@ -25,6 +25,14 @@ npm run build
 git checkout -- next-env.d.ts
 ```
 
+Before testing, run the local doctor from `pranidoctor-backend`:
+
+```powershell
+npm run portal:doctor
+```
+
+It prints only non-secret PASS/FAIL facts and fixes. Secret equality is checked by SHA-256 hash without printing either value. If checks fail, apply the exact fix shown, then rerun the doctor.
+
 The development seed is available from the backend repository:
 
 ```powershell

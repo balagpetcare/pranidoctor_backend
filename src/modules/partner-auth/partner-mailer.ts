@@ -22,9 +22,16 @@ function provider(): 'brevo' | 'console' | 'dev-outbox' {
   return process.env['NODE_ENV'] === 'production' ? 'brevo' : 'console';
 }
 
-export function isDevMailOutboxEnabled(): boolean {
+export function getMailProviderStatus(): { provider: string; enabled: boolean; reason?: string } {
   const env = process.env['NODE_ENV']?.trim().toLowerCase();
-  return env === 'development' && provider() === 'dev-outbox';
+  const current = provider();
+  if (env !== 'development') return { provider: current, enabled: false, reason: `NODE_ENV is ${env || 'unset'}, not development` };
+  if (current !== 'dev-outbox') return { provider: current, enabled: false, reason: `EMAIL_PROVIDER is ${current}, not dev-outbox` };
+  return { provider: current, enabled: true };
+}
+
+export function isDevMailOutboxEnabled(): boolean {
+  return getMailProviderStatus().enabled;
 }
 
 export async function sendPartnerMail(message: MailMessage): Promise<MailResult> {
@@ -36,6 +43,7 @@ export async function sendPartnerMail(message: MailMessage): Promise<MailResult>
     return { ok: true };
   }
   if (provider() === 'console') {
+    console.warn('[partner-mail:DEV] OTP content is withheld; set NODE_ENV=development and EMAIL_PROVIDER=dev-outbox, then restart the backend to read local codes.');
     console.info(`[partner-mail:DEV] to=${message.to} subject="${message.subject}" (content withheld)`);
     return { ok: true };
   }

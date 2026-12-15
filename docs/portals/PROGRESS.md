@@ -1,6 +1,15 @@
 # Phase 2 portal progress
 Last updated: 2026-12-15.
 
+## Portal OTP and hydration fix
+- [x] Root cause verified: dotenv loads before config, the local backend process is on port 3000, web proxy defaults to port 3000, and a fresh `npm run dev` reports `provider=dev-outbox`, `devOutboxEnabled=true`.
+- [x] Added startup provider diagnostics, safe disabled-route hint, console-provider warning, outbox refresh/empty state, and `npm run portal:doctor`.
+- [x] Fixed portal language hydration by deferring localStorage selection until `useEffect`.
+- [x] Backend full gate: 327 test files passed (2,577 tests; 1 skipped), build/typechecks passed.
+- [x] Web gate: 27 test files passed (116 tests), typecheck and Next build passed.
+- [ ] Authenticated browser traversal across all four demo organizations remains owner/manual proof; command-only tools cannot create or operate the owner's SUPER_ADMIN browser session.
+- Report: `docs/marsai/PORTAL_LOGIN_FIX_2026-12-15.md`.
+
 ## Completed in this session
 - Reopened the existing backend progress and portal reports.
 - Confirmed backend and web repositories are on feat/external-portals-phase2.

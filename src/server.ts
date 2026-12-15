@@ -20,6 +20,7 @@ import { initializeCacheService } from './infra/cache/cache.service.js';
 import { createRedisClient, disconnectRedis } from './infra/redis/redis.client.js';
 import { initializeQueueConnection, closeAllQueues } from './infra/queue/queue.service.js';
 import { loadConfig, type AppConfig } from './shared/config/index.js';
+import { getMailProviderStatus } from './modules/partner-auth/partner-mailer.js';
 import {
   formatMobileProfileModuleFailure,
   validateMobileProfileModules,
@@ -62,6 +63,12 @@ async function bootstrap(): Promise<void> {
   }
 
   createLogger(config);
+  const mailStatus = getMailProviderStatus();
+  logInfo('Portal mail provider', {
+    provider: mailStatus.provider,
+    devOutboxEnabled: mailStatus.enabled,
+    ...(mailStatus.reason ? { reason: mailStatus.reason } : {}),
+  });
   await bootstrapSentryMonitoring();
   warnIfProdDevOtpMode();
   logInfo('Starting server', { env: config.nodeEnv, port: config.port });
