@@ -16,15 +16,27 @@ export type MailMessage = {
   text: string;
 };
 
-function provider(): 'brevo' | 'console' {
+function provider(): 'brevo' | 'console' | 'dev-outbox' {
   const raw = process.env['EMAIL_PROVIDER']?.trim().toLowerCase();
-  if (raw === 'brevo' || raw === 'console') return raw;
+  if (raw === 'brevo' || raw === 'console' || raw === 'dev-outbox') return raw;
   return process.env['NODE_ENV'] === 'production' ? 'brevo' : 'console';
 }
 
+export function isDevMailOutboxEnabled(): boolean {
+  const env = process.env['NODE_ENV']?.trim().toLowerCase();
+  return env === 'development' && provider() === 'dev-outbox';
+}
+
 export async function sendPartnerMail(message: MailMessage): Promise<MailResult> {
+  if (provider() === 'dev-outbox') {
+    if (!isDevMailOutboxEnabled()) return { ok: false, reason: 'DEV_OUTBOX_DISABLED' };
+    const { pushDevMail } = await import('./dev-mail-outbox.js');
+    pushDevMail(message);
+    console.info(`[partner-mail:DEV] queued to=${message.to} subject="${message.subject}"`);
+    return { ok: true };
+  }
   if (provider() === 'console') {
-    console.info(`[partner-mail:DEV] to=${message.to} subject="${message.subject}"\n${message.text}`);
+    console.info(`[partner-mail:DEV] to=${message.to} subject="${message.subject}" (content withheld)`);
     return { ok: true };
   }
 
@@ -38,18 +50,8 @@ export async function sendPartnerMail(message: MailMessage): Promise<MailResult>
 
   try {
     const res = await fetch('https://api.brevo.com/v3/smtp/email', {
-      method: 'POST',
-      headers: {
-        'api-key': apiKey,
-        'content-type': 'application/json',
-        accept: 'application/json',
-      },
-      body: JSON.stringify({
-        sender: { name: fromName, email: fromEmail },
-        to: [{ email: message.to }],
-        subject: message.subject,
-        htmlContent: message.html,
-      }),
+      method: 'POST', headers: { 'api-key': apiKey, 'content-type': 'application/json', accept: 'application/json' },
+      body: JSON.stringify({ sender: { name: fromName, email: fromEmail }, to: [{ email: message.to }], subject: message.subject, htmlContent: message.html }),
     });
     if (!res.ok) {
       console.error(`[partner-mail] Brevo rejected the request (HTTP ${res.status})`);

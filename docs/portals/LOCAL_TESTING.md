@@ -25,7 +25,18 @@ npm run build
 git checkout -- next-env.d.ts
 ```
 
-## Portal admin routes
+The development seed is available from the backend repository:
+
+```powershell
+$env:NODE_ENV = "development"
+$env:PORTAL_DEV_SEED_PASSWORD = "choose-a-local-password-of-10-plus-chars"
+npm run portal:dev-seed
+```
+
+This creates or updates one local demo member, `portal-demo@pranidoctor.local`, in four DEMO organizations: Medicine, Semen, Council, and Authority. The same member can sign in to each portal using the chosen local password and complete the configured OTP step. Each organization receives an AGGREGATE grant for its portal dataset. The password is never printed. The command refuses non-development environments.
+
+For local mail inspection, set `EMAIL_PROVIDER=dev-outbox` with `NODE_ENV=development`. The outbox is memory-only, keeps at most 50 messages for 60 minutes, and is available to SUPER_ADMIN at `/api/admin/dev-mail-outbox`. It is disabled in production and staging.
+
 
 - `/admin/portal-overview`
 - `/admin/organizations`

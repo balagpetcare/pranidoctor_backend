@@ -37,7 +37,7 @@
     "emergency:audit": "vitest run src/modules/emergency-validation",
     "emergency:validate": "node scripts/emergency/run-validation.mjs",
     "db:studio": "prisma studio",
-    "db:seed": "tsx prisma/seed.ts",
+    "portal:dev-seed": "tsx scripts/portal-dev-seed.ts",
     "db:seed:feed-catalog": "tsx prisma/seeds/feed_catalog.seed.ts",
     "db:seed:vaccination-catalog": "tsx prisma/seeds/vaccination_catalog.seed.ts",
     "db:seed:animal-catalog": "tsx prisma/seeds/animal_catalog.seed.ts",
