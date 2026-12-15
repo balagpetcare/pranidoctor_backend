@@ -18,7 +18,8 @@ Last updated: 2026-12-15.
 
 - [x] 5. P4 availability/pricing maker-checker: additive pending-change fields and migration, hash guard, different-admin review, rejection reason, audited route and 2 passing service tests. Backend and legacy typechecks pass. Commit: pending.
 
-- [ ] 6. P4 semen-company ticket workflow/UI: not completed.
+- [x] 6. P4 semen-company ticket workflow: company-scoped create/list/reply service and portal route; org type isolation, audit, and SLA fields reused from SupportTicket. Backend and legacy typechecks pass. Commit: pending.
+
 - [ ] 7. P5 coverage report: not completed.
 - [ ] 8. P5 DGDA and ADR reporting: not completed.
 - [ ] 9. P5 alert dispatch approval workflow: not completed.

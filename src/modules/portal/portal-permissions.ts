@@ -16,14 +16,16 @@ export const PORTAL_PERMISSIONS = [
   'cases.recommend',
   'registry.view',
   'portal.write',
+  'support.ticket.view',
+  'support.ticket.write',
 ] as const;
 
 export type PortalPermission = (typeof PORTAL_PERMISSIONS)[number];
 
 const ROLE_DEFAULTS: Record<OrgMemberRole, readonly PortalPermission[]> = {
-  ORG_ADMIN: ['dashboard.view', 'usage.view', 'usage.export', 'members.manage', 'cases.view', 'cases.recommend', 'registry.view', 'portal.write'],
-  ORG_ANALYST: ['dashboard.view', 'usage.view', 'cases.view', 'registry.view'],
-  ORG_VIEWER: ['dashboard.view', 'usage.view', 'registry.view'],
+  ORG_ADMIN: ['dashboard.view', 'usage.view', 'usage.export', 'members.manage', 'cases.view', 'cases.recommend', 'registry.view', 'portal.write', 'support.ticket.view', 'support.ticket.write'],
+  ORG_ANALYST: ['dashboard.view', 'usage.view', 'cases.view', 'registry.view', 'support.ticket.view', 'support.ticket.write'],
+  ORG_VIEWER: ['dashboard.view', 'usage.view', 'registry.view', 'support.ticket.view'],
 };
 
 /** Permissions an organisation type can never hold, whatever the member record says. */
