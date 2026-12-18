@@ -1,0 +1,13 @@
+{
+  "farmId": "REPLACE_WITH_STAGING_FARM_ID",
+  "animalId": "REPLACE_WITH_STAGING_ANIMAL_ID",
+  "group": "DAIRY",
+  "animal": {
+    "purpose": "DAIRY",
+    "breedGroup": "CROSSBRED",
+    "milkKgPerDay": 8
+  },
+  "amounts": [
+    { "code": "BD_NAPIER_GRASS", "asFedKgPerDay": 10 }
+  ]
+}

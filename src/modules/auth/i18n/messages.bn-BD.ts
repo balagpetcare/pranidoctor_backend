@@ -30,8 +30,9 @@ export function otpHourlyRateLimitMessageBn(): string {
 /** Frozen Bengali credential strings. */
 export const CRED_MSG = {
   validationName: 'নাম লিখুন।',
+  validationIdentifier: 'ইমেইল অথবা মোবাইল নম্বর দিন।',
   validationPhone: 'সঠিক বাংলাদেশি মোবাইল নম্বর লিখুন।',
-  validationPassword: 'পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে।',
+  validationPassword: 'পাসওয়ার্ড কমপক্ষে ৮ অক্ষরের হতে হবে।',
   validationEmail: 'সঠিক ইমেইল ফরম্যাট লিখুন।',
   duplicatePhone: 'এই মোবাইল নম্বর দিয়ে আগে অ্যাকাউন্ট তৈরি হয়েছে।',
   duplicateEmail: 'এই ইমেইল দিয়ে আগে অ্যাকাউন্ট তৈরি হয়েছে।',
@@ -61,6 +62,7 @@ export const MESSAGES_BN_BD: Record<AuthMessageKey, string> = {
   OTP_SERVER_MISCONFIGURED: OTP_MSG.serverMisconfigured,
   OTP_TOKEN_ISSUE_FAILED: OTP_MSG.tokenIssueFailed,
   CRED_VALIDATION_NAME: CRED_MSG.validationName,
+  CRED_VALIDATION_IDENTIFIER: CRED_MSG.validationIdentifier,
   CRED_VALIDATION_PHONE: CRED_MSG.validationPhone,
   CRED_VALIDATION_PASSWORD: CRED_MSG.validationPassword,
   CRED_VALIDATION_EMAIL: CRED_MSG.validationEmail,

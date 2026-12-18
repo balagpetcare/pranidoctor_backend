@@ -89,6 +89,8 @@ describe('competency', () => {
   it('pet sub-species need pet track and the species', () => {
     expect(canTreat(['pet', 'cat'], 'cat')).toBe(true);
     expect(canTreat(['pet', 'cat'], 'dog')).toBe(false);
+    expect(canTreat(['pet', 'rabbit'], 'rabbit')).toBe(true);
+    expect(canTreat(['pet', 'other_pet'], 'rabbit')).toBe(false);
     expect(canTreat(['cattle_goat'], 'cow')).toBe(true);
     expect(canTreat(['cattle_goat'], 'hen')).toBe(false);
     expect(canTreat(['poultry_duck'], 'duck')).toBe(true);

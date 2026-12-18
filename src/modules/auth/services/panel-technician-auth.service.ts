@@ -143,7 +143,7 @@ export class PanelTechnicianAuthService {
 
     let token: string;
     try {
-      token = await signTechnicianToken(user.id, user.email, panelSessionId);
+      token = await signTechnicianToken(user.id, user.email ?? '', panelSessionId);
     } catch {
       return {
         ok: false,
@@ -167,9 +167,9 @@ export class PanelTechnicianAuthService {
       token,
       user: {
         id: user.id,
-        email: user.email,
+        email: user.email ?? '',
         displayName,
-        name: displayName ?? user.email,
+        name: displayName ?? user.email ?? '',
         role: 'AI_TECHNICIAN',
       },
     };
@@ -210,7 +210,7 @@ export class PanelTechnicianAuthService {
     return {
       userId: user.id,
       aiTechnicianProfileId: user.aiTechnicianProfile.id,
-      email: user.email,
+      email: user.email ?? '',
       displayName: user.aiTechnicianProfile.displayName,
       providerStatus: user.aiTechnicianProfile.providerStatus,
     };

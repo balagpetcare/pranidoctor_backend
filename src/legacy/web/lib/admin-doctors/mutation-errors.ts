@@ -1,11 +1,9 @@
-import type { NextResponse } from "next/server";
-
 import { Prisma } from "@/generated/prisma/client";
 import { jsonError } from "@/lib/api-response";
 
 export function doctorMutationErrorResponse(
   e: unknown,
-): NextResponse | null {
+): Response | null {
   if (e instanceof Prisma.PrismaClientKnownRequestError) {
     if (e.code === "P2002") {
       return jsonError(
@@ -19,6 +17,8 @@ export function doctorMutationErrorResponse(
 
   if (e instanceof Error) {
     switch (e.message) {
+      case "INVALID_PUBLIC_CONTACT":
+        return jsonError("CONTACT_INFO_NOT_ALLOWED", "প্রকাশিত তথ্যে ব্যক্তিগত যোগাযোগের তথ্য দেবেন না।", 422);
       case "INVALID_AREA_IDS":
         return jsonError(
           "INVALID_AREA_IDS",

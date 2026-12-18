@@ -25,7 +25,7 @@ export type PartnerProfileSummary = {
 };
 
 export type PartnerSummary = {
-  user: { id: string; name: string; phone: string | null; email: string; photoUrl: string | null };
+  user: { id: string; name: string; phone: string | null; email: string | null; photoUrl: string | null };
   primaryRole: PartnerRole | null;
   grantedServiceRoles: PartnerRole[];
   accountState: PartnerAccountState;

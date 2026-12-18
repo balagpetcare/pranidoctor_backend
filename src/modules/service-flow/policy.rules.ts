@@ -64,14 +64,14 @@ export const DEFAULT_POLICY: Readonly<PaymentPolicy> = Object.freeze({
   emergencyRadiiKm: [0.5, 1.5, 2, 5, 10],
 } as PaymentPolicy);
 
-const PET_SPECIES = ['cat', 'dog', 'bird', 'other_pet'] as const;
+const PET_SPECIES = ['cat', 'dog', 'rabbit', 'bird', 'reptile', 'other_pet'] as const;
 
 export function speciesGroup(species: string): SpeciesGroup {
   return (PET_SPECIES as readonly string[]).includes(species) ? 'pet' : 'livestock';
 }
 
 /** Species a customer can name when booking. */
-export const BOOKING_SPECIES = ['cow', 'goat', 'hen', 'duck', 'cat', 'dog', 'bird', 'other_pet'] as const;
+export const BOOKING_SPECIES = ['cow', 'goat', 'hen', 'duck', 'cat', 'dog', 'rabbit', 'bird', 'reptile', 'other_pet'] as const;
 export type BookingSpecies = (typeof BOOKING_SPECIES)[number];
 
 /** Keys that must all be present in a doctor's `allowedSpecies` to treat this species. */
@@ -85,7 +85,9 @@ export function competencyKeys(species: string): string[] {
       return ['poultry_duck'];
     case 'cat':
     case 'dog':
+    case 'rabbit':
     case 'bird':
+    case 'reptile':
     case 'other_pet':
       return ['pet', species];
     default:

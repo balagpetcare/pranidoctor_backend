@@ -1,6 +1,7 @@
 import { z } from 'zod';
+import { getPrisma } from '../../../shared/database/prisma.js';
 
-import { requireAdminPanelApiAccess } from '../../../legacy/web/lib/admin-auth/api-guard.js';
+import { requireAdminPanelApiAccess, requireAdminApiActor } from '../../../legacy/web/lib/admin-auth/api-guard.js';
 import { jsonError, jsonOk } from '../../../legacy/web/lib/api-response.js';
 import { publicMobileAssetBaseUrl } from '../../../legacy/web/lib/mobile-api/public-base-url.js';
 import { contactBlockedResponse } from '../../contact-guard/http.js';
@@ -121,7 +122,7 @@ export async function handlePostProfileMedia(request: Request): Promise<Response
 const hwSchema = z
   .object({
     services: z
-      .array(z.object({ code: z.string().max(40).optional(), name: z.string().max(60), feeBdt: z.number().nullable().optional(), active: z.boolean().optional() }).strict())
+      .array(z.object({ code: z.string().max(40).optional(), name: z.string().max(60), description: z.string().max(1000).optional(), feeBdt: z.number().nullable().optional(), active: z.boolean().optional() }).strict())
       .max(20),
   })
   .strict();
@@ -171,12 +172,31 @@ export async function handleAdminGetPartnerProfile(request: Request, ctx: UserCt
   return respond(await adminGetPublicProfile(userId));
 }
 
+/** PATCH /api/admin/partner-media/:userId — edit the partner's profile details. */
+export async function handleAdminPatchPartnerProfile(request: Request, ctx: UserCtx): Promise<Response> {
+  const auth = await requireAdminApiActor(request);
+  if (!auth.ok) return auth.response;
+  if (auth.actor.role !== 'ADMIN' && auth.actor.role !== 'SUPER_ADMIN') return jsonError('FORBIDDEN', 'অনুমতি নেই।', 403);
+  const { userId } = await ctx.params;
+  const user = await getPrisma().user.findUnique({ where: { id: userId }, select: { role: true } });
+  if (!user || !['CUSTOMER', 'DOCTOR', 'AI_TECHNICIAN', 'HEALTH_WORKER'].includes(user.role)) {
+    return jsonError('NOT_FOUND', 'পার্টনার পাওয়া যায়নি।', 404);
+  }
+  const parsed = bodySchema.omit({ displayName: true, bio: true, experienceYears: true })
+    .safeParse(await readJson(request));
+  if (!parsed.success || !Object.keys(parsed.data).length) return jsonError('VALIDATION_ERROR', 'তথ্য সঠিক নয়।', 422);
+  const out = await savePublicProfile(userId, parsed.data as Parameters<typeof savePublicProfile>[1], auth.actor);
+  if ('blocked' in out) return contactBlockedResponse(out.blocked);
+  return respond(out.result);
+}
+
 /** POST /api/admin/partner-media/:userId  { kind, action, note? } */
 export async function handleAdminDecideMedia(request: Request, ctx: UserCtx): Promise<Response> {
-  const denied = await requireAdminPanelApiAccess(request);
-  if (denied) return denied;
+  const auth = await requireAdminApiActor(request);
+  if (!auth.ok) return auth.response;
+  if (auth.actor.role !== 'ADMIN' && auth.actor.role !== 'SUPER_ADMIN') return jsonError('FORBIDDEN', 'অনুমতি নেই।', 403);
   const parsed = decisionSchema.safeParse(await readJson(request));
   if (!parsed.success) return jsonError('VALIDATION_ERROR', 'প্রত্যাখ্যানের কারণ লিখুন।', 422);
   const { userId } = await ctx.params;
-  return respond(await adminDecideMedia(userId, parsed.data.kind, parsed.data.action, parsed.data.note));
+  return respond(await adminDecideMedia(userId, parsed.data.kind, parsed.data.action, parsed.data.note, auth.actor.id));
 }

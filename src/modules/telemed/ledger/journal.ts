@@ -94,6 +94,20 @@ export function paymentCaptureJournal(grossPoisha: bigint): Journal {
   ]);
 }
 
+export function walletCaptureJournal(grossPoisha: bigint): Journal {
+  return buildJournal([
+    { account: LEDGER_ACCOUNTS.CUSTOMER_WALLET, debitPoisha: grossPoisha, creditPoisha: 0n, memo: 'Wallet payment' },
+    { account: LEDGER_ACCOUNTS.CONSULT_HOLD, debitPoisha: 0n, creditPoisha: grossPoisha, memo: 'Held for consultation' },
+  ]);
+}
+
+export function walletTopUpJournal(amountPoisha: bigint): Journal {
+  return buildJournal([
+    { account: LEDGER_ACCOUNTS.GATEWAY_CLEARING, debitPoisha: amountPoisha, creditPoisha: 0n, memo: 'Wallet top up' },
+    { account: LEDGER_ACCOUNTS.CUSTOMER_WALLET, debitPoisha: 0n, creditPoisha: amountPoisha, memo: 'Customer wallet credit' },
+  ]);
+}
+
 /** Consultation completed and no dispute: release the hold into the doctor's payable and platform revenue. */
 export function consultationEarnedJournal(args: {
   grossPoisha: bigint;

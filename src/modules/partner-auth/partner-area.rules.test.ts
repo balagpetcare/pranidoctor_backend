@@ -29,6 +29,21 @@ describe('checkAreaSelection', () => {
   it('allows an empty selection', () => {
     expect(checkAreaSelection([], [], L)).toEqual({ ok: true, ids: [] });
   });
+
+  it('restricts doctors to districts', () => {
+    expect(checkAreaSelection(['d1'], [d('d1')], areaLimitsFor('DOCTOR'), 'DOCTOR').ok).toBe(true);
+    expect(checkAreaSelection(['u1'], [u('u1', 'd1')], areaLimitsFor('DOCTOR'), 'DOCTOR').ok).toBe(false);
+  });
+  it('allows unions for field roles and rejects ancestor overlap', () => {
+    const union = { id: 'un1', type: 'UNION', parentId: 'u1', isActive: true };
+    expect(checkAreaSelection(['un1'], [union], L, 'AI_TECHNICIAN').ok).toBe(true);
+    expect(checkAreaSelection(['d1', 'un1'], [d('d1'), union], L, 'HEALTH_WORKER', [u('u1', 'd1')]).ok).toBe(false);
+    expect(checkAreaSelection(['u1', 'un1'], [u('u1', 'd1'), union], L, 'AI_TECHNICIAN').ok).toBe(false);
+  });
+  it('counts unions and upazilas against the same field limit', () => {
+    const unions = [1, 2, 3, 4].map(i => ({ id: 'un' + i, type: 'UNION', parentId: 'other', isActive: true }));
+    expect(checkAreaSelection([...unions.map(x => x.id), 'u1'], [...unions, u('u1', 'd1')], L, 'AI_TECHNICIAN').ok).toBe(false);
+  });
 });
 
 describe('limits and profile', () => {

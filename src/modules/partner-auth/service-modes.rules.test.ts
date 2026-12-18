@@ -20,10 +20,10 @@ describe('checkModeForType', () => {
       expect(checkModeForType(t, 'EMERGENCY_CALL')).toMatchObject({ ok: false, code: 'MODE_NOT_ALLOWED' });
     }
   });
-  it('allows any type as a home visit or emergency home call', () => {
+  it('allows home visits and reserves surgery for scheduled home visits', () => {
     for (const t of ['CONSULTATION', 'SURGERY', 'TREATMENT', 'VACCINATION']) {
       expect(checkModeForType(t, 'HOME_VISIT').ok).toBe(true);
-      expect(checkModeForType(t, 'EMERGENCY_HOME').ok).toBe(true);
+      expect(checkModeForType(t, 'EMERGENCY_HOME').ok).toBe(t !== 'SURGERY');
     }
   });
   it('rejects retired modes for new services', () => {
@@ -58,6 +58,7 @@ describe('pet species', () => {
   });
   it('reads the pet species from a category key', () => {
     expect(petSpeciesFromCategoryKey('pet_cat')).toBe('cat');
+    expect(petSpeciesFromCategoryKey('pet_rabbit')).toBe('rabbit');
     expect(petSpeciesFromCategoryKey('pet')).toBeNull();
     expect(petSpeciesFromCategoryKey('cattle')).toBeNull();
   });

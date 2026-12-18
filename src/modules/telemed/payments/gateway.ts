@@ -18,7 +18,7 @@ export type InitializeInput = {
   description: string;
 };
 
-export type InitializeResult = { redirectUrl: string; gatewayTransactionId?: string };
+export type InitializeResult = { redirectUrl: string; returnUrl?: string; gatewayTransactionId?: string };
 
 export type VerifyResult = {
   merchantTransactionId: string;

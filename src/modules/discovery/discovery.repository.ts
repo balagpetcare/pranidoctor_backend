@@ -101,7 +101,13 @@ function specFor(kind: ProviderKindName): KindSpec {
           FALSE AS accepts_online,
           d."acceptsHomeVisit" AS accepts_home_visit,
           CASE WHEN jsonb_typeof(d."servicesJson"->'services') = 'array'
-               THEN ARRAY(SELECT jsonb_array_elements_text(d."servicesJson"->'services'))
+               THEN ARRAY(
+                 SELECT CASE WHEN jsonb_typeof(s.value) = 'string' THEN s.value #>> '{}'
+                             WHEN jsonb_typeof(s.value) = 'object' AND s.value->>'active' IS DISTINCT FROM 'false' THEN s.value->>'name' END
+                 FROM jsonb_array_elements(d."servicesJson"->'services') AS s(value)
+                 WHERE jsonb_typeof(s.value) = 'string'
+                    OR (jsonb_typeof(s.value) = 'object' AND s.value->>'active' IS DISTINCT FROM 'false' AND s.value->>'name' IS NOT NULL)
+               )
                ELSE ARRAY[]::text[] END AS tags,
           d.bio AS bio`,
       };
@@ -150,7 +156,7 @@ function baseQuery(opts: BaseOptions): Prisma.Sql {
       d.id AS id,
       ${spec.columns},
       COALESCE((
-        SELECT p."isOnline" AND p."lastSeenAt" > now() - make_interval(secs => ${PRESENCE_STALE_SECONDS})
+        SELECT p."adminOnlineAllowed" AND p."isOnline" AND p."lastSeenAt" > now() - make_interval(secs => ${PRESENCE_STALE_SECONDS})
         FROM "ProviderPresence" p
         WHERE p.kind = ${kindLiteral}::"ProviderKind" AND p."providerId" = d.id
       ), false) AS is_online,

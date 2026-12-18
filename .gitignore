@@ -77,3 +77,6 @@ cloudeflarar2tokens.txt
 
 prisma/_tmp/
 prisma/*.tmp
+
+# Runtime uploads may contain private user data
+/uploads/

@@ -31,7 +31,7 @@ export type MobileProfileDashboardContextData = {
     id: string;
     name: string;
     phone: string;
-    email: string;
+    email: string | null;
     avatarUrl: string | null;
   };
   aiTechnician: {
@@ -70,7 +70,7 @@ function pickAvatarUrl(args: {
 }
 
 function displayNameForUser(user: {
-  email: string;
+  email: string | null;
   customerProfile: { displayName: string } | null;
   doctorProfile: { displayName: string | null } | null;
   aiTechnicianProfile: { displayName: string | null } | null;
@@ -84,7 +84,7 @@ function displayNameForUser(user: {
   if (user.aiTechnicianProfile?.displayName?.trim()) {
     return user.aiTechnicianProfile.displayName.trim();
   }
-  const local = user.email.split("@")[0]?.trim();
+  const local = user.email?.split("@")[0]?.trim();
   if (local && local.length > 0) return local;
   return "User";
 }
@@ -139,11 +139,15 @@ export async function buildMobileProfileDashboardContext(
     aiTechnicianProfile: user.aiTechnicianProfile,
   });
 
+  const email = user.email?.toLowerCase() ?? "";
   const userDto = {
     id: user.id,
     name,
     phone: user.phone?.trim() || "",
-    email: user.email,
+    email: email.endsWith("@mobile-otp.pranidoctor.internal") ||
+      email.endsWith("@mobile-register.pranidoctor.internal")
+      ? null
+      : user.email,
     avatarUrl,
   };
 

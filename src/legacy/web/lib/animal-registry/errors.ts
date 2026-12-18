@@ -8,6 +8,7 @@ export type RegistryErrorCode =
   | "PHOTOS_MISSING_ANGLE"
   | "PHOTOS_TOO_FEW"
   | "ANIMAL_NOT_FOUND"
+  | "ANIMAL_NOT_ACTIVE"
   | "TAG_ALREADY_USED";
 
 const STATUS: Record<RegistryErrorCode, number> = {
@@ -20,6 +21,7 @@ const STATUS: Record<RegistryErrorCode, number> = {
   PHOTOS_MISSING_ANGLE: 422,
   PHOTOS_TOO_FEW: 422,
   ANIMAL_NOT_FOUND: 404,
+  ANIMAL_NOT_ACTIVE: 409,
   TAG_ALREADY_USED: 409,
 };
 

@@ -1,5 +1,6 @@
-import { requireAdminPanelApiAccess } from "@/lib/admin-auth/api-guard";
-import { adminReplaceWorkingAreas } from "@/lib/admin-doctors/doctor-admin-service";
+import { requireAdminApiActor } from "@/lib/admin-auth/api-guard";
+import { adminGetDoctorById } from "@/lib/admin-doctors/doctor-admin-service";
+import { adminSetCoverage } from '@modules/partner-auth/partner-coverage.service.js';
 import { doctorMutationErrorResponse } from "@/lib/admin-doctors/mutation-errors";
 import { workingAreasBodySchema } from "@/lib/admin-doctors/schemas";
 import { jsonError, jsonOk } from "@/lib/api-response";
@@ -7,8 +8,8 @@ import { jsonError, jsonOk } from "@/lib/api-response";
 type RouteCtx = { params: Promise<{ id: string }> };
 
 export async function PUT(request: Request, ctx: RouteCtx) {
-  const authError = await requireAdminPanelApiAccess();
-  if (authError) return authError;
+  const auth = await requireAdminApiActor(request);
+  if (!auth.ok) return auth.response;
 
   const { id } = await ctx.params;
 
@@ -30,10 +31,9 @@ export async function PUT(request: Request, ctx: RouteCtx) {
   }
 
   try {
-    const doctor = await adminReplaceWorkingAreas(id, parsed.data.areaIds);
-    if (!doctor) {
-      return jsonError("NOT_FOUND", "Doctor not found", 404);
-    }
+    const result = await adminSetCoverage('DOCTOR', id, parsed.data.areaIds, auth.actor.id, auth.actor.role);
+    if (!result.ok) return jsonError(result.code, result.message, result.httpStatus);
+    const doctor = await adminGetDoctorById(id);
     return jsonOk({ doctor });
   } catch (e) {
     const mapped = doctorMutationErrorResponse(e);

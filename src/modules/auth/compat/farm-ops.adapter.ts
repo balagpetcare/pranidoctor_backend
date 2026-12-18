@@ -31,7 +31,10 @@ import {
   saveFarmProfile,
   updateShed,
 } from '../../farm-ops/farm-ops.service.js';
-import { confirmSuggestions, hideStageEvent, listFarmAnimals, setAnimalStage, setAnimalSex, setStageMany, stageHistory } from '../../farm-ops/stage.service.js';
+import { applyStageEvent, confirmSuggestions, hideStageEvent, listFarmAnimals, setAnimalStage, setAnimalSex, setStageMany, stageHistory } from '../../farm-ops/stage.service.js';
+import { STAGE_EVENTS } from '../../farm-ops/stage.rules.js';
+import { recordReproduction } from '../../farm-ops/reproduction.service.js';
+import { todayKey } from '../../vaccination/flock-age.rules.js';
 import { FEED_SOURCES, OWNERSHIP_VALUES, WATER_SOURCES } from '../../farm-ops/farm-ops.rules.js';
 
 type Ctx = { params: Promise<Record<string, string>> };
@@ -188,7 +191,11 @@ export async function handleTaskDelete(request: Request, ctx: Ctx): Promise<Resp
   return out(await cancelTask(s.customerId, s.p.id!, s.p.taskId));
 }
 
-const stageSchema = z.object({ stage: z.string().min(1).max(16), date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(), note: z.string().trim().max(200).nullish() }).strict();
+const stageDetails = { date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(), note: z.string().trim().max(200).nullish() };
+const stageSchema = z.union([
+  z.object({ stage: z.string().min(1).max(16), ...stageDetails }).strict(),
+  z.object({ event: z.enum(STAGE_EVENTS), ...stageDetails }).strict(),
+]);
 const confirmSchema = z.object({ animalIds: z.array(z.string().min(1).max(64)).min(1).max(500) }).strict();
 
 export async function handleFarmAnimals(request: Request, ctx: Ctx): Promise<Response> {
@@ -202,6 +209,16 @@ export async function handleStagePost(request: Request, ctx: Ctx): Promise<Respo
   if (isResp(s)) return s;
   const parsed = stageSchema.safeParse(await readJson(request));
   if (!parsed.success || !s.p.animalId) return bad();
+  if ('event' in parsed.data) {
+    if (parsed.data.event === 'CALVED' || parsed.data.event === 'DRIED_OFF') {
+      const date = parsed.data.date ?? todayKey();
+      return out(await recordReproduction(s.customerId, s.p.id!, s.p.animalId, {
+        event: parsed.data.event === 'CALVED' ? 'CALVED' : 'DRY_OFF', date,
+        requestId: `stage:${parsed.data.event}:${date}`, note: parsed.data.note ?? undefined,
+      }));
+    }
+    return out(await applyStageEvent(s.customerId, s.p.id!, s.p.animalId, parsed.data));
+  }
   return out(await setAnimalStage(s.customerId, s.p.id!, s.p.animalId, parsed.data));
 }
 

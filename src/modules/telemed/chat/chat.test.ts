@@ -80,6 +80,7 @@ describe('consultation chat', () => {
   it('refuses unsupported types, type mismatch, and files over the limit', async () => {
     const c = await svc.conversationFor('cons1', 'pat');
     await expect(svc.saveAttachment({ conversationId: c.id, userId: 'pat', fileName: 'a.exe', mimeType: 'application/x-msdownload', dataBase64: 'AAAA' })).rejects.toMatchObject({ code: 'UNSUPPORTED_TYPE' });
+    await expect(svc.saveAttachment({ conversationId: c.id, userId: 'pat', fileName: 'fake.pdf', mimeType: 'application/pdf', dataBase64: 'AAAA' })).rejects.toMatchObject({ code: 'UNSUPPORTED_TYPE' });
     const pdf = await svc.saveAttachment({ conversationId: c.id, userId: 'pat', fileName: 'report.pdf', mimeType: 'application/pdf', dataBase64: Buffer.from('%PDF-1.4').toString('base64') });
     await expect(svc.sendMessage({ conversationId: c.id, userId: 'pat', clientMsgId: 'm', type: 'IMAGE', attachmentId: pdf.id })).rejects.toMatchObject({ code: 'INVALID_ATTACHMENT' });
     const big = Buffer.alloc(7 * 1024 * 1024 + 1, 1).toString('base64');

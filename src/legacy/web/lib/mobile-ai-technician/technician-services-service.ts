@@ -4,6 +4,7 @@ import {
   Prisma,
 } from "@/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
+import { aiPendingSnapshot, aiReviewViews, stageAiService, submitAiServicePatch } from "@modules/partner-auth/legacy-service-review.service.js";
 
 import { resolveServicePricing, type PricingErrorCode } from "./ai-service-pricing";
 import { aggregateStockForService } from "./semen-inventory-service";
@@ -141,7 +142,8 @@ export async function listTechnicianServicesForMobileUser(userId: string) {
     orderBy: [{ updatedAt: "desc" }],
     include: serviceForMobileInclude,
   });
-  const services = await Promise.all(rows.map(serializeAiTechnicianServiceForMobile));
+  const reviews = await aiReviewViews(rows.map(r => r.id));
+  const services = await Promise.all(rows.map(async r => ({ ...await serializeAiTechnicianServiceForMobile(r), review: reviews.get(r.id) ?? null })));
   return { ok: true as const, services };
 }
 
@@ -169,7 +171,8 @@ export async function createTechnicianServiceForMobileUser(
     return { ok: "PRICING_ERROR" as const, code: pricing.code };
   }
 
-  const created = await prisma.aiTechnicianService.create({
+  const created = await prisma.$transaction(async tx => {
+    const row = await tx.aiTechnicianService.create({
     data: {
       aiTechnicianId: profile.id,
       title: body.title.trim(),
@@ -190,8 +193,11 @@ export async function createTechnicianServiceForMobileUser(
           : toDecimal(body.emergencyFee),
       repeatServicePolicy: body.repeatServicePolicy?.trim() || null,
       followUpIncluded: body.followUpIncluded ?? false,
-      status: AiTechnicianServiceStatus.DRAFT,
+      status: AiTechnicianServiceStatus.PENDING_REVIEW,
     },
+    });
+    await stageAiService(tx, row.id, {}, 'PARTNER_SUBMISSION');
+    return row;
   });
 
   const full = await prisma.aiTechnicianService.findUniqueOrThrow({
@@ -299,8 +305,14 @@ export async function patchTechnicianServiceForMobileUser(
     return { ok: "NOT_FOUND" };
   }
 
+  const pending = await aiPendingSnapshot(serviceId);
+  const pricingBase = pending ? { ...existing,
+    semenPrice: pending.semenPrice === null ? null : new Prisma.Decimal(pending.semenPrice),
+    aiServiceCharge: pending.aiServiceCharge === null ? null : new Prisma.Decimal(pending.aiServiceCharge),
+  } : existing;
+
   if (existing.semenServiceTemplateId) {
-    if (existing.status === AiTechnicianServiceStatus.REJECTED) {
+    if (existing.status === AiTechnicianServiceStatus.INACTIVE) {
       return { ok: "NOT_EDITABLE", status: existing.status };
     }
 
@@ -309,8 +321,13 @@ export async function patchTechnicianServiceForMobileUser(
       return { ok: "VALIDATION_ERROR", issues: parsed.error.flatten() };
     }
     const p = parsed.data as PatchTemplateBackedAiTechnicianServiceBody;
+    const offer = p.offerPrice === undefined ? (pending ? pending.offerPrice : existing.offerPrice) : p.offerPrice;
+    const discount = p.discountPercent === undefined ? (pending ? pending.discountPercent : existing.discountPercent) : p.discountPercent;
+    if (offer != null && discount != null) {
+      return { ok: "VALIDATION_ERROR", issues: { message: "অফার মূল্য ও ছাড় একসঙ্গে দেওয়া যাবে না।" } };
+    }
     const data: Prisma.AiTechnicianServiceUpdateInput = {};
-    const priceChange = resolvePricePatch(existing, p);
+    const priceChange = resolvePricePatch(pricingBase, p);
     if (!priceChange.ok) return { ok: "PRICING_ERROR", code: priceChange.code };
     Object.assign(data, priceChange.data);
     if (p.visitFee !== undefined) {
@@ -338,17 +355,11 @@ export async function patchTechnicianServiceForMobileUser(
       return { ok: true, service: await serializeAiTechnicianServiceForMobile(existing) };
     }
 
-    const updated = await prisma.aiTechnicianService.update({
-      where: { id: serviceId },
-      data,
-      include: serviceForMobileInclude,
-    });
-    return { ok: true, service: await serializeAiTechnicianServiceForMobile(updated) };
+    const review = await prisma.$transaction(tx => submitAiServicePatch(tx, serviceId, data));
+    return { ok: true, service: { ...await serializeAiTechnicianServiceForMobile(existing), review: { status: review.status, note: review.note, proposed: review.payload } } };
   }
 
   if (
-    existing.status === AiTechnicianServiceStatus.ACTIVE ||
-    existing.status === AiTechnicianServiceStatus.REJECTED ||
     existing.status === AiTechnicianServiceStatus.INACTIVE
   ) {
     return { ok: "NOT_EDITABLE", status: existing.status };
@@ -369,7 +380,7 @@ export async function patchTechnicianServiceForMobileUser(
   if (b.description !== undefined) {
     data.description = b.description?.trim() || null;
   }
-  const manualPrice = resolvePricePatch(existing, b);
+  const manualPrice = resolvePricePatch(pricingBase, b);
   if (!manualPrice.ok) return { ok: "PRICING_ERROR", code: manualPrice.code };
   Object.assign(data, manualPrice.data);
   if (b.visitFee !== undefined) {
@@ -389,13 +400,8 @@ export async function patchTechnicianServiceForMobileUser(
     return { ok: true, service: await serializeAiTechnicianServiceForMobile(existing) };
   }
 
-  const updated = await prisma.aiTechnicianService.update({
-    where: { id: serviceId },
-    data,
-    include: serviceForMobileInclude,
-  });
-
-  return { ok: true, service: await serializeAiTechnicianServiceForMobile(updated) };
+  const review = await prisma.$transaction(tx => submitAiServicePatch(tx, serviceId, data));
+  return { ok: true, service: { ...await serializeAiTechnicianServiceForMobile(existing), review: { status: review.status, note: review.note, proposed: review.payload } } };
 }
 
 export async function deactivateTechnicianServiceForMobileUser(

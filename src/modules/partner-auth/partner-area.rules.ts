@@ -8,7 +8,7 @@ import type { PartnerRole } from './partner-roles.js';
 export type AreaLimits = { districts: number; upazilas: number };
 
 export const DEFAULT_AREA_LIMITS: Record<PartnerRole, AreaLimits> = {
-  DOCTOR: { districts: 5, upazilas: 15 },
+  DOCTOR: { districts: 5, upazilas: 0 },
   AI_TECHNICIAN: { districts: 2, upazilas: 4 },
   HEALTH_WORKER: { districts: 1, upazilas: 3 },
 };
@@ -24,6 +24,8 @@ export function checkAreaSelection(
   requestedIds: string[],
   found: AreaPick[],
   limits: AreaLimits,
+  role?: PartnerRole,
+  ancestors: AreaPick[] = [],
 ): AreaCheck {
   const ids = [...new Set(requestedIds)];
   const byId = new Map(found.map((a) => [a.id, a]));
@@ -31,22 +33,30 @@ export function checkAreaSelection(
   for (const id of ids) {
     const a = byId.get(id);
     if (!a || !a.isActive) return { ok: false, message: 'নির্বাচিত এলাকাটি পাওয়া যায়নি।' };
-    if (a.type !== 'DISTRICT' && a.type !== 'UPAZILA') {
-      return { ok: false, message: 'শুধু জেলা বা উপজেলা বাছাই করা যাবে।' };
+    if (a.type !== 'DISTRICT' && (role === 'DOCTOR' ||
+        (a.type !== 'UPAZILA' && !(role && a.type === 'UNION')))) {
+      return { ok: false, message: role === 'DOCTOR' ? 'ডাক্তারের জন্য শুধু জেলা বাছাই করুন।' : 'শুধু জেলা, উপজেলা বা ইউনিয়ন বাছাই করুন।' };
     }
     picks.push(a);
   }
   const districts = picks.filter((a) => a.type === 'DISTRICT');
-  const upazilas = picks.filter((a) => a.type === 'UPAZILA');
+  const upazilas = picks.filter((a) => a.type === 'UPAZILA' || a.type === 'UNION');
   if (districts.length > limits.districts) {
     return { ok: false, message: `আপনার প্যাকেজে সর্বোচ্চ ${limits.districts}টি জেলা বাছাই করা যায়।` };
   }
   if (upazilas.length > limits.upazilas) {
-    return { ok: false, message: `আপনার প্যাকেজে সর্বোচ্চ ${limits.upazilas}টি উপজেলা বাছাই করা যায়।` };
+    return { ok: false, message: `আপনার প্যাকেজে সর্বোচ্চ ${limits.upazilas}টি উপজেলা বা ইউনিয়ন বাছাই করা যায়।` };
   }
-  const districtIds = new Set(districts.map((d) => d.id));
-  if (upazilas.some((u) => u.parentId && districtIds.has(u.parentId))) {
-    return { ok: false, message: 'যে জেলা বাছাই করেছেন তার উপজেলা আলাদা করে বাছাইয়ের দরকার নেই।' };
+  const selected = new Set(ids);
+  const nodes = new Map([...ancestors, ...found].map((a) => [a.id, a]));
+  for (const pick of picks) {
+    let parent = pick.parentId;
+    const visited = new Set<string>();
+    while (parent && !visited.has(parent)) {
+      if (selected.has(parent)) return { ok: false, message: 'নির্বাচিত জেলার বা উপজেলার অধীন এলাকা আলাদা করে বাছাই করবেন না।' };
+      visited.add(parent);
+      parent = nodes.get(parent)?.parentId ?? null;
+    }
   }
   return { ok: true, ids };
 }

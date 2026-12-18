@@ -17,8 +17,8 @@ describe('validateInstantIntake', () => {
     expect(validateInstantIntake(base)).toBeNull();
   });
 
-  it('rejects an empty or whitespace-only problem', () => {
-    expect(validateInstantIntake({ ...base, problem: '   ' })).toBe('PROBLEM_REQUIRED');
+  it('allows an empty or whitespace-only problem', () => {
+    expect(validateInstantIntake({ ...base, problem: '   ' })).toBeNull();
   });
 
   it('rejects a problem longer than the limit', () => {

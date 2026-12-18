@@ -73,6 +73,8 @@ export const createAnimalBodySchema = z
 
 export const patchAnimalBodySchema = z
   .object({
+    /** Explicit terminal status; existing records remain available in history. */
+    status: z.enum(["SOLD", "DECEASED"]).optional(),
     breedCode: trimmed(60),
     breedNote: trimmed(200),
     name: trimmed(120),

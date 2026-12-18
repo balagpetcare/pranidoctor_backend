@@ -23,9 +23,11 @@ export interface FarmFeedListData {
   preferred: string[];
   /** "কম দিতে চাই" (never together with preferred) */
   limited: string[];
+  /** Feeds retained in the catalogue but currently unavailable for formulation. */
+  unavailable: string[];
 }
 
-export const EMPTY_FARM_FEED_LIST: FarmFeedListData = { codes: [], custom: [], prices: {}, own: [], buy: [], preferred: [], limited: [] };
+export const EMPTY_FARM_FEED_LIST: FarmFeedListData = { codes: [], custom: [], prices: {}, own: [], buy: [], preferred: [], limited: [], unavailable: [] };
 
 export interface FarmFeedListInput {
   codes?: unknown;
@@ -35,6 +37,7 @@ export interface FarmFeedListInput {
   buy?: unknown;
   preferred?: unknown;
   limited?: unknown;
+  unavailable?: unknown;
 }
 
 const strings = (v: unknown, max: number): string[] => (Array.isArray(v) ? [...new Set(v.filter((x): x is string => typeof x === 'string' && x.length > 0 && x.length <= 96))].slice(0, max) : []);
@@ -55,7 +58,7 @@ export function normalizeFarmFeedList(raw: FarmFeedListInput | null | undefined,
       if (codes.includes(code) && typeof v === 'number' && Number.isFinite(v) && v > 0 && v <= 2000) prices[code] = v;
     }
   }
-  return { codes, custom, prices, own: within(raw.own), buy: within(raw.buy), preferred, limited };
+  return { codes, custom, prices, own: within(raw.own), buy: within(raw.buy), preferred, limited, unavailable: within(raw.unavailable) };
 }
 
 /** Merges feeds into the list (used when a "no ration" page asks for more feeds). Existing flags and prices stay. */
@@ -76,6 +79,7 @@ export function removeFromFarmFeedList(list: FarmFeedListData, codes: readonly s
       buy: list.buy.filter(keep),
       preferred: list.preferred.filter(keep),
       limited: list.limited.filter(keep),
+      unavailable: list.unavailable.filter(keep),
     },
     knownCodes,
   );

@@ -3,11 +3,14 @@ import type { z } from "zod";
 
 import {
   Prisma,
+  DoctorTrackKind,
   ProviderStatus,
   UserRole,
   UserStatus,
 } from "@/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
+import { adminSetCoverageInTransaction } from "@modules/partner-auth/partner-coverage.service.js";
+import { scanDeep } from "@modules/contact-guard/detect.js";
 
 import {
   createDoctorBodySchema,
@@ -16,6 +19,7 @@ import {
 } from "./schemas";
 
 const BCRYPT_COST = 12;
+const doctorAccountRoles = [UserRole.DOCTOR, UserRole.CUSTOMER, UserRole.AI_TECHNICIAN, UserRole.HEALTH_WORKER];
 
 export const doctorDetailInclude = {
   user: {
@@ -157,7 +161,7 @@ export async function adminListDoctors(
   const q = raw.q?.trim();
   const where: Prisma.DoctorProfileWhereInput = {
     user: {
-      role: UserRole.DOCTOR,
+      role: { in: doctorAccountRoles },
     },
   };
 
@@ -228,7 +232,7 @@ export async function adminGetDoctorById(id: string) {
   const row = await prisma.doctorProfile.findFirst({
     where: {
       id,
-      user: { role: UserRole.DOCTOR },
+      user: { role: { in: doctorAccountRoles } },
     },
     include: doctorDetailInclude,
   });
@@ -238,8 +242,11 @@ export async function adminGetDoctorById(id: string) {
 type CreateBody = z.infer<typeof createDoctorBodySchema>;
 type PatchBody = z.infer<typeof patchDoctorBodySchema>;
 
-export async function adminCreateDoctor(body: CreateBody) {
-  const email = body.email.toLowerCase();
+export async function adminCreateDoctor(body: CreateBody, actor: { id: string; role: string }) {
+  if (scanDeep({ displayName: body.displayName, bio: body.bio, specialization: body.specialization }).hit) {
+    throw new Error("INVALID_PUBLIC_CONTACT");
+  }
+  const email = body.email?.toLowerCase() ?? null;
   const phone = body.phone.trim();
 
   const passwordHash = await bcrypt.hash(body.password, BCRYPT_COST);
@@ -250,6 +257,9 @@ export async function adminCreateDoctor(body: CreateBody) {
   }
 
   const row = await prisma.$transaction(async (tx) => {
+    const areaIds = [...new Set(body.initialAreaIds ?? [])];
+    const categoryIds = [...new Set(body.initialServiceCategoryIds ?? [])];
+    if (await tx.serviceCategory.count({ where: { id: { in: categoryIds } } }) !== categoryIds.length) throw new Error("INVALID_CATEGORY_IDS");
     const user = await tx.user.create({
       data: {
         email,
@@ -260,25 +270,44 @@ export async function adminCreateDoctor(body: CreateBody) {
       },
     });
 
-    await tx.doctorProfile.create({
+    const doctor = await tx.doctorProfile.create({
       data: {
         userId: user.id,
         displayName: body.displayName,
         licenseNumber: body.licenseNumber.trim(),
-        degree: body.degree?.trim() ?? undefined,
-        specialization: body.specialization?.trim() ?? undefined,
-        experienceYears: body.experienceYears ?? undefined,
-        bio: body.bio?.trim() ?? undefined,
+        degree: body.degree?.trim() ?? null,
+        specialization: body.specialization?.trim() ?? null,
+        experienceYears: body.experienceYears ?? null,
+        bio: body.bio?.trim() ?? null,
         profilePhotoUrl:
           body.profilePhotoUrl === undefined || body.profilePhotoUrl === ""
-            ? undefined
+            ? null
             : body.profilePhotoUrl.trim(),
-        visitFeeBdt: visitFee,
+        visitFeeBdt: visitFee ?? null,
+        onlineFeeBdt: body.onlineFeeBdt == null ? null : new Prisma.Decimal(body.onlineFeeBdt),
+        emergencyFeeBdt: body.emergencyFeeBdt == null ? null : new Prisma.Decimal(body.emergencyFeeBdt),
+        speciesFocus: [...new Set(body.baseSpecies ?? [])],
         acceptsEmergency: body.acceptsEmergency ?? false,
         acceptsOnlineConsultation: body.acceptsOnlineConsultation ?? false,
         providerStatus: ProviderStatus.PENDING_VERIFICATION,
       },
     });
+
+    if (areaIds.length) {
+      const coverage = await adminSetCoverageInTransaction(tx, 'DOCTOR', doctor.id, user.id, areaIds, actor.id, actor.role);
+      if (!coverage.ok) throw new Error("INVALID_AREA_IDS");
+    }
+    if (categoryIds.length) await tx.doctorProfileServiceCategory.createMany({
+      data: categoryIds.map((serviceCategoryId) => ({ doctorId: doctor.id, serviceCategoryId })),
+    });
+    const kinds = [...new Set(body.baseSpecies ?? [])].map((s) =>
+      s === "cattle_goat" ? DoctorTrackKind.CATTLE_GOAT : DoctorTrackKind.POULTRY_DUCK);
+    if (kinds.length) await tx.doctorTrack.createMany({
+      data: kinds.map((kind) => ({ doctorProfileId: doctor.id, kind })),
+    });
+    await tx.adminAuditEvent.create({ data: {
+      actorUserId: actor.id, actorRole: actor.role, action: "DOCTOR_CREATE", targetType: "doctor_profile", targetId: doctor.id,
+    } });
 
     return tx.doctorProfile.findUniqueOrThrow({
       where: { userId: user.id },
@@ -289,23 +318,34 @@ export async function adminCreateDoctor(body: CreateBody) {
   return serializeDoctorDetail(row);
 }
 
-export async function adminPatchDoctor(id: string, body: PatchBody) {
+export async function adminPatchDoctor(id: string, body: PatchBody, actor: { id: string; role: string }) {
+  if (scanDeep({ displayName: body.displayName, bio: body.bio, specialization: body.specialization }).hit) {
+    throw new Error("INVALID_PUBLIC_CONTACT");
+  }
   const existing = await prisma.doctorProfile.findFirst({
-    where: { id, user: { role: UserRole.DOCTOR } },
-    select: { id: true, userId: true },
+    where: { id, user: { role: { in: doctorAccountRoles } } },
+    select: { id: true, userId: true, licenseNumber: true, degree: true, providerStatus: true },
   });
 
   if (!existing) return null;
 
   const userData: Prisma.UserUpdateInput = {};
   if (body.email !== undefined) {
-    userData.email = body.email.toLowerCase();
+    userData.email = body.email?.toLowerCase() ?? null;
   }
   if (body.phone !== undefined) {
     userData.phone = body.phone === null ? null : body.phone.trim();
   }
 
   const profileData: Prisma.DoctorProfileUpdateInput = {};
+  const licenseChanged = body.licenseNumber !== undefined && body.licenseNumber !== existing.licenseNumber;
+  const degreeChanged = body.degree !== undefined && body.degree !== existing.degree;
+  if ((licenseChanged || degreeChanged) && existing.providerStatus === ProviderStatus.ACTIVE) {
+    profileData.providerStatus = ProviderStatus.PENDING_VERIFICATION;
+    profileData.verifiedAt = null;
+    profileData.reviewNote = null;
+    profileData.reviewedAt = null;
+  }
 
   if (body.displayName !== undefined) {
     profileData.displayName = body.displayName;
@@ -335,6 +375,12 @@ export async function adminPatchDoctor(id: string, body: PatchBody) {
     profileData.visitFeeBdt =
       body.visitFeeBdt === null ? null : new Prisma.Decimal(body.visitFeeBdt);
   }
+  if (body.onlineFeeBdt !== undefined) {
+    profileData.onlineFeeBdt = body.onlineFeeBdt === null ? null : new Prisma.Decimal(body.onlineFeeBdt);
+  }
+  if (body.emergencyFeeBdt !== undefined) {
+    profileData.emergencyFeeBdt = body.emergencyFeeBdt === null ? null : new Prisma.Decimal(body.emergencyFeeBdt);
+  }
   if (body.acceptsEmergency !== undefined) {
     profileData.acceptsEmergency = body.acceptsEmergency;
   }
@@ -343,6 +389,26 @@ export async function adminPatchDoctor(id: string, body: PatchBody) {
   }
 
   const row = await prisma.$transaction(async (tx) => {
+    if (licenseChanged || degreeChanged) {
+      await tx.partnerDocument.updateMany({
+        where: { userId: existing.userId, role: "DOCTOR", reviewStatus: "APPROVED",
+          type: { in: [...(licenseChanged ? ["BVC_CERTIFICATE" as const] : []), ...(degreeChanged ? ["DEGREE_CERTIFICATE" as const] : [])] } },
+        data: { reviewStatus: "PENDING_REVIEW", reviewedAt: null, reviewNote: null },
+      });
+    }
+    if (body.initialAreaIds !== undefined) {
+      const ids = [...new Set(body.initialAreaIds)];
+      const coverage = await adminSetCoverageInTransaction(tx, 'DOCTOR', id, existing.userId, ids, actor.id, actor.role);
+      if (!coverage.ok) throw new Error("INVALID_AREA_IDS");
+    }
+    if (body.initialServiceCategoryIds !== undefined) {
+      const ids = [...new Set(body.initialServiceCategoryIds)];
+      if (await tx.serviceCategory.count({ where: { id: { in: ids } } }) !== ids.length) throw new Error("INVALID_CATEGORY_IDS");
+      await tx.doctorProfileServiceCategory.deleteMany({ where: { doctorId: id } });
+      if (ids.length) await tx.doctorProfileServiceCategory.createMany({
+        data: ids.map((serviceCategoryId) => ({ doctorId: id, serviceCategoryId })),
+      });
+    }
     if (Object.keys(userData).length > 0) {
       await tx.user.update({
         where: { id: existing.userId },
@@ -356,6 +422,9 @@ export async function adminPatchDoctor(id: string, body: PatchBody) {
         data: profileData,
       });
     }
+    await tx.adminAuditEvent.create({ data: {
+      actorUserId: actor.id, actorRole: actor.role, action: "DOCTOR_UPDATE", targetType: "doctor_profile", targetId: id,
+    } });
 
     return tx.doctorProfile.findUniqueOrThrow({
       where: { id: existing.id },

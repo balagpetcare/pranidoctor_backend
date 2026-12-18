@@ -9,10 +9,13 @@ import { can } from './farm-ops.rules.js';
 import { resolveAccess } from './farm-ops.service.js';
 import {
   allowedStages,
+  ageTransition,
   isStage,
   suggestStage,
   suggestionReasonBn,
+  nextStageFor,
   type Stage,
+  type StageEvent,
 } from './stage.rules.js';
 
 const NOT_FOUND = () => fail(404, 'FARM_NOT_FOUND', 'খামার পাওয়া যায়নি।');
@@ -21,9 +24,70 @@ const toDate = (key: string): Date => new Date(`${key}T00:00:00.000Z`);
 
 function ageMonths(dob: Date | null, now: Date): number | null {
   if (!dob) return null;
-  const m =
-    (now.getUTCFullYear() - dob.getUTCFullYear()) * 12 + (now.getUTCMonth() - dob.getUTCMonth());
+  const m = (now.getUTCFullYear() - dob.getUTCFullYear()) * 12 +
+    (now.getUTCMonth() - dob.getUTCMonth()) - (now.getUTCDate() < dob.getUTCDate() ? 1 : 0);
   return m < 0 ? null : m;
+}
+
+type AgeCandidate = { id: string; farmId: string | null; ownerId: string; sex: string; stage: string | null; dateOfBirth: Date | null };
+
+async function persistAgeChanges(
+  animals: AgeCandidate[], inFat: ReadonlySet<string>, lastMilk: ReadonlyMap<string, Date | null>, now: Date
+): Promise<Map<string, Stage>> {
+  const prisma = getPrisma();
+  const today = todayKey(now);
+  const changes = animals.flatMap((x) => {
+    if (!x.farmId || (x.sex !== 'FEMALE' && x.sex !== 'MALE')) return [];
+    const sex: 'FEMALE' | 'MALE' = x.sex;
+    const stage = ageTransition(x.stage, sex, ageMonths(x.dateOfBirth, now), inFat.has(x.id));
+    if (!stage) return [];
+    const lm = lastMilk.get(x.id);
+    const days = lm ? Math.floor((toDate(today).getTime() - toDate(keyFromDbDate(lm)).getTime()) / 86400_000) : null;
+    return days === null || days > 14 ? [{ ...x, sex, stage } as const] : [];
+  });
+  const updated = new Map<string, Stage>();
+  if (!changes.length) return updated;
+  await prisma.$transaction(async (tx) => {
+    for (const x of changes) {
+      const changed = await tx.animal.updateMany({
+        where: { id: x.id, farmId: x.farmId, stage: 'CALF', sex: x.sex, status: 'ACTIVE', deletedAt: null },
+        data: { stage: x.stage, stageSince: toDate(today) },
+      });
+      if (!changed.count) continue;
+      await tx.animalStageEvent.create({ data: {
+        animalId: x.id, stage: x.stage, fromStage: 'CALF', setOn: toDate(today), source: 'AUTO_AGE',
+        note: 'বয়স অনুযায়ী স্বয়ংক্রিয় শ্রেণি পরিবর্তন।', recordedByCustomerId: x.ownerId,
+      } });
+      updated.set(x.id, x.stage);
+    }
+  });
+  return updated;
+}
+
+/** Reconcile active farm calves in bounded pages, even when nobody opens the farm screen. */
+export async function reconcileFarmAges(now = new Date()): Promise<number> {
+  const prisma = getPrisma();
+  let cursor: string | undefined;
+  let count = 0;
+  for (;;) {
+    const animals = await prisma.animal.findMany({
+      where: { stage: 'CALF', sex: { in: ['FEMALE', 'MALE'] }, dateOfBirth: { not: null },
+        status: 'ACTIVE', deletedAt: null, farm: { active: true } },
+      select: { id: true, farmId: true, ownerId: true, sex: true, stage: true, dateOfBirth: true },
+      orderBy: { id: 'asc' }, take: 500, ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
+    });
+    if (!animals.length) break;
+    const ids = animals.map((a) => a.id);
+    const [fat, milk] = await Promise.all([
+      prisma.fatteningBatchAnimal.findMany({ where: { animalId: { in: ids }, removedAt: null }, select: { animalId: true } }),
+      prisma.milkRecord.groupBy({ by: ['animalId'], where: { animalId: { in: ids } }, _max: { recordedDate: true } }),
+    ]);
+    count += (await persistAgeChanges(animals, new Set(fat.map((x) => x.animalId)),
+      new Map(milk.map((x) => [x.animalId, x._max.recordedDate])), now)).size;
+    cursor = animals[animals.length - 1]!.id;
+    if (animals.length < 500) break;
+  }
+  return count;
 }
 
 export interface FarmAnimalRow {
@@ -51,6 +115,8 @@ export async function listFarmAnimals(customerId: string, farmId: string, now: D
     where: { farmId, deletedAt: null, status: 'ACTIVE' },
     select: {
       id: true,
+      farmId: true,
+      ownerId: true,
       name: true,
       tagNumber: true,
       sex: true,
@@ -86,40 +152,10 @@ export async function listFarmAnimals(customerId: string, farmId: string, now: D
   const inFat = new Set(fat.map((f) => f.animalId));
   const lastMilk = new Map(milk.map((m) => [m.animalId, m._max?.recordedDate ?? null]));
   const today = todayKey(now);
-  // Age-based progression is safe only for a female calf that is not in a
-  // fattening batch and has not recently started producing milk. Other stage
-  // changes (dry-off, close-up, calving, illness) remain explicit events.
-  const autoHeifers = animals.filter((x) => {
-    if (x.stage !== 'CALF' || x.sex !== 'FEMALE' || inFat.has(x.id)) return false;
-    const age = ageMonths(x.dateOfBirth, now);
-    if (age === null || age < 6) return false;
-    const lm = lastMilk.get(x.id) ?? null;
-    const days = lm
-      ? Math.floor((toDate(today).getTime() - toDate(keyFromDbDate(lm)).getTime()) / 86400_000)
-      : null;
-    return days === null || days > 14;
-  });
-  if (autoHeifers.length > 0) {
-    await prisma.$transaction(
-      autoHeifers.map((x) =>
-        prisma.animalStageEvent.create({
-          data: {
-            animalId: x.id,
-            stage: 'HEIFER',
-            fromStage: 'CALF',
-            setOn: toDate(today),
-            source: 'AUTO_AGE',
-            note: 'বয়স ৬ মাস পূর্ণ হওয়ায় স্বয়ংক্রিয়ভাবে বকনা করা হয়েছে।',
-            recordedByCustomerId: customerId,
-          },
-        })
-      )
-    );
-  }
-  const autoHeiferIds = new Set(autoHeifers.map((x) => x.id));
+  const autoStages = await persistAgeChanges(animals, inFat, lastMilk, now);
   const rows: FarmAnimalRow[] = animals.map((x) => {
     const am = ageMonths(x.dateOfBirth, now);
-    const stage = autoHeiferIds.has(x.id) ? 'HEIFER' : isStage(x.stage) ? x.stage : null;
+    const stage = autoStages.get(x.id) ?? (isStage(x.stage) ? x.stage : null);
     const lm = lastMilk.get(x.id) ?? null;
     const days = lm
       ? Math.floor((toDate(today).getTime() - toDate(keyFromDbDate(lm)).getTime()) / 86400_000)
@@ -181,7 +217,8 @@ export async function setAnimalStage(
     note?: string | null | undefined;
     source?: 'OWNER' | 'SUGGESTION' | undefined;
   },
-  now: Date = new Date()
+  now: Date = new Date(),
+  expectedStage?: string | null
 ) {
   const a = await resolveAccess(customerId, farmId);
   if (!a) return NOT_FOUND();
@@ -192,7 +229,7 @@ export async function setAnimalStage(
     return fail(422, 'VALIDATION_ERROR', 'তারিখ সঠিক নয়');
   const prisma = getPrisma();
   const animal = await prisma.animal.findFirst({
-    where: { id: animalId, farmId, deletedAt: null },
+    where: { id: animalId, farmId, deletedAt: null, status: 'ACTIVE' },
     select: { id: true, stage: true, sex: true, dateOfBirth: true },
   });
   if (animal) {
@@ -208,20 +245,62 @@ export async function setAnimalStage(
       );
   }
   if (!animal) return fail(404, 'ANIMAL_NOT_FOUND', 'এই খামারে পশুটি নেই।');
+  if (expectedStage !== undefined && animal.stage !== expectedStage)
+    return fail(409, 'STAGE_CHANGED', 'শ্রেণি ইতিমধ্যে বদলেছে। আবার যাচাই করুন।');
   if (animal.stage === input.stage) return ok({ changed: false });
-  await prisma.animalStageEvent.create({
-    data: {
-      animalId,
-      stage: input.stage,
-      fromStage: animal.stage,
-      setOn: toDate(dateKey),
-      source: input.source ?? 'OWNER',
-      note: input.note?.trim() || null,
-      recordedByCustomerId: customerId,
-    },
+  const changed = await prisma.$transaction(async (tx) => {
+    const locked = await tx.animal.updateMany({
+      where: { id: animalId, farmId, stage: animal.stage, sex: animal.sex, status: 'ACTIVE', deletedAt: null },
+      data: { stage: input.stage, stageSince: toDate(dateKey) },
+    });
+    if (!locked.count) return false;
+    await tx.animalStageEvent.create({
+      data: {
+        animalId, stage: input.stage, fromStage: animal.stage, setOn: toDate(dateKey),
+        source: input.source ?? 'OWNER', note: input.note?.trim() || null,
+        recordedByCustomerId: customerId,
+      },
+    });
+    const latest = await tx.animalStageEvent.findFirst({
+      where: { animalId, deletedAt: null }, orderBy: [{ setOn: 'desc' }, { createdAt: 'desc' }],
+    });
+    if (latest) await tx.animal.update({ where: { id: animalId }, data: { stage: latest.stage, stageSince: latest.setOn } });
+    return true;
   });
-  await recompute(animalId);
+  if (!changed) return fail(409, 'STAGE_CHANGED', 'শ্রেণি ইতিমধ্যে বদলেছে। আবার যাচাই করুন।');
   return ok({ changed: true });
+}
+
+/** Apply a confirmed lifecycle event using the same permission and sex/age checks as a manual stage change. */
+export async function applyStageEvent(
+  customerId: string,
+  farmId: string,
+  animalId: string,
+  input: { event: StageEvent; date?: string | undefined; note?: string | null | undefined },
+  now: Date = new Date()
+) {
+  const access = await resolveAccess(customerId, farmId);
+  if (!access) return NOT_FOUND();
+  if (!can(access.role, 'SET_STAGE')) return FORBIDDEN();
+  const prisma = getPrisma();
+  const animal = await prisma.animal.findFirst({
+    where: { id: animalId, farmId, deletedAt: null, status: 'ACTIVE' },
+    select: { stage: true },
+  });
+  if (!animal) return fail(404, 'ANIMAL_NOT_FOUND', 'এই খামারে পশুটি নেই।');
+  const previous = animal.stage === 'SICK_ISOLATED'
+    ? await prisma.animalStageEvent.findFirst({
+        where: { animalId, stage: 'SICK_ISOLATED', deletedAt: null },
+        orderBy: [{ setOn: 'desc' }, { createdAt: 'desc' }],
+        select: { fromStage: true },
+      })
+    : null;
+  const next = nextStageFor(isStage(animal.stage) ? animal.stage : null, input.event,
+    isStage(previous?.fromStage) ? previous.fromStage : null);
+  if (!next) return fail(422, 'EVENT_NOT_ALLOWED', 'বর্তমান শ্রেণিতে এই ঘটনা প্রযোজ্য নয়।');
+  return setAnimalStage(customerId, farmId, animalId, {
+    stage: next, date: input.date, note: input.note ?? input.event, source: 'OWNER',
+  }, now, animal.stage);
 }
 
 /** Set the same stage for many animals at once (e.g. a whole shed). At most 300 per call. */

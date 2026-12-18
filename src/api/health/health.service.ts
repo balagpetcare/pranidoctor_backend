@@ -1,3 +1,5 @@
+import { getHeapStatistics } from 'node:v8';
+import { heapPressure } from './memory-health.js';
 import type { AppConfig } from '../../shared/config/config.schema.js';
 import { isRedisEnabled, isStorageRequired } from '../../shared/config/infra.flags.js';
 import { checkDatabaseConnection } from '../../shared/database/prisma.js';
@@ -295,23 +297,20 @@ function checkMemory(): HealthCheckResult {
   const rssMB = Math.round(used.rss / 1024 / 1024);
 
   const heapUsagePercent = (used.heapUsed / used.heapTotal) * 100;
-
-  let status: HealthCheckResult['status'] = 'healthy';
-  if (heapUsagePercent > 90) {
-    status = 'unhealthy';
-  } else if (heapUsagePercent > 75) {
-    status = 'degraded';
-  }
+  const heapLimit = getHeapStatistics().heap_size_limit;
+  const pressure = heapPressure(used.heapUsed, heapLimit);
 
   return {
     name: 'memory',
-    status,
+    status: pressure.status,
     latency: 0,
     details: {
       heapUsedMB,
       heapTotalMB,
       rssMB,
       heapUsagePercent: Math.round(heapUsagePercent),
+      heapLimitMB: Math.round(heapLimit / 1024 / 1024),
+      heapLimitUsagePercent: pressure.percent,
     },
   };
 }

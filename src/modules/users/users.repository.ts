@@ -65,7 +65,7 @@ function mapPrismaStatus(status: PrismaUserStatus): UserStatus {
 function toFoundationUser(row: {
   id: string;
   phone: string | null;
-  email: string;
+  email: string | null;
   role: PrismaUserRole;
   status: PrismaUserStatus;
   createdAt: Date;

@@ -4,6 +4,7 @@ import {
   SemenTemplateApprovalStatus,
 } from "@/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
+import { stageAiService } from "@modules/partner-auth/legacy-service-review.service.js";
 
 import { resolveServicePricing } from "./ai-service-pricing";
 import type { CreateServiceFromTemplateBody } from "./semen-mobile-schemas";
@@ -118,7 +119,7 @@ export async function createTechnicianServiceFromTemplate(
               : toDecimal(body.emergencyFee as number | string),
           repeatServicePolicy: null,
           followUpIncluded: false,
-          status: AiTechnicianServiceStatus.DRAFT,
+          status: AiTechnicianServiceStatus.PENDING_REVIEW,
           semenServiceTemplateId: template.id,
           offerPrice: offerPrice ?? null,
           discountPercent: discountPercent ?? null,
@@ -126,6 +127,7 @@ export async function createTechnicianServiceFromTemplate(
           technicianServiceNote: body.technicianServiceNote?.trim() || null,
         },
       });
+      await stageAiService(tx, svc.id, {}, 'PARTNER_SUBMISSION');
 
       if (body.initialInventoryLot && body.initialInventoryLot.currentQuantity >= 0) {
         await tx.technicianSemenInventory.create({

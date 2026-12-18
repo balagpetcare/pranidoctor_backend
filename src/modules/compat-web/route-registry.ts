@@ -65,6 +65,20 @@ export function fileToExpressPath(routeFile: string): string {
   return `/${segments.join('/')}`;
 }
 
+/** Static paths must precede parameter paths of the same depth. */
+export function compareLegacyRoutePaths(a: string, b: string): number {
+  const segments = (path: string) => path.split('/').filter(Boolean);
+  const left = segments(a);
+  const right = segments(b);
+  if (left.length !== right.length) return right.length - left.length;
+  for (let i = 0; i < left.length; i++) {
+    const dynamicLeft = left[i]!.startsWith(':') || left[i]!.startsWith('*');
+    const dynamicRight = right[i]!.startsWith(':') || right[i]!.startsWith('*');
+    if (dynamicLeft !== dynamicRight) return dynamicLeft ? 1 : -1;
+  }
+  return 0;
+}
+
 const METHODS = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'] as const;
 
 function isDevelopmentEnv(): boolean {
@@ -150,10 +164,8 @@ function lazyLegacyHandler(routeFile: string, method: (typeof METHODS)[number]) 
 
 /** Registers legacy paths; handlers load on first request (faster/safer startup). */
 export async function registerLegacyWebRoutes(router: Router): Promise<number> {
-  const files = walkRouteFiles(ROUTES_ROOT).sort((a, b) => {
-    const depth = (p: string) => fileToExpressPath(p).split('/').filter(Boolean).length;
-    return depth(b) - depth(a);
-  });
+  const files = walkRouteFiles(ROUTES_ROOT).sort((a, b) =>
+    compareLegacyRoutePaths(fileToExpressPath(a), fileToExpressPath(b)));
   let count = 0;
 
   for (const file of files) {

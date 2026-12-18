@@ -1,5 +1,7 @@
 import { OfferingApproval, ProviderKind, ProviderServiceMode } from '../../generated/prisma/index.js';
 import { getPrisma } from '../../shared/database/prisma.js';
+import { recordProviderServiceDecision } from './doctor-review-notifications.js';
+import { approvedDoctorScopes, offeringScopeApproved } from '../service-flow/doctor-offering-permission.js';
 
 export type CatalogInput = {
   key: string;
@@ -54,10 +56,10 @@ export async function adminUpdateCatalogItem(id: string, patch: { [K in keyof Ca
   return { ok: true };
 }
 
-/** Custom services from providers, newest first. */
-export async function adminListOfferings(approval: OfferingApproval, limit: number, offset: number) {
+/** Services awaiting review, including catalog offerings that require approval. */
+export async function adminListOfferings(approval: OfferingApproval, limit: number, offset: number, kind?: ProviderKind) {
   const prisma = getPrisma();
-  const where = { approval, catalogId: null };
+  const where = { approval, ...(kind ? { kind } : {}) };
   const [rows, total] = await Promise.all([
     prisma.providerServiceOffering.findMany({ where, orderBy: { createdAt: 'desc' }, take: limit, skip: offset }),
     prisma.providerServiceOffering.count({ where }),
@@ -70,7 +72,7 @@ export async function adminListOfferings(approval: OfferingApproval, limit: numb
     prisma.aiTechnicianProfile.findMany({ where: { id: { in: ids('AI_TECHNICIAN') } }, select: { id: true, displayName: true, user: { select: { email: true } } } }),
     prisma.healthWorkerProfile.findMany({ where: { id: { in: ids('HEALTH_WORKER') } }, select: { id: true, displayName: true, user: { select: { email: true } } } }),
   ]);
-  for (const p of [...docs, ...techs, ...workers]) names.set(p.id, p.displayName || p.user.email);
+  for (const p of [...docs, ...techs, ...workers]) names.set(p.id, p.displayName || p.user.email || 'Provider');
 
   return {
     total,
@@ -95,14 +97,33 @@ export async function adminDecideOffering(
   id: string,
   action: 'approve' | 'reject',
   note: string | undefined,
+  reviewerId?: string,
 ): Promise<AdminResult> {
   const prisma = getPrisma();
-  const res = await prisma.providerServiceOffering.updateMany({
-    where: { id, catalogId: null },
-    data: {
-      approval: action === 'approve' ? OfferingApproval.APPROVED : OfferingApproval.REJECTED,
-      approvalNote: action === 'approve' ? null : note?.trim() || null,
-    },
+  const row = await prisma.providerServiceOffering.findUnique({ where: { id } });
+  if (!row) return { ok: false, httpStatus: 404, code: 'NOT_FOUND', message: 'সেবা পাওয়া যায়নি।' };
+  if (action === 'approve' && row.kind === 'DOCTOR') {
+    const doctor = await prisma.doctorProfile.findUnique({ where: { id: row.providerId }, select: { providerStatus: true } });
+    if (doctor?.providerStatus !== 'ACTIVE' || !offeringScopeApproved(row.species, await approvedDoctorScopes(row.providerId))) {
+      return { ok: false, httpStatus: 409, code: 'SCOPE_NOT_APPROVED', message: 'ডাক্তারের মূল অনুমোদন ও সংশ্লিষ্ট প্রাণীর যোগ্যতা আগে যাচাই করুন।' };
+    }
+  }
+  if (action === 'approve' && row.catalogId) {
+    const item = await prisma.serviceCatalogItem.findUnique({ where: { id: row.catalogId }, select: { category: true } });
+    if (!item || (item.category === 'SURGERY' && row.mode !== 'HOME_VISIT')) {
+      return { ok: false, httpStatus: 422, code: 'MODE_NOT_ALLOWED', message: 'অপারেশন শুধু হোম ভিজিট হিসেবে অনুমোদন করা যাবে।' };
+    }
+  }
+  const res = await prisma.$transaction(async (tx) => {
+    const updated = await tx.providerServiceOffering.updateMany({
+      where: { id, approval: row.approval },
+      data: {
+        approval: action === 'approve' ? OfferingApproval.APPROVED : OfferingApproval.REJECTED,
+        approvalNote: action === 'approve' ? null : note?.trim() || null,
+      },
+    });
+    if (updated.count) await recordProviderServiceDecision(tx, id, id, action, reviewerId, note);
+    return updated;
   });
   if (res.count === 0) return { ok: false, httpStatus: 404, code: 'NOT_FOUND', message: 'সেবা পাওয়া যায়নি।' };
   return { ok: true };

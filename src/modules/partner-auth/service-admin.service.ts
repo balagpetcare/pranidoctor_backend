@@ -110,8 +110,12 @@ export async function adminGetOffering(id: string) {
   if (!r) return null;
   const names = await providerNames([r]);
   const video = await adminVideoFor(r.id);
+  const catalogCategory = r.catalogId
+    ? (await prisma.serviceCatalogItem.findUnique({ where: { id: r.catalogId }, select: { category: true } }))?.category ?? null
+    : null;
   return {
     video,
+    catalogCategory,
     id: r.id,
     kind: r.kind,
     providerId: r.providerId,
@@ -178,10 +182,13 @@ export async function adminUpdateOffering(id: string, p: AdminOfferingPatch): Pr
   if (p.priceBdt !== undefined) data.priceBdt = new Prisma.Decimal(p.priceBdt);
   if (p.durationMinutes !== undefined) data.durationMinutes = p.durationMinutes;
   if (p.mode !== undefined) {
-    // A catalog service keeps the catalog type's rule (e.g. an operation can never be online); custom ones only refuse retired modes.
+    // Catalog services retain their delivery rules. Custom doctor services are home visits.
     const type = row.catalogId
       ? (await prisma.serviceCatalogItem.findUnique({ where: { id: row.catalogId }, select: { category: true } }))?.category ?? 'CONSULTATION'
       : 'CONSULTATION';
+    if (!row.catalogId && row.kind === 'DOCTOR' && p.mode !== row.mode && p.mode !== 'HOME_VISIT') {
+      return adminFail(422, 'CATALOG_REQUIRED', 'নিজস্ব ডাক্তারি সেবা শুধু হোম ভিজিট হিসেবে সম্পাদনা করা যাবে।');
+    }
     const mc = checkModeForType(type, p.mode as DeliveryMode);
     if (!mc.ok && (mc.code === 'MODE_RETIRED' || row.catalogId)) return adminFail(422, mc.code, mc.message);
     data.mode = p.mode;

@@ -175,6 +175,10 @@ export function createCallRouter(deps: CallRouterDeps): Router {
         res.status(400).json({ error: 'INVALID_BODY', message: 'accept must be boolean' });
         return;
       }
+      const existing = await svc.get({ callId: String(req.params.callId), userId: uid(req) });
+      if (req.body.accept && existing.consultationId.startsWith('dm_') && !(await deps.consultations.get(existing.consultationId))) {
+        res.status(403).json({ error: 'DIRECT_UNAVAILABLE' }); return;
+      }
       res.json(await viewFor(deps, await svc.respond({ callId: String(req.params.callId), userId: uid(req), accept: req.body.accept }), uid(req)));
     }),
   );
@@ -210,6 +214,10 @@ export function createCallRouter(deps: CallRouterDeps): Router {
     requireUser,
     wrap(async (req, res) => {
       const userId = uid(req);
+      const call = await svc.get({ callId: String(req.params.callId), userId });
+      if (call.consultationId.startsWith('dm_') && !(await deps.consultations.get(call.consultationId))) {
+        res.status(403).json({ error: 'DIRECT_UNAVAILABLE' }); return;
+      }
       const t = await svc.issueToken({
         callId: String(req.params.callId),
         userId,

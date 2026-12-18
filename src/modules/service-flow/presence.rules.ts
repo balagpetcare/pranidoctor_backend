@@ -2,6 +2,7 @@
 
 export type PresenceRow = {
   isOnline: boolean;
+  adminOnlineAllowed?: boolean;
   lastSeenAt: Date;
   offlineUntil: Date | null;
 };
@@ -18,7 +19,7 @@ export type PresenceState = {
 };
 
 export function presenceState(row: PresenceRow | null, now: Date, staleSec: number): PresenceState {
-  if (!row) return { toggleOn: false, reachable: false, active: false, pausedUntil: null };
+  if (!row || row.adminOnlineAllowed === false) return { toggleOn: false, reachable: false, active: false, pausedUntil: null };
   const timerDone = !row.isOnline && row.offlineUntil !== null && row.offlineUntil.getTime() <= now.getTime();
   const toggleOn = row.isOnline || timerDone;
   const pausedUntil =

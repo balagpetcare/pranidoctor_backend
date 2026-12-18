@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { buildFcmChatMessage, buildFcmDataMessage, buildFcmMessage, readFcmConfig } from './fcm.service.js';
+import { buildFcmChatMessage, buildFcmDataMessage, buildFcmMessage, readFcmConfig, isUnregisteredFcmToken } from './fcm.service.js';
 
 describe('readFcmConfig', () => {
   it('returns null when anything is missing', () => {
@@ -9,6 +9,19 @@ describe('readFcmConfig', () => {
   it('restores newlines in the private key', () => {
     const c = readFcmConfig({ FCM_PROJECT_ID: 'p', FCM_CLIENT_EMAIL: 'a@b.c', FCM_PRIVATE_KEY: 'A\\nB' } as NodeJS.ProcessEnv);
     expect(c?.privateKey).toBe('A\nB');
+  });
+});
+
+describe('FCM token cleanup', () => {
+  it('only removes explicitly unregistered tokens', () => {
+    expect(isUnregisteredFcmToken({ error: { details: [
+      { '@type': 'type.googleapis.com/google.firebase.fcm.v1.FcmError', errorCode: 'UNREGISTERED' },
+    ] } })).toBe(true);
+    expect(isUnregisteredFcmToken({ error: { status: 'INVALID_ARGUMENT' } })).toBe(false);
+    expect(isUnregisteredFcmToken({ error: { details: [
+      { '@type': 'type.googleapis.com/google.rpc.BadRequest', errorCode: 'UNREGISTERED' },
+    ] } })).toBe(false);
+    expect(isUnregisteredFcmToken(null)).toBe(false);
   });
 });
 

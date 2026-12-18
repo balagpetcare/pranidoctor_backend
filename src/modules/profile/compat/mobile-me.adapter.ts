@@ -11,6 +11,8 @@ import { z } from 'zod';
 const patchBodySchema = z.object({
   name: z.string().trim().min(1).max(120).optional(),
   email: z.string().trim().email().max(200).optional(),
+  mobile: z.string().trim().min(8).max(32).optional(),
+  currentPassword: z.string().min(1).max(200).optional(),
   area: z.string().trim().min(1).max(500).optional(),
   locale: z.enum(['bn-BD', 'en-US']).optional(),
   address: z
@@ -121,10 +123,11 @@ export async function handleMobileMePatch(
     });
   }
 
-  const { name, email, area, locale, address, fullAddress, location } = parsed.data;
+  const { name, email, mobile, currentPassword, area, locale, address, fullAddress, location } = parsed.data;
   if (
     name === undefined &&
     email === undefined &&
+    mobile === undefined &&
     area === undefined &&
     locale === undefined &&
     address === undefined &&
@@ -144,9 +147,17 @@ export async function handleMobileMePatch(
     });
   }
 
+  if ((mobile !== undefined || email !== undefined) && currentPassword === undefined) {
+    return authJsonError(request, 'VALIDATION_ERROR', 422, {
+      messageKey: 'VALIDATION_ERROR',
+      profileLocale: localeOpt(profileLocale),
+    });
+  }
   const patchInput: PatchMobileMeInput = {};
   if (name !== undefined) patchInput.name = name;
   if (email !== undefined) patchInput.email = email;
+  if (mobile !== undefined) patchInput.mobile = mobile;
+  if (currentPassword !== undefined) patchInput.currentPassword = currentPassword;
   if (area !== undefined) patchInput.area = area;
   if (locale !== undefined) patchInput.locale = locale;
   if (address !== undefined) {
@@ -185,8 +196,12 @@ async function applyMobileMePatch(
 
     if (!result.ok) {
       const key =
-        result.code === 'EMAIL_IN_USE'
-          ? 'EMAIL_IN_USE'
+        result.code === 'INVALID_CREDENTIALS'
+          ? 'INVALID_CREDENTIALS'
+          : result.code === 'DUPLICATE_PHONE'
+          ? 'CRED_DUPLICATE_PHONE'
+          : result.code === 'EMAIL_IN_USE'
+            ? 'EMAIL_IN_USE'
           : result.code === 'CUSTOMER_PROFILE_MISSING'
             ? 'CUSTOMER_PROFILE_MISSING'
             : 'VALIDATION_ERROR';
@@ -197,7 +212,7 @@ async function applyMobileMePatch(
       });
     }
 
-    return authJsonOk(request, result.data, undefined, {
+    return authJsonOk(request, { ...result.data, ...(result.reauthenticationRequired ? { reauthenticationRequired: true } : {}) }, undefined, {
       profileLocale: result.data.locale,
     });
   } catch {

@@ -21,7 +21,7 @@ beforeAll(async () => {
     wallet,
     doctors: { getInstantOffer: async (id) => (id === 'doc1' ? { available: true, feePoisha: 55000n } : null) },
     animals: {
-      getSummary: async (id) => (id === 'a-mine' ? { ownerUserId: 'pat', label: 'বুলু (গরু)' } : id === 'a-other' ? { ownerUserId: 'someone', label: 'অন্য' } : null),
+      getSummary: async (id) => (id === 'a-mine' ? { ownerUserId: 'pat', label: 'বুলু (গরু)', speciesCode: 'COW' } : id === 'a-other' ? { ownerUserId: 'someone', label: 'অন্য', speciesCode: 'COW' } : null),
       getSpeciesLabel: async (code) => (code === 'COW' ? 'গরু' : null),
     },
     responseWindowSeconds: async () => 900,
@@ -63,7 +63,7 @@ describe('instant consultation HTTP API', () => {
   });
 
   it('refuses a doctor who is not available', async () => {
-    expect((await call('/instant/requests', 'POST', 'pat', { doctorUserId: 'nobody', problem: 'জ্বর' })).status).toBe(409);
+    expect((await call('/instant/requests', 'POST', 'pat', { doctorUserId: 'nobody', problem: 'জ্বর', animalSpeciesCode: 'COW' })).status).toBe(409);
   });
 
   it('full path: request, payment return, doctor sees it, accepts; outsiders cannot', async () => {
@@ -111,7 +111,7 @@ describe('instant consultation HTTP API', () => {
   });
 
   it('customer can trigger a server-side payment check; others cannot', async () => {
-    const created = await (await call('/instant/requests', 'POST', 'pat', { doctorUserId: 'doc1', problem: 'ঠিক নেই' })).json();
+    const created = await (await call('/instant/requests', 'POST', 'pat', { doctorUserId: 'doc1', problem: 'ঠিক নেই', animalSpeciesCode: 'COW' })).json();
     const id = created.consultationId as string;
     expect((await call(`/instant/consultations/${id}/verify-payment`, 'POST', 'stranger')).status).toBe(404);
     const ok = await call(`/instant/consultations/${id}/verify-payment`, 'POST', 'pat');
@@ -124,7 +124,7 @@ describe('instant consultation HTTP API', () => {
   });
 
   it('lists only the signed-in customer\'s own instant consultations', async () => {
-    const created = await (await call('/instant/requests', 'POST', 'mine-pat', { doctorUserId: 'doc1', problem: 'খাচ্ছে না' })).json();
+    const created = await (await call('/instant/requests', 'POST', 'mine-pat', { doctorUserId: 'doc1', problem: 'খাচ্ছে না', animalSpeciesCode: 'COW' })).json();
     const mine = (await (await call('/instant/mine', 'GET', 'mine-pat')).json()).consultations as { id: string; createdAt: string | null }[];
     expect(mine.map((c) => c.id)).toContain(created.consultationId);
     expect(mine[0]?.createdAt).not.toBeNull();
@@ -133,7 +133,7 @@ describe('instant consultation HTTP API', () => {
   });
 
   it('lets the doctor list paid consultations addressed to them, never unpaid ones', async () => {
-    const paid = await (await call('/instant/requests', 'POST', 'doc-list-pat', { doctorUserId: 'doc1', problem: 'জ্বর' })).json();
+    const paid = await (await call('/instant/requests', 'POST', 'doc-list-pat', { doctorUserId: 'doc1', problem: 'জ্বর', animalSpeciesCode: 'COW' })).json();
     expect((await call(`/instant/consultations/${paid.consultationId}/verify-payment`, 'POST', 'doc-list-pat')).status).toBe(200);
     const list = (await (await call('/instant/mine?role=doctor', 'GET', 'doc1')).json()).consultations as { id: string }[];
     expect(list.map((c) => c.id)).toContain(paid.consultationId);

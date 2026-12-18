@@ -1,9 +1,11 @@
 import { z } from 'zod';
+import { createHash } from 'node:crypto';
 
 import { jsonError, jsonOk } from '../../../legacy/web/lib/api-response.js';
 import { requireMobileCustomer } from '../../../legacy/web/lib/mobile-auth/guard.js';
 import type { Prisma } from '../../../generated/prisma/index.js';
 import { getPrisma } from '../../../shared/database/prisma.js';
+import { eligibleFormulaAnimals } from '../../farm-ops/formula-eligibility.js';
 import {
   dailyNeeds,
   type LedgerKind,
@@ -13,7 +15,6 @@ import { returnMixForSlot, takeMixForSlot } from './feed-mix.adapter.js';
 import { loadMilkCalves } from './milk-calf.adapter.js';
 import {
   formulaKey,
-  handleSectionFormula,
   MIX_GROUPS,
   type MixGroup,
 } from './section-formula.adapter.js';
@@ -62,21 +63,13 @@ async function loadSlots(farmId: string): Promise<FeedSlot[]> {
  * grass / straw. The feed store reads these as the farm's rations (so stock, days left and the shopping list follow the mixes).
  * Only animals that are still on the farm and still in the group count.
  */
-export async function loadGroupRations(customerId: string): Promise<PlanRation[]> {
+export async function loadGroupRations(customerId: string, farmId?: string): Promise<PlanRation[]> {
   const prisma = getPrisma();
   const farms = await prisma.farm.findMany({
-    where: { customerId, active: true },
+    where: { customerId, active: true, ...(farmId ? { id: farmId } : {}) },
     select: { id: true },
   });
   if (farms.length === 0) return [];
-  const active = new Set(
-    (
-      await prisma.animal.findMany({
-        where: { ownerId: customerId, deletedAt: null, status: 'ACTIVE' },
-        select: { id: true },
-      })
-    ).map((a) => a.id)
-  );
   const out: PlanRation[] = [];
   for (const farm of farms) {
     const milk = await loadMilkCalves(customerId, farm.id);
@@ -87,8 +80,9 @@ export async function loadGroupRations(customerId: string): Promise<PlanRation[]
         | null;
       const f = saved?.formula;
       if (!f?.animals || !f.mix) continue;
+      const eligible = await eligibleFormulaAnimals(customerId, farm.id, MIX_GROUPS[g].stages, saved);
       const animals = f.animals.filter(
-        (a) => active.has(a.animalId) && !(g === 'CALF' && milk.ids.has(a.animalId))
+        (a) => eligible.has(a.animalId) && !(g === 'CALF' && milk.ids.has(a.animalId))
       );
       if (animals.length === 0) continue;
       const cost = saved?.tiers?.find((t) => t.tier === saved.tier)?.costPerDayTk ?? 0;
@@ -120,8 +114,9 @@ type SavedAnimal = {
   mixKgPerDay?: number;
   roughage?: { code: string; nameBn: string; asFedKg: number }[];
 };
-type SavedDetail = { animalId: string; weightKg?: number; milkKgPerDay?: number | null };
+type SavedDetail = { animalId: string; stage?: string; weightKg?: number; milkKgPerDay?: number | null };
 type SavedToday = {
+  savedAt?: string | null;
   tier?: string | null;
   formula?: {
     mix?: { code: string; nameBn: string; sharePercent: number; kgPerDay: number }[];
@@ -131,30 +126,6 @@ type SavedToday = {
   detail?: SavedDetail[];
   params?: Record<string, unknown>;
 };
-
-/** Rebuild a saved dairy mix when a newly staged animal is not covered by it. */
-async function refreshDairyFormula(
-  request: Request,
-  farmId: string,
-  saved: SavedToday
-): Promise<void> {
-  const params = saved.params && typeof saved.params === 'object' ? saved.params : {};
-  const headers = new Headers(request.headers);
-  headers.set('content-type', 'application/json');
-  await handleSectionFormula(
-    new Request(request.url, {
-      method: 'POST',
-      headers,
-      body: JSON.stringify({
-        farmId,
-        group: 'DAIRY',
-        tier: saved.tier ?? 'BALANCED',
-        ...params,
-        save: true,
-      }),
-    })
-  );
-}
 
 export async function handleFeedToday(request: Request): Promise<Response> {
   const auth = await requireMobileCustomer(request);
@@ -206,18 +177,9 @@ export async function handleFeedToday(request: Request): Promise<Response> {
     let row = await prisma.setting.findUnique({ where: { key: formulaKey(farm.id, g) } });
     let saved = (row?.valueJson ?? null) as SavedToday | null;
     let f = saved?.formula ?? null;
-    const savedIds = new Set((f?.animals ?? []).map((a) => a.animalId));
-    const needsDairyRefresh =
-      g === 'DAIRY' && Boolean(f) && inGroup.some((a) => !savedIds.has(a.id));
-    if (needsDairyRefresh && saved) {
-      await refreshDairyFormula(request, farm.id, saved);
-      row = await prisma.setting.findUnique({ where: { key: formulaKey(farm.id, g) } });
-      saved = (row?.valueJson ?? null) as SavedToday | null;
-      f = saved?.formula ?? null;
-    }
     const detail = new Map((saved?.detail ?? []).map((d) => [d.animalId, d]));
     const animalById = new Map(inGroup.map((animal) => [animal.id, animal]));
-    const current = new Set(inGroup.map((a) => a.id));
+    const current = await eligibleFormulaAnimals(cid, farm.id, stages, saved);
     const rows = (f?.animals ?? [])
       .filter((a) => current.has(a.animalId))
       .map((a) => {
@@ -259,12 +221,12 @@ export async function handleFeedToday(request: Request): Promise<Response> {
       headCount: inGroup.length,
       saved: f !== null,
       tier: saved?.tier ?? null,
-      mixKgPerDay: r2(f?.mixKgPerDay ?? 0),
+      mixKgPerDay: current.size ? r2(f?.mixKgPerDay ?? 0) : 0,
       mix: (f?.mix ?? []).map((m) => ({
         code: m.code,
         nameBn: m.nameBn,
         sharePercent: m.sharePercent,
-        kgPerDay: r2(m.kgPerDay),
+        kgPerDay: current.size ? r2(m.kgPerDay) : 0,
       })),
       leftOut: Math.max(0, inGroup.length - rows.length),
       animals: rows,
@@ -364,7 +326,26 @@ export async function handleFeedTodayPost(request: Request): Promise<Response> {
   if (d.slot !== undefined && d.fed !== undefined) {
     const slots = await loadSlots(farm.id);
     if (d.slot >= slots.length) return jsonError('VALIDATION_ERROR', 'এই নামের বেলা নেই।', 422);
+    if (d.fed) {
+      const [animals, milk] = await Promise.all([
+        prisma.animal.findMany({ where: { ownerId: cid, farmId: farm.id, status: 'ACTIVE', deletedAt: null }, select: { id: true, stage: true } }),
+        loadMilkCalves(cid, farm.id),
+      ]);
+      for (const group of Object.keys(MIX_GROUPS) as MixGroup[]) {
+        const row = await prisma.setting.findUnique({ where: { key: formulaKey(farm.id, group) } });
+        const saved = (row?.valueJson ?? null) as SavedToday | null;
+        const stages: readonly string[] = MIX_GROUPS[group].stages;
+        const expected = animals.filter((a) => a.stage && stages.includes(a.stage) && !(group === 'CALF' && milk.ids.has(a.id)));
+        if (!expected.length) continue;
+        const eligible = await eligibleFormulaAnimals(cid, farm.id, stages, saved);
+        if (expected.some((a) => !eligible.has(a.id)))
+          return jsonError('FORMULA_REVIEW_REQUIRED', 'পরিবর্তিত তথ্য দিয়ে আগে গ্রুপের রেশন পুনরায় হিসাব করুন।', 409, { group });
+      }
+    }
     const date = dhakaDate();
+    const legacy = await prisma.farmFeedLedger.findFirst({ where: { customerId: cid,
+      idempotencyKey: { startsWith: `slot:${date}:${d.slot}:` } }, select: { id: true } });
+    if (legacy) return jsonError('LEGACY_FEEDING_REVIEW', 'আগের ফিডিং রেকর্ডের মজুত আগে যাচাই করুন।', 409);
     const key = fedKey(farm.id, date);
     const row = await prisma.setting.findUnique({ where: { key } });
     const cur = {
@@ -395,8 +376,10 @@ export async function handleFeedTodayPost(request: Request): Promise<Response> {
 }
 
 const KIND_USE: LedgerKind = 'USE';
-const slotKey = (date: string, slot: number, code: string): string =>
-  `slot:${date}:${slot}:${code.slice(0, 50)}`;
+const keyHash = (value: string) => createHash('sha256').update(value).digest('hex').slice(0, 20);
+const slotPrefix = (farmId: string, date: string, slot: number) => `slot:${keyHash(farmId)}:${date}:${slot}:`;
+const slotKey = (farmId: string, date: string, slot: number, code: string): string =>
+  `${slotPrefix(farmId, date, slot)}${keyHash(code)}`;
 
 type StockMove = {
   used: { feedCode: string; nameBn: string; kg: number }[];
@@ -415,7 +398,7 @@ async function moveStockForSlot(
 ): Promise<StockMove> {
   const prisma = getPrisma();
   const out: StockMove = { used: [], short: [], mixUsed: [] };
-  const prefix = `slot:${date}:${slot}:`;
+  const prefix = slotPrefix(farmId, date, slot);
   if (!fed) {
     // put back what this feeding took out
     await returnMixForSlot(farmId, date, slot);
@@ -436,7 +419,7 @@ async function moveStockForSlot(
     return out;
   }
   if (wasFed) return out; // ticked twice: nothing more to take out
-  const needs = dailyNeeds(await loadGroupRations(customerId));
+  const needs = dailyNeeds(await loadGroupRations(customerId, farmId));
   if (needs.size === 0) return out;
   // the made mix goes first: what it covers is not taken from the raw feeds again
   const mix = await takeMixForSlot(customerId, farmId, date, slot, percent);
@@ -458,7 +441,7 @@ async function moveStockForSlot(
       );
       const st = byCode.get(n.code);
       if (!st || want <= 0) continue; // a feed with no stock record is not tracked
-      const key = slotKey(date, slot, n.code);
+      const key = slotKey(farmId, date, slot, n.code);
       if (doneKeys.has(key)) continue;
       const have = Math.max(0, Number(st.onHandKg));
       const kg = Math.round(Math.min(want, have) * 1000) / 1000;

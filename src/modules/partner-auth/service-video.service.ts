@@ -3,6 +3,7 @@ import { createHmac, timingSafeEqual } from 'node:crypto';
 import { MediaKind, MobileUploadPurpose, OfferingApproval, type ProviderKind } from '../../generated/prisma/index.js';
 import { getPrisma } from '../../shared/database/prisma.js';
 import { getMediaService } from '../media/media.module.js';
+import { notifyProviderServiceSubmission, recordProviderServiceDecision } from './doctor-review-notifications.js';
 
 import { adminFail, ownedOffering, providerNames, type AdminResult } from './service-gallery.service.js';
 import { VIDEO_ERROR_BN, decodePlaybackToken, encodePlaybackToken, serviceVideoMaxSeconds } from './service-catalog.rules.js';
@@ -66,7 +67,9 @@ export async function attachOfferingVideo(input: { userId: string; offeringId: s
   const old = await prisma.providerServiceVideo.findUnique({ where: { offeringId: o.row.id } });
   const created = await prisma.$transaction(async (tx) => {
     if (old) await tx.providerServiceVideo.delete({ where: { id: old.id } });
-    return tx.providerServiceVideo.create({ data: { offeringId: o.row.id, mediaAssetId: asset.id } });
+    const video = await tx.providerServiceVideo.create({ data: { offeringId: o.row.id, mediaAssetId: asset.id } });
+    await notifyProviderServiceSubmission(tx, o.ctx.role, o.row.id, 'media');
+    return video;
   });
   if (old) await prisma.mediaAsset.updateMany({ where: { id: old.mediaAssetId, status: { not: 'PROCESSING' } }, data: { status: 'DELETED', deletedAt: new Date() } });
   return { ok: true, data: toView(asset, created.approval, created.approvalNote) };
@@ -123,14 +126,16 @@ export async function adminVideoFor(offeringId: string): Promise<(VideoView & { 
   return v && !v.mediaAsset.deletedAt ? { id: v.id, ...toView(v.mediaAsset, v.approval, v.approvalNote) } : null;
 }
 
-export async function adminDecideVideo(id: string, action: 'approve' | 'reject', note: string | undefined): Promise<AdminResult> {
+export async function adminDecideVideo(id: string, action: 'approve' | 'reject', note: string | undefined, reviewerId?: string): Promise<AdminResult> {
   const prisma = getPrisma();
   const v = await prisma.providerServiceVideo.findUnique({ where: { id }, include: { mediaAsset: { select: { status: true } } } });
   if (!v) return adminFail(404, 'NOT_FOUND', 'ভিডিও পাওয়া যায়নি।');
   if (action === 'approve' && v.mediaAsset.status !== 'READY') return adminFail(409, 'NOT_READY', 'ভিডিও প্রসেসিং শেষ হয়নি; শেষ হলে অনুমোদন দিন।');
-  await prisma.providerServiceVideo.update({
-    where: { id },
-    data: { approval: action === 'approve' ? OfferingApproval.APPROVED : OfferingApproval.REJECTED, approvalNote: action === 'approve' ? null : note?.trim() || null },
+  await prisma.$transaction(async (tx) => {
+    await tx.providerServiceVideo.update({ where: { id }, data: {
+      approval: action === 'approve' ? OfferingApproval.APPROVED : OfferingApproval.REJECTED, approvalNote: action === 'approve' ? null : note?.trim() || null,
+    } });
+    await recordProviderServiceDecision(tx, v.offeringId, id, action, reviewerId, note);
   });
   return { ok: true };
 }

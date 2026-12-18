@@ -60,6 +60,9 @@ export type ModeCheck = { ok: true } | { ok: false; code: 'MODE_NOT_ALLOWED' | '
  * only a CONSULTATION-type service may be an online or emergency-call service.
  */
 export function checkModeForType(type: string, mode: DeliveryMode): ModeCheck {
+  if (type === 'SURGERY' && mode !== 'HOME_VISIT') {
+    return { ok: false, code: 'MODE_NOT_ALLOWED', message: 'অপারেশন ও স্পে/নিউটার শুধু হোম ভিজিট হিসেবে অনুমোদনের জন্য জমা দেওয়া যাবে।' };
+  }
   if (mode === 'CLINIC_VISIT' || mode === 'EMERGENCY') {
     return { ok: false, code: 'MODE_RETIRED', message: 'এই ধরনটি আর চালু নেই। হোম ভিজিট বা জরুরি হোম কল বেছে নিন।' };
   }
@@ -78,13 +81,15 @@ export function checkModeForType(type: string, mode: DeliveryMode): ModeCheck {
 
 // ───────────── pet sub-species ─────────────
 
-export const PET_SPECIES = ['cat', 'dog', 'bird', 'other_pet'] as const;
+export const PET_SPECIES = ['cat', 'dog', 'rabbit', 'bird', 'reptile', 'other_pet'] as const;
 export type PetSpecies = (typeof PET_SPECIES)[number];
 
 export const PET_SPECIES_LABEL_BN: Record<PetSpecies, string> = {
   cat: 'বিড়াল',
   dog: 'কুকুর',
+  rabbit: 'খরগোশ',
   bird: 'পাখি',
+  reptile: 'সরীসৃপ',
   other_pet: 'অন্যান্য পোষা প্রাণী',
 };
 
@@ -100,7 +105,7 @@ export function normalizePetSpecies(input: readonly unknown[] | null | undefined
 
 /** Catalog category keys of the pet children (root key is `pet`). */
 export function petSpeciesFromCategoryKey(key: string): PetSpecies | null {
-  const m = /^pet_(cat|dog|bird|other_pet)$/.exec(key);
+  const m = /^pet_(cat|dog|rabbit|bird|reptile|other_pet)$/.exec(key);
   return m ? (m[1] as PetSpecies) : null;
 }
 

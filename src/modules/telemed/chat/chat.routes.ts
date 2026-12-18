@@ -13,11 +13,13 @@ export interface ChatDirectory {
   avatars?(userIds: string[]): Promise<Record<string, string>>;
   /** ISO timestamp of each user's most recent activity (any authenticated request), for "online"/"last seen". */
   lastSeenAt?(userIds: string[]): Promise<Record<string, string>>;
+  doctorProfileIds?(userIds: string[]): Promise<Record<string, string>>;
 }
 
 export type ChatRouterDeps = {
   chat: ChatService;
   directory?: ChatDirectory;
+  callsConfigured?: boolean;
   authUserId: (req: Request) => string | null | Promise<string | null>;
 };
 
@@ -103,6 +105,7 @@ export function createChatRouter(deps: ChatRouterDeps): Router {
       // One batched lookup for the whole inbox (not one query per row), so this stays cheap even with
       // a large number of conversations/patients online at once.
       const lastSeen = deps.directory?.lastSeenAt ? await deps.directory.lastSeenAt([...new Set(peers)]) : {};
+      const doctorProfiles = deps.directory?.doctorProfileIds ? await deps.directory.doctorProfileIds([...new Set(peers)]) : {};
       res.set('Cache-Control', 'no-store').json({
         conversations: list.map((s, i) => {
           const c = s.conversation;
@@ -111,6 +114,7 @@ export function createChatRouter(deps: ChatRouterDeps): Router {
             conversationId: c.id,
             consultationId: c.consultationId,
             peerUserId,
+            peerDoctorProfileId: doctorProfiles[peerUserId] ?? null,
             peerRole: c.patientUserId === me ? 'DOCTOR' : 'PATIENT',
             peerName: names[peerUserId] ?? null,
             peerAvatarUrl: avatars[peerUserId] ?? null,
@@ -143,11 +147,14 @@ export function createChatRouter(deps: ChatRouterDeps): Router {
       const names = deps.directory ? await deps.directory.names([peerUserId]) : {};
       const avatars = deps.directory?.avatars ? await deps.directory.avatars([peerUserId]) : {};
       const lastSeen = deps.directory?.lastSeenAt ? await deps.directory.lastSeenAt([peerUserId]) : {};
+      const access = await deps.chat.access(c.id, me);
       res.json({
         id: c.id,
         consultationId: c.consultationId,
         lastSeq: c.lastSeq,
         readUpTo: c.readUpTo,
+        ...access,
+        callsConfigured: deps.callsConfigured ?? true,
         peer: {
           userId: peerUserId,
           role: c.patientUserId === me ? 'DOCTOR' : 'PATIENT',
@@ -277,6 +284,7 @@ export function createChatRouter(deps: ChatRouterDeps): Router {
       const f = await deps.chat.readAttachment(String(req.params.id), uid(req));
       res
         .set('Cache-Control', 'private, no-store')
+        .set('X-Content-Type-Options', 'nosniff')
         .type(f.mimeType)
         .set('Content-Disposition', `inline; filename*=UTF-8''${encodeURIComponent(f.fileName)}`)
         .send(f.bytes);

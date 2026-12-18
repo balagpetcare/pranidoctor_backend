@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import { getUploadedFileBytes } from "@/lib/storage/upload-download";
+import { allowedStages, isStage } from "../../../../modules/farm-ops/stage.rules.js";
 
 import {
   askVisionForAnimalWeight,
@@ -73,7 +74,20 @@ export async function assignAnimalsToFarm(
       );
     }
   }
-  await prisma.animal.updateMany({ where: { id: { in: rows.map((r) => r.id) } }, data: { farmId: farm.id } });
+  const movedIds = rows.filter((r) => r.farmId !== farm.id).map((r) => r.id);
+  if (rows.some((r) => r.status !== "ACTIVE")) throw new AnimalRegistryError("ANIMAL_NOT_ACTIVE", "Only active animals can be moved");
+  await prisma.$transaction(async (tx) => {
+    if (movedIds.length) {
+      await tx.livestockAuditLog.createMany({ data: rows.filter((r) => movedIds.includes(r.id)).map((r) => ({
+        customerId, action: 'LIVESTOCK_UPDATED' as const, entityType: 'ANIMAL_MOVEMENT', entityId: r.id,
+        payload: { event: 'TRANSFER', fromFarmId: r.farmId, toFarmId: farm.id },
+      })) });
+      await tx.fatteningBatchAnimal.updateMany({
+        where: { animalId: { in: movedIds }, removedAt: null }, data: { removedAt: new Date() },
+      });
+      await tx.animal.updateMany({ where: { id: { in: movedIds }, ownerId: customerId }, data: { farmId: farm.id, shedId: null } });
+    }
+  });
   const updated = await prisma.animal.findMany({
     where: { id: { in: rows.map((r) => r.id) } },
     include: animalInclude,
@@ -257,6 +271,9 @@ export async function getAnimal(customerId: string, id: string): Promise<AnimalD
 
 export async function patchAnimal(customerId: string, id: string, body: PatchAnimalBody): Promise<AnimalDto> {
   const current = await ownedAnimalRow(customerId, id);
+  if ((body.status !== undefined || body.farmId !== undefined) && current.status !== "ACTIVE") {
+    throw new AnimalRegistryError("ANIMAL_NOT_ACTIVE", "Only active animals can be moved or closed");
+  }
 
   let breedId: string | null | undefined;
   if (body.breedCode !== undefined) {
@@ -285,7 +302,26 @@ export async function patchAnimal(customerId: string, id: string, body: PatchAni
   else if (body.ageMonths != null) dob = { dateOfBirth: dobFromAgeMonths(body.ageMonths), dobIsApproximate: true };
 
   try {
-    await prisma.animal.update({
+    const moved = farmChange !== undefined && farmChange.farmId !== current.farmId;
+    const sex = body.sex ?? current.sex;
+    const birth = dob?.dateOfBirth ?? current.dateOfBirth;
+    const age = birth ? ageMonthsFromDob(birth) : null;
+    const stageInvalid = (body.sex !== undefined || dob !== undefined) && current.stage !== null &&
+      (!isStage(current.stage) || !allowedStages(sex, age).includes(current.stage));
+    await prisma.$transaction(async (tx) => {
+      if (moved || body.status !== undefined) {
+        await tx.livestockAuditLog.create({ data: { customerId, action: 'LIVESTOCK_UPDATED',
+          entityType: 'ANIMAL_MOVEMENT', entityId: id, payload: {
+            event: body.status ?? 'TRANSFER', fromFarmId: current.farmId,
+            toFarmId: farmChange === undefined ? current.farmId : farmChange.farmId,
+          } } });
+      }
+      if (moved || body.status !== undefined) {
+        await tx.fatteningBatchAnimal.updateMany({
+          where: { animalId: id, removedAt: null }, data: { removedAt: new Date() },
+        });
+      }
+      await tx.animal.update({
       where: { id },
       data: {
         ...(breedId !== undefined ? { breedId } : {}),
@@ -297,7 +333,11 @@ export async function patchAnimal(customerId: string, id: string, body: PatchAni
         ...(body.notes !== undefined ? { notes: body.notes || null } : {}),
         ...(dob ?? {}),
         ...(farmChange ?? {}),
+        ...(moved ? { shedId: null } : {}),
+        ...(stageInvalid ? { stage: null, stageSince: null } : {}),
+        ...(body.status !== undefined ? { status: body.status } : {}),
       },
+      });
     });
   } catch (e) {
     if (isUniqueViolation(e)) throw new AnimalRegistryError("TAG_ALREADY_USED", "This tag number is already used");
@@ -306,9 +346,22 @@ export async function patchAnimal(customerId: string, id: string, body: PatchAni
   return getAnimal(customerId, id);
 }
 
-export async function archiveAnimal(customerId: string, id: string): Promise<AnimalDto> {
+export async function animalMovementHistory(customerId: string, id: string) {
   await ownedAnimalRow(customerId, id);
-  await prisma.animal.update({ where: { id }, data: { status: "ARCHIVED" } });
+  return prisma.livestockAuditLog.findMany({ where: { customerId, entityType: 'ANIMAL_MOVEMENT', entityId: id },
+    orderBy: { createdAt: 'desc' }, select: { id: true, payload: true, createdAt: true }, take: 200 });
+}
+
+export async function archiveAnimal(customerId: string, id: string): Promise<AnimalDto> {
+  const animal = await ownedAnimalRow(customerId, id);
+  if (animal.status !== 'ACTIVE') return toAnimalDto(animal);
+  await prisma.$transaction(async (tx) => {
+    const changed = await tx.animal.updateMany({ where: { id, ownerId: customerId, status: 'ACTIVE' }, data: { status: 'ARCHIVED' } });
+    if (!changed.count) return;
+    await tx.fatteningBatchAnimal.updateMany({ where: { animalId: id, removedAt: null }, data: { removedAt: new Date() } });
+    await tx.livestockAuditLog.create({ data: { customerId, action: 'LIVESTOCK_UPDATED', entityType: 'ANIMAL_MOVEMENT',
+      entityId: id, payload: { event: 'ARCHIVED', fromFarmId: animal.farmId, toFarmId: animal.farmId } } });
+  });
   return getAnimal(customerId, id);
 }
 

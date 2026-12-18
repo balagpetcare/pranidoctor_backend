@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import { requireAdminPanelApiAccess } from '../../../legacy/web/lib/admin-auth/api-guard.js';
+import { requireAdminPanelApiAccess, requireAdminApiActor } from '../../../legacy/web/lib/admin-auth/api-guard.js';
 import { jsonError, jsonOk } from '../../../legacy/web/lib/api-response.js';
 import { requireMobileCustomer } from '../../../legacy/web/lib/mobile-auth/guard.js';
 import { publicMobileAssetBaseUrl } from '../../../legacy/web/lib/mobile-api/public-base-url.js';
@@ -239,6 +239,13 @@ async function adminGuard(request: Request): Promise<Response | null> {
   return (await requireAdminPanelApiAccess(request)) ?? null;
 }
 
+async function reviewer(request: Request): Promise<string | Response> {
+  const auth = await requireAdminApiActor(request);
+  if (!auth.ok) return auth.response;
+  if (auth.actor.role !== 'ADMIN' && auth.actor.role !== 'SUPER_ADMIN') return jsonError('FORBIDDEN', 'অনুমতি নেই।', 403);
+  return auth.actor.id;
+}
+
 const adminPaging = z.object({
   limit: z.coerce.number().int().min(1).max(100).catch(20),
   offset: z.coerce.number().int().min(0).catch(0),
@@ -256,14 +263,14 @@ export async function handleAdminPendingEdits(request: Request): Promise<Respons
 }
 
 export async function handleAdminDecideEdit(request: Request, ctx: IdCtx): Promise<Response> {
-  const denied = await adminGuard(request);
-  if (denied) return denied;
+  const actor = await reviewer(request);
+  if (actor instanceof Response) return actor;
   const body = await readJson(request);
   if (!body.ok) return body.res;
   const parsed = decisionSchema.safeParse(body.json);
   if (!parsed.success) return jsonError('VALIDATION_ERROR', 'প্রত্যাখ্যানের কারণ লিখুন।', 422);
   const { id } = await ctx.params;
-  const r = await adminDecideEdit(id, parsed.data.action, parsed.data.note);
+  const r = await adminDecideEdit(id, parsed.data.action, parsed.data.note, actor);
   return r.ok ? jsonOk({ done: true }) : jsonError(r.code, r.message, r.httpStatus);
 }
 
@@ -275,14 +282,14 @@ export async function handleAdminPendingImages(request: Request): Promise<Respon
 }
 
 export async function handleAdminDecideImage(request: Request, ctx: IdCtx): Promise<Response> {
-  const denied = await adminGuard(request);
-  if (denied) return denied;
+  const actor = await reviewer(request);
+  if (actor instanceof Response) return actor;
   const body = await readJson(request);
   if (!body.ok) return body.res;
   const parsed = decisionSchema.safeParse(body.json);
   if (!parsed.success) return jsonError('VALIDATION_ERROR', 'প্রত্যাখ্যানের কারণ লিখুন।', 422);
   const { id } = await ctx.params;
-  const r = await adminDecideImage(id, parsed.data.action, parsed.data.note);
+  const r = await adminDecideImage(id, parsed.data.action, parsed.data.note, actor);
   return r.ok ? jsonOk({ done: true }) : jsonError(r.code, r.message, r.httpStatus);
 }
 

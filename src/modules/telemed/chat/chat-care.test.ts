@@ -33,6 +33,20 @@ describe('chat window and server-made entries', () => {
     expect((await svc.listMessages(c.id, 'pat', 0)).length).toBe(1);
   });
 
+  it('passes the authenticated participant to the follow-up policy', async () => {
+    const lookup = new InMemoryConsultationLookup();
+    lookup.put({ id: 'follow-up', status: 'COMPLETED', patientUserId: 'pat', doctorUserId: 'doc' });
+    const chat = new ChatService(new InMemoryChatStore(), lookup, await mkdtemp(join(tmpdir(), 'chat-')),
+      undefined, undefined, undefined, async (_id, userId) => userId !== 'doc');
+    const c = await chat.conversationFor('follow-up', 'doc');
+    expect(await chat.access(c.id, 'doc')).toMatchObject({ canMessage: true, isDoctor: true });
+    expect(await chat.access(c.id, 'pat')).toMatchObject({ canMessage: false, isDoctor: false });
+    await chat.sendMessage({ conversationId: c.id, userId: 'doc', clientMsgId: 'follow', type: 'TEXT', text: 'Follow-up' });
+    await expect(chat.sendMessage({ conversationId: c.id, userId: 'pat', clientMsgId: 'reply', type: 'TEXT', text: 'Hello' }))
+      .rejects.toMatchObject({ code: 'CHAT_CLOSED' });
+    await expect(chat.access(c.id, 'other')).rejects.toMatchObject({ code: 'NOT_PARTICIPANT' });
+  });
+
   it('does not let a client create prescription or form entries', async () => {
     const c = await svc.conversationFor('c1', 'doc');
     await expect(svc.sendMessage({ conversationId: c.id, userId: 'doc', clientMsgId: 'r', type: 'RX', text: '{}' })).rejects.toMatchObject({ code: 'INVALID_BODY' });

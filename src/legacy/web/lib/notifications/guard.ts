@@ -38,20 +38,21 @@ export async function requireNotificationViewer(
     return { ok: true, ctx: { userId: mobile.ctx.userId } };
   }
 
+  // Compat routes carry the panel cookie on the Fetch request.
+  const adminSession = await getAdminSession(request);
+  const adminActor = adminSession
+    ? await resolveAdminPanelActor(adminSession)
+    : null;
+  if (classifyAdminPanelAuth(adminSession, adminActor) === "ok") {
+    return { ok: true, ctx: { userId: adminActor!.id } };
+  }
+
   const doctorSession = await getDoctorSession();
   const doctorActor = doctorSession
     ? await resolveDoctorPanelActor(doctorSession)
     : null;
   if (classifyDoctorPanelAuth(doctorSession, doctorActor) === "ok") {
     return { ok: true, ctx: { userId: doctorActor!.userId } };
-  }
-
-  const adminSession = await getAdminSession();
-  const adminActor = adminSession
-    ? await resolveAdminPanelActor(adminSession)
-    : null;
-  if (classifyAdminPanelAuth(adminSession, adminActor) === "ok") {
-    return { ok: true, ctx: { userId: adminActor!.id } };
   }
 
   const techSession = await getTechnicianSession();

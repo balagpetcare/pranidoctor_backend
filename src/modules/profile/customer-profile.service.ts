@@ -49,7 +49,8 @@ export type MobileMeDto = {
   id: string;
   name: string;
   phone: string;
-  email: string;
+  mobile: string;
+  email: string | null;
   area: string | null;
   address?: MobileMeAddressDto | null;
   locale: string;
@@ -130,11 +131,18 @@ export class CustomerProfileService {
       primaryVillageId: cp.primaryVillageId ?? null,
     });
 
+    const email = user.email?.toLowerCase() ?? '';
+    const hideEmail =
+      !user.email ||
+      email.endsWith('@mobile-otp.pranidoctor.internal') ||
+      email.endsWith('@mobile-register.pranidoctor.internal');
+
     return {
       id: user.id,
       name: cp.displayName,
       phone: user.phone ?? '',
-      email: user.email,
+      mobile: user.phone ?? '',
+      email: hideEmail ? null : user.email,
       area,
       address: serializeAddress(cp.addressJson, cp.primaryVillageId ?? null),
       locale,
@@ -181,7 +189,7 @@ export class CustomerProfileService {
     if (!user?.customerProfile) return null;
     return this.serializeMobileMe({
       id: user.id,
-      email: user.email,
+      email: user.email ?? '',
       phone: user.phone,
       customerProfile: user.customerProfile,
     });

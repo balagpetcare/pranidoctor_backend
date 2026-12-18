@@ -41,7 +41,7 @@ export type ProfileSummaryDto = {
   basic: {
     name: string;
     phone: string | null;
-    email: string;
+    email: string | null;
     locale: string;
     profileComplete: boolean;
   };

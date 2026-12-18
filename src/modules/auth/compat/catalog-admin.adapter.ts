@@ -344,8 +344,9 @@ export async function handlePendingVideos(request: Request): Promise<Response> {
 }
 
 export async function handleVideoDecision(request: Request, ctx: Ctx<{ id: string }>): Promise<Response> {
-  const a = await admin(request);
-  if (a instanceof Response) return a;
+  const a = await requireAdminApiActor(request);
+  if (!a.ok) return a.response;
+  if (a.actor.role !== 'ADMIN' && a.actor.role !== 'SUPER_ADMIN') return jsonError('FORBIDDEN', 'অনুমতি নেই।', 403);
   const body = await readJson(request);
   if (!body.ok) return body.res;
   const p = z
@@ -355,7 +356,7 @@ export async function handleVideoDecision(request: Request, ctx: Ctx<{ id: strin
     .safeParse(body.json);
   if (!p.success) return jsonError('VALIDATION_ERROR', 'প্রত্যাখ্যানের কারণ লিখুন।', 422);
   const { id } = await ctx.params;
-  return done(await adminDecideVideo(id, p.data.action, p.data.note));
+  return done(await adminDecideVideo(id, p.data.action, p.data.note, a.actor.id));
 }
 
 export async function handleOfferingVideoDelete(request: Request, ctx: Ctx<{ id: string }>): Promise<Response> {

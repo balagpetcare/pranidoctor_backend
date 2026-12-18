@@ -1,5 +1,6 @@
 import { NotificationType, Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
+import { enqueueInboxPush } from "../../../../modules/push/inbox-push.queue.js";
 
 export type CreateNotificationInput = {
   userId: string;
@@ -10,7 +11,7 @@ export type CreateNotificationInput = {
 };
 
 export async function createNotificationForUser(input: CreateNotificationInput) {
-  return prisma.notification.create({
+  const row = await prisma.notification.create({
     data: {
       userId: input.userId,
       title: input.title,
@@ -21,6 +22,8 @@ export async function createNotificationForUser(input: CreateNotificationInput) 
         : {}),
     },
   });
+  await enqueueInboxPush(row.id);
+  return row;
 }
 
 export type ListNotificationsOptions = {
@@ -62,6 +65,10 @@ export async function markNotificationRead(userId: string, notificationId: strin
     data: { readAt: existing.readAt ?? new Date() },
   });
   return { ok: "UPDATED" as const, notification: updated };
+}
+
+export async function getNotificationForUser(userId: string, id: string) {
+  return prisma.notification.findFirst({ where: { id, userId } });
 }
 
 export async function markAllNotificationsRead(userId: string) {

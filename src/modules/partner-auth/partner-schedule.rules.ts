@@ -1,7 +1,7 @@
 /** Pure validation for the weekly availability schedule (minutes from local midnight). */
 
 export const MAX_SLOTS_PER_DAY = 4;
-export const MIN_SLOT_MINUTES = 30;
+export const MIN_SLOT_MINUTES = 20;
 
 export type SlotInput = { weekday: number; startMinute: number; endMinute: number };
 

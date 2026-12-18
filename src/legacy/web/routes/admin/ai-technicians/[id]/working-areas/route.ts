@@ -1,5 +1,6 @@
-import { requireAdminPanelApiAccess } from "@/lib/admin-auth/api-guard";
-import { adminReplaceWorkingAreas } from "@/lib/admin-ai-technicians/technician-admin-service";
+import { requireAdminApiActor } from "@/lib/admin-auth/api-guard";
+import { adminGetTechnicianById } from "@/lib/admin-ai-technicians/technician-admin-service";
+import { adminSetCoverage } from '@modules/partner-auth/partner-coverage.service.js';
 import { technicianMutationErrorResponse } from "@/lib/admin-ai-technicians/mutation-errors";
 import { workingAreasBodySchema } from "@/lib/admin-ai-technicians/schemas";
 import { jsonError, jsonOk } from "@/lib/api-response";
@@ -7,8 +8,8 @@ import { jsonError, jsonOk } from "@/lib/api-response";
 type RouteCtx = { params: Promise<{ id: string }> };
 
 export async function PUT(request: Request, ctx: RouteCtx) {
-  const authError = await requireAdminPanelApiAccess();
-  if (authError) return authError;
+  const auth = await requireAdminApiActor(request);
+  if (!auth.ok) return auth.response;
 
   const { id } = await ctx.params;
 
@@ -30,7 +31,9 @@ export async function PUT(request: Request, ctx: RouteCtx) {
   }
 
   try {
-    const technician = await adminReplaceWorkingAreas(id, parsed.data.areaIds);
+    const result = await adminSetCoverage('AI_TECHNICIAN', id, parsed.data.areaIds, auth.actor.id, auth.actor.role);
+    if (!result.ok) return jsonError(result.code, result.message, result.httpStatus);
+    const technician = await adminGetTechnicianById(id);
     if (!technician) {
       return jsonError("NOT_FOUND", "Technician not found", 404);
     }

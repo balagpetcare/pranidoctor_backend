@@ -27,6 +27,7 @@ export type MobileJwtPayload = {
   sub: string;
   role: 'CUSTOMER';
   sid?: string;
+  iat?: number;
 };
 
 function getEncodedSecret(): Uint8Array {
@@ -76,7 +77,8 @@ async function verifyPayload(
   if (payload.role !== 'CUSTOMER') return null;
   if (typeof payload.sub !== 'string') return null;
   const sid = typeof payload.sid === 'string' ? payload.sid : undefined;
-  return { sub: payload.sub, role: 'CUSTOMER', ...(sid ? { sid } : {}) };
+  return { sub: payload.sub, role: 'CUSTOMER', ...(sid ? { sid } : {}),
+    ...(typeof payload.iat === 'number' ? { iat: payload.iat } : {}) };
 }
 
 export async function verifyMobileJwt(token: string): Promise<MobileJwtPayload | null> {

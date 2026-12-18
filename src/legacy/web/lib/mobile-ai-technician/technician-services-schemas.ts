@@ -11,11 +11,11 @@ const optionalTrim = (max: number) =>
     .nullable();
 
 const nonNegDecimal = z.union([
-  z.number().nonnegative(),
+  z.number().nonnegative().max(9999999999.99).refine(v => Math.abs(v * 100 - Math.round(v * 100)) < 0.0001, "সর্বোচ্চ দুই দশমিক দিন"),
   z
     .string()
     .trim()
-    .regex(/^\d+(\.\d{1,2})?$/, "সঠিক দশমিক মূল্য দিন"),
+    .regex(/^\d{1,10}(\.\d{1,2})?$/, "সঠিক দশমিক মূল্য দিন"),
 ]);
 
 export const createAiTechnicianServiceBodySchema = z
@@ -80,11 +80,12 @@ export const patchTemplateBackedAiTechnicianServiceBodySchema = z
     offerPrice: nonNegDecimal.optional().nullable(),
     discountPercent: z
       .union([
-        z.number().min(0).max(100),
+        z.number().min(0).max(100).refine(v => Math.abs(v * 100 - Math.round(v * 100)) < 0.0001, "সর্বোচ্চ দুই দশমিক দিন"),
         z
           .string()
           .trim()
-          .regex(/^\d+(\.\d{1,2})?$/, "সঠিক দশমিক মূল্য দিন"),
+          .regex(/^\d+(\.\d{1,2})?$/, "সঠিক দশমিক মূল্য দিন")
+          .refine(v => Number(v) <= 100, "ছাড় সর্বোচ্চ ১০০ শতাংশ"),
       ])
       .optional()
       .nullable(),

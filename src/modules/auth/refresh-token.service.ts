@@ -152,6 +152,12 @@ export class RefreshTokenService {
     const newExpiresAt = new Date(Date.now() + ttl * 1000);
 
     const newRow = await prisma.$transaction(async (tx) => {
+      // Only one concurrent request may consume the old token.
+      const claimed = await tx.refreshToken.updateMany({
+        where: { id: existing.id, revoked: false },
+        data: { revoked: true, revokedAt: new Date(), rotatedAt: new Date(), lastUsedAt: new Date() },
+      });
+      if (claimed.count !== 1) return null;
       const created = await tx.refreshToken.create({
         data: {
           userId: existing.userId,
@@ -166,16 +172,14 @@ export class RefreshTokenService {
       await tx.refreshToken.update({
         where: { id: existing.id },
         data: {
-          revoked: true,
-          revokedAt: new Date(),
-          rotatedAt: new Date(),
           rotatedToId: created.id,
-          lastUsedAt: new Date(),
         },
       });
 
       return created;
     });
+
+    if (!newRow) return null;
 
     await getSessionService().touch(existing.sessionId);
 

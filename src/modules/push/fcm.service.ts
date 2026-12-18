@@ -54,6 +54,17 @@ export function buildFcmChatMessage(token: string, p: PushPayload, tag: string) 
 
 let cached: { token: string; exp: number } | null = null;
 
+/** FCM may return 400 for an invalid payload. Only an explicit FCM error
+ * identifying an unregistered token makes it safe to clear the token. */
+export function isUnregisteredFcmToken(body: unknown): boolean {
+  if (!body || typeof body !== 'object') return false;
+  const details = (body as { error?: { details?: unknown } }).error?.details;
+  return Array.isArray(details) && details.some((detail: unknown) =>
+    !!detail && typeof detail === 'object' &&
+    (detail as { '@type'?: string })['@type'] === 'type.googleapis.com/google.firebase.fcm.v1.FcmError' &&
+    (detail as { errorCode?: string }).errorCode === 'UNREGISTERED');
+}
+
 async function accessToken(cfg: FcmConfig): Promise<string | null> {
   const now = Math.floor(Date.now() / 1000);
   if (cached && cached.exp - 60 > now) return cached.token;
@@ -81,6 +92,47 @@ async function accessToken(cfg: FcmConfig): Promise<string | null> {
 /** Best-effort push to all active devices of a user. Never throws. */
 export async function sendPushToUser(userId: string, payload: PushPayload): Promise<number> {
   return sendMessageToUser(userId, (token) => buildFcmMessage(token, payload));
+}
+
+/** Generic lock-screen text avoids exposing review or clinical details.
+ * Transient failures are raised for the queue's bounded retry policy. */
+export async function sendInboxPush(userId: string, id: string, type: string): Promise<void> {
+  const cfg = readFcmConfig();
+  if (!cfg) return;
+  const db = getPrisma();
+  const devices = await db.userDevice.findMany({
+    where: { userId, revokedAt: null, pushToken: { not: null } },
+    select: { id: true, pushToken: true }, take: 5,
+  });
+  if (!devices.length) return;
+  const token = await accessToken(cfg);
+  if (!token) throw new Error('FCM authorization unavailable');
+  let transient = false;
+  for (const device of devices) {
+    if (!device.pushToken) continue;
+    try {
+      const response = await fetch(`https://fcm.googleapis.com/v1/projects/${cfg.projectId}/messages:send`, {
+        method: 'POST', headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          message: {
+            token: device.pushToken,
+            notification: { title: 'প্রাণী ডাক্তার', body: 'নতুন নোটিফিকেশন এসেছে। বিস্তারিত দেখতে অ্যাপ খুলুন।' },
+            data: { type: 'inbox_notification', notificationId: id, category: type },
+            android: { priority: 'HIGH', notification: { channel_id: 'pranidoctor_updates', tag: id } },
+          },
+        }),
+        signal: AbortSignal.timeout(10000),
+      });
+      if (response.ok) continue;
+      const body: unknown = await response.json().catch(() => null);
+      if (isUnregisteredFcmToken(body)) {
+        await db.userDevice.updateMany({ where: { id: device.id, pushToken: device.pushToken }, data: { pushToken: null } });
+      } else if (response.status === 429 || response.status >= 500 || response.status === 401) {
+        transient = true;
+      }
+    } catch { transient = true; }
+  }
+  if (transient) throw new Error('FCM delivery temporarily unavailable');
 }
 
 /** Data-only high-priority push (incoming call, call cancelled). Never throws. */
@@ -116,8 +168,14 @@ async function sendMessageToUser(userId: string, build: (token: string) => objec
       });
       if (res.ok) sent += 1;
       else if (res.status === 404 || res.status === 400) {
-        // Token no longer valid for this app: stop sending to it.
-        await prisma.userDevice.update({ where: { id: d.id }, data: { pushToken: null } }).catch(() => undefined);
+        const body: unknown = await res.json().catch(() => null);
+        if (isUnregisteredFcmToken(body)) {
+          // Do not clear a token that was refreshed while the send was in flight.
+          await prisma.userDevice.updateMany({
+            where: { id: d.id, pushToken: d.pushToken },
+            data: { pushToken: null },
+          }).catch(() => undefined);
+        }
       }
     }
     return sent;

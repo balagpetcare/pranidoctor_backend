@@ -112,6 +112,8 @@ export async function parseMobileMeMultipartPatch(
 
   const name = formString(form, 'fullName') ?? formString(form, 'name');
   const email = formString(form, 'email');
+  const passwordField = form.get('currentPassword');
+  const currentPassword = typeof passwordField === 'string' ? passwordField : undefined;
   const area = formString(form, 'area');
   const localeRaw = formString(form, 'locale');
   const locale =
@@ -234,6 +236,7 @@ export async function parseMobileMeMultipartPatch(
   const input: PatchMobileMeInput = {};
   if (name !== undefined) input.name = name;
   if (email !== undefined) input.email = email;
+  if (currentPassword !== undefined) input.currentPassword = currentPassword;
   if (area !== undefined) input.area = area;
   if (locale !== undefined) input.locale = locale;
   if (hasAddress) input.address = address;

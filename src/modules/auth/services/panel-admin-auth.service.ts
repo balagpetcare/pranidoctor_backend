@@ -237,7 +237,7 @@ export class PanelAdminAuthService {
 
     let token: string;
     try {
-      token = await signAdminToken(user.id, user.email, sessionRole, panelSessionId);
+      token = await signAdminToken(user.id, user.email ?? '', sessionRole, panelSessionId);
     } catch {
       logAdminLoginFailure('server_error');
       return {
@@ -265,9 +265,9 @@ export class PanelAdminAuthService {
         token,
         user: {
           id: user.id,
-          email: user.email,
+          email: user.email ?? '',
           displayName,
-          name: displayName ?? user.email,
+          name: displayName ?? user.email ?? '',
           role: sessionRole,
         },
       },
@@ -308,7 +308,7 @@ export class PanelAdminAuthService {
 
     return {
       id: user.id,
-      email: user.email,
+      email: user.email ?? '',
       displayName: user.adminProfile.displayName,
       role: user.role,
     };

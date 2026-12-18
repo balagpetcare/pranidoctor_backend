@@ -1,4 +1,4 @@
-import { requireAdminPanelApiAccess } from "@/lib/admin-auth/api-guard";
+import { requireAdminPanelApiAccess, requireAdminApiActor } from "@/lib/admin-auth/api-guard";
 import {
   adminGetDoctorById,
   adminPatchDoctor,
@@ -28,8 +28,9 @@ export async function GET(_request: Request, ctx: RouteCtx) {
 }
 
 export async function PATCH(request: Request, ctx: RouteCtx) {
-  const authError = await requireAdminPanelApiAccess();
-  if (authError) return authError;
+  const auth = await requireAdminApiActor(request);
+  if (!auth.ok) return auth.response;
+  if (auth.actor.role !== "ADMIN" && auth.actor.role !== "SUPER_ADMIN") return jsonError("FORBIDDEN", "Admin access required", 403);
 
   const { id } = await ctx.params;
 
@@ -55,7 +56,7 @@ export async function PATCH(request: Request, ctx: RouteCtx) {
   }
 
   try {
-    const doctor = await adminPatchDoctor(id, parsed.data);
+    const doctor = await adminPatchDoctor(id, parsed.data, auth.actor);
     if (!doctor) {
       return jsonError("NOT_FOUND", "Doctor not found", 404);
     }

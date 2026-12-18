@@ -106,6 +106,29 @@ export async function GET(request: Request, context: RouteContext) {
       : bearerAuth.response;
   }
 
+  // Partner document previews stay on the authenticated API connection.
+  // Never expose a private storage URL to the Flutter client.
+  if (new URL(request.url).searchParams.get("preview") === "1" &&
+      row.fileCategory === MobileUploadPurpose.PARTNER_DOCUMENT &&
+      bearerAuth.ok && row.ownerUserId === bearerAuth.userId) {
+    const file = await getUploadedFileBytes(id);
+    if (file === "NOT_FOUND") return jsonError("NOT_FOUND", "ফাইল পাওয়া যায়নি", 404);
+    if (file === "NOT_CONFIGURED" || file === "READ_FAILED") {
+      return jsonError("STORAGE_READ_FAILED", "নথি খোলা যায়নি", 503);
+    }
+    if (file.body.length > 8 * 1024 * 1024 ||
+        !["image/jpeg", "image/png", "image/webp", "application/pdf"].includes(file.contentType)) {
+      return jsonError("INVALID_FILE", "ফাইলটি প্রিভিউ করা যাচ্ছে না", 415);
+    }
+    return new Response(new Uint8Array(file.body), {
+      headers: {
+        "Content-Type": file.contentType,
+        "Cache-Control": "private, no-store",
+        "X-Content-Type-Options": "nosniff",
+      },
+    });
+  }
+
   const signed = await getSignedDownloadUrlForUploadedFile(id);
   if (signed === "NOT_FOUND") {
     return jsonError("NOT_FOUND", "ফাইল পাওয়া যায়নি", 404);

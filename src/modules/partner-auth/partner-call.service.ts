@@ -19,12 +19,12 @@ export async function createCallToken(
   const now = Math.floor(Date.now() / 1000);
   return new SignJWT({
     name: p.name,
-    video: { room: p.room, roomJoin: true, canPublish: true, canSubscribe: true, canPublishData: true },
+    video: { room: p.room, roomJoin: true, canPublish: true, canSubscribe: true, canPublishData: false },
   })
     .setProtectedHeader({ alg: 'HS256', typ: 'JWT' })
     .setIssuer(cfg.apiKey)
     .setSubject(p.identity)
     .setNotBefore(now - 5)
-    .setExpirationTime(now + (p.ttlSeconds ?? 3600))
+    .setExpirationTime(now + (p.ttlSeconds ?? 120))
     .sign(new TextEncoder().encode(cfg.apiSecret));
 }

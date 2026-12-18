@@ -8,7 +8,8 @@ export class InMemoryInstantStore implements InstantStore {
 
   async createPending(input: NewInstantConsultation): Promise<InstantConsultation> {
     this.seq += 1;
-    const row: InstantConsultation = { id: `c${this.seq}`, status: 'PENDING_PAYMENT', respondBy: null, createdAt: new Date(), ...input };
+    const row: InstantConsultation = { id: `c${this.seq}`, status: 'PENDING_PAYMENT', respondBy: null, createdAt: new Date(), ...input,
+      intakeSpeciesCode: input.speciesCode ?? null, intakeOfferingId: input.offeringId ?? null };
     this.rows.set(row.id, row);
     return { ...row };
   }
@@ -33,6 +34,10 @@ export class InMemoryInstantStore implements InstantStore {
 
   async markPaid(id: string, _gatewayTransactionId: string | null, respondBy: Date): Promise<InstantConsultation | null> {
     return this.move(id, 'AWAITING_DOCTOR', { respondBy });
+  }
+
+  async payFromWallet(id: string, respondBy: Date): Promise<InstantConsultation | null> {
+    return this.markPaid(id, null, respondBy);
   }
 
   async markPaymentFailed(id: string): Promise<InstantConsultation | null> {
@@ -60,6 +65,12 @@ export class InMemoryInstantStore implements InstantStore {
       }
     }
     return out;
+  }
+
+  async listRefundsDue(): Promise<InstantConsultation[]> {
+    return [...this.rows.values()]
+      .filter(r => ['DOCTOR_DECLINED', 'EXPIRED', 'REFUND_PENDING'].includes(r.status))
+      .map(r => ({ ...r }));
   }
 
   async markRefundedToWallet(id: string): Promise<InstantConsultation | null> {

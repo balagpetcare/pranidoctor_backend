@@ -1,15 +1,17 @@
 import type { AuthChannel } from './identity-core.js';
 import {
-  isMobileSessionGuardEnabled,
   isPanelSessionGuardEnabled,
 } from './session-guard.config.js';
 import { getSessionService } from './session.service.js';
+import { getPrisma } from '../../shared/database/prisma.js';
+import { AUTH_CHANNELS } from './identity-core.js';
 
 export type JwtSessionGuardResult = 'ok' | 'revoked' | 'legacy';
 
 export type JwtSessionPayload = {
   sub: string;
   sid?: string;
+  iat?: number;
 };
 
 export async function assertJwtSessionActive(
@@ -17,9 +19,21 @@ export async function assertJwtSessionActive(
   _channel: AuthChannel | string,
   options?: { panel?: boolean },
 ): Promise<JwtSessionGuardResult> {
-  if (!payload.sid) return 'legacy';
+  if (!payload.sid) {
+    if (_channel === AUTH_CHANNELS.mobile) {
+      // Legacy mobile tokens have no revocable session. Reject tokens issued
+      // before the user record last changed, including credential changes.
+      if (typeof payload.iat !== 'number') return 'revoked';
+      const user = await getPrisma().user.findUnique({
+        where: { id: payload.sub }, select: { updatedAt: true },
+      });
+      if (!user || Math.floor(user.updatedAt.getTime() / 1000) >= payload.iat) return 'revoked';
+    }
+    return 'legacy';
+  }
 
-  const guardOn = options?.panel ? isPanelSessionGuardEnabled() : isMobileSessionGuardEnabled();
+  // Mobile credential changes require revocation to be enforced on every request.
+  const guardOn = options?.panel ? isPanelSessionGuardEnabled() : true;
   if (!guardOn) return 'legacy';
 
   const row = await getSessionService().assertActive(payload.sid);

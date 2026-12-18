@@ -5,7 +5,7 @@
  * It is separate from the shed (where the animal lives). The system only SUGGESTS a stage from known facts; a person
  * confirms. Unknown facts give no suggestion (null), never a guess.
  */
-export const STAGES = ['DAIRY_MILKING', 'DRY', 'CLOSE_UP', 'HEIFER', 'CALF', 'FATTENING', 'BREEDING_BULL', 'SICK_ISOLATED'] as const;
+export const STAGES = ['DAIRY_MILKING', 'DRY', 'CLOSE_UP', 'HEIFER', 'CALF', 'GROWING', 'FATTENING', 'BREEDING_BULL', 'SICK_ISOLATED'] as const;
 export type Stage = (typeof STAGES)[number];
 export const isStage = (v: unknown): v is Stage => typeof v === 'string' && (STAGES as readonly string[]).includes(v);
 
@@ -28,6 +28,12 @@ export interface StageFacts {
   daysSinceMilk: number | null;
   /// What the farm section is for (from its sub type). null = unknown. Never changes a milking / calf result.
   sectionPurpose?: 'FATTENING' | 'DAIRY' | null;
+}
+
+/** Age suggests a management transition only for a calf with known sex and age. */
+export function ageTransition(stage: string | null, sex: StageFacts['sex'], age: number | null, inFatteningBatch: boolean, policy: StagePolicy = DEFAULT_STAGE_POLICY): Stage | null {
+  if (stage !== 'CALF' || age === null || age < policy.calfMaxMonths || inFatteningBatch) return null;
+  return sex === 'FEMALE' ? 'HEIFER' : sex === 'MALE' ? 'GROWING' : null;
 }
 
 export function suggestStage(f: StageFacts, p: StagePolicy = DEFAULT_STAGE_POLICY): Stage | null {
@@ -58,6 +64,7 @@ export function allowedStages(sex: 'MALE' | 'FEMALE' | 'UNKNOWN', ageMonths: num
   }
   if (ageMonths === null || ageMonths <= 12) out.push('CALF');
   out.push('FATTENING');
+  if (sex === 'MALE' && (ageMonths === null || ageMonths >= 6)) out.push('GROWING');
   if (sex === 'MALE' && (ageMonths === null || ageMonths >= 12)) out.push('BREEDING_BULL');
   out.push('SICK_ISOLATED');
   return out;
@@ -71,6 +78,8 @@ export function suggestionReasonBn(f: StageFacts, stage: Stage, p: StagePolicy =
       return f.inFatteningBatch ? 'ফ্যাটেনিং ব্যাচে আছে' : `ফ্যাটেনিং সেকশনের পশু${age ? `, বয়স ${age}` : ''}`;
     case 'CALF':
       return `বয়স ${age} (${p.calfMaxMonths} মাসের কম)`;
+    case 'GROWING':
+      return `বাড়ন্ত পুরুষ, বয়স ${age}`;
     case 'DAIRY_MILKING':
       return `সম্প্রতি দুধ রেকর্ড আছে (${f.daysSinceMilk ?? 0} দিন আগে)`;
     case 'HEIFER':
@@ -81,7 +90,8 @@ export function suggestionReasonBn(f: StageFacts, stage: Stage, p: StagePolicy =
 }
 
 /** Events that move an animal to a new stage (offered as a proposal, confirmed by a person). */
-export type StageEvent = 'CALVED' | 'DRIED_OFF' | 'CLOSE_UP_STARTED' | 'WEANED_FEMALE' | 'FALLEN_SICK' | 'RECOVERED';
+export const STAGE_EVENTS = ['CALVED', 'DRIED_OFF', 'CLOSE_UP_STARTED', 'WEANED_FEMALE', 'FALLEN_SICK', 'RECOVERED'] as const;
+export type StageEvent = (typeof STAGE_EVENTS)[number];
 
 export function nextStageFor(current: Stage | null, event: StageEvent, previous: Stage | null): Stage | null {
   switch (event) {
@@ -106,6 +116,7 @@ export const STAGE_LABEL_BN: Record<Stage, string> = {
   CLOSE_UP: 'প্রসবের কাছাকাছি',
   HEIFER: 'বকনা',
   CALF: 'বাছুর',
+  GROWING: 'বাড়ন্ত পুরুষ',
   FATTENING: 'ফ্যাটেনিং',
   BREEDING_BULL: 'ষাঁড় (প্রজনন)',
   SICK_ISOLATED: 'অসুস্থ/আলাদা',

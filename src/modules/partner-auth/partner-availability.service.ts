@@ -3,6 +3,7 @@ import { getPrisma } from '../../shared/database/prisma.js';
 import { checkSchedule, dhakaNow, isWithinSchedule, type SlotInput } from './partner-schedule.rules.js';
 import type { PartnerRole } from './partner-roles.js';
 import { getPresence, setToggle } from '../service-flow/presence.service.js';
+import { partnerReadiness, type RoleReadiness } from './partner-readiness.service.js';
 
 export type AvailabilityResult<T> =
   | { ok: true; data: T }
@@ -25,6 +26,7 @@ async function profilesOf(userId: string): Promise<ProfileRef[]> {
 }
 
 export type AvailabilityView = {
+  readiness: RoleReadiness[];
   profileActive: boolean;
   online: boolean;
   /** True when "now" (Dhaka) falls inside a scheduled slot. */
@@ -54,21 +56,24 @@ export async function getAvailability(userId: string): Promise<AvailabilityResul
       orderBy: [{ weekday: 'asc' }, { startMinute: 'asc' }],
       select: { weekday: true, startMinute: true, endMinute: true },
     }),
-    active.length === 0
-      ? Promise.resolve([])
-      : prisma.providerPresence.findMany({
-          where: { OR: active.map((p) => ({ kind: p.kind, providerId: p.id })) },
-          select: { isOnline: true },
+    prisma.providerPresence.findMany({
+          where: { OR: profiles.map((p) => ({ kind: p.kind, providerId: p.id })) },
+          select: { isOnline: true, adminOnlineAllowed: true, kind: true, providerId: true },
         }),
   ]);
   const now = dhakaNow();
-  const pv = active.length > 0 ? await getPresence(userId) : null;
+  const pv = await getPresence(userId);
   const pres = pv && pv.ok ? pv.data : null;
   return {
     ok: true,
     data: {
+      readiness: (await partnerReadiness(userId)).map((r) => {
+        const ref = active.find((p) => p.kind === r.role);
+        const allowed = ref && presence.some((p) => p.kind === ref.kind && p.providerId === ref.id && p.adminOnlineAllowed);
+        return ref && !allowed ? { ...r, ready: false, missing: [...r.missing, 'ADMIN_PERMISSION'] } : r;
+      }),
       profileActive: active.length > 0,
-      online: pres ? pres.toggleOn : presence.some((p) => p.isOnline),
+      online: pres ? pres.toggleOn : presence.some((p) => p.isOnline && p.adminOnlineAllowed),
       withinSchedule: isWithinSchedule(rows, now.weekday, now.minute),
       slots: rows,
       offlineUntil: pres?.pausedUntil ?? null,

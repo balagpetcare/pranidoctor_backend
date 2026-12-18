@@ -96,7 +96,7 @@ export async function requestPasswordReset(params: {
   if (!user) return { ok: true };
 
   const wantsSms = params.channel === 'sms';
-  const target = wantsSms ? user.phone : isRealEmail(user.email) ? user.email : null;
+  const target = wantsSms ? user.phone : user.email && isRealEmail(user.email) ? user.email : null;
   if (!target) return { ok: true };
 
   if (await store.tryStartCooldown(user.id, COOLDOWN_SECONDS)) {

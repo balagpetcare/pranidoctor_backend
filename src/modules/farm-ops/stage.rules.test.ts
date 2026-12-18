@@ -1,5 +1,17 @@
 import { describe, expect, it } from 'vitest';
-import { allowedStages, coordinatorFactsFromStage, nextStageFor, suggestStage, type StageFacts } from './stage.rules.js';
+import { ageTransition, allowedStages, coordinatorFactsFromStage, nextStageFor, suggestStage, type StageFacts } from './stage.rules.js';
+
+describe('ageTransition', () => {
+  it('moves known calves to the appropriate growing stage at the age boundary', () => {
+    expect(ageTransition('CALF', 'FEMALE', 5, false)).toBeNull();
+    expect(ageTransition('CALF', 'FEMALE', 6, false)).toBe('HEIFER');
+    expect(ageTransition('CALF', 'MALE', 6, false)).toBe('GROWING');
+    expect(ageTransition('CALF', 'UNKNOWN', 12, false)).toBeNull();
+    expect(ageTransition('CALF', 'MALE', null, false)).toBeNull();
+    expect(ageTransition('CALF', 'MALE', 12, true)).toBeNull();
+    expect(ageTransition('FATTENING', 'MALE', 12, false)).toBeNull();
+  });
+});
 
 const base: StageFacts = { sex: 'FEMALE', ageMonths: 48, inFatteningBatch: false, daysSinceMilk: null };
 

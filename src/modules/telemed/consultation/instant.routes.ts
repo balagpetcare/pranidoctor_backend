@@ -15,10 +15,11 @@ import express, { type NextFunction, type Request, type Response, type Router } 
 import { GatewayNotConfiguredError } from '../payments/gateway.js';
 import { EpsGatewayError } from '../payments/eps-gateway.js';
 import { poishaToBdt } from '../ledger/journal.js';
+import { getWallet } from '../../service-flow/wallet.service.js';
+import { TopUpError, type WalletTopUpService } from '../payments/wallet-topup.js';
 import { InstantError, type InstantConsultation, type InstantConsultationService, type InstantErrorCode } from './instant-service.js';
 
 const STATUS_BY_CODE: Record<InstantErrorCode, number> = {
-  PROBLEM_REQUIRED: 422,
   PROBLEM_TOO_LONG: 422,
   ANIMAL_NOT_OWNED: 422,
   ANIMAL_TYPE_INVALID: 422,
@@ -26,6 +27,7 @@ const STATUS_BY_CODE: Record<InstantErrorCode, number> = {
   NOT_FOUND: 404,
   FORBIDDEN: 403,
   PAYMENT_AMOUNT_MISMATCH: 409,
+  INSUFFICIENT_WALLET: 402,
   NOT_AWAITING_DOCTOR: 409,
 };
 
@@ -45,6 +47,10 @@ export function instantView(c: InstantConsultation) {
 }
 
 function handleError(err: unknown, res: Response): void {
+  if (err instanceof TopUpError) {
+    res.status(err.code === 'NOT_FOUND' ? 404 : 422).json({ error: err.code });
+    return;
+  }
   if (err instanceof InstantError) {
     res.status(STATUS_BY_CODE[err.code]).json({ error: err.code });
     return;
@@ -65,8 +71,11 @@ function handleError(err: unknown, res: Response): void {
 
 export type InstantRouterDeps = {
   service: InstantConsultationService;
+  topUps?: WalletTopUpService;
   /** The apps know a doctor by profile id; the service works with the doctor's user id. Optional for tests. */
   resolveDoctorUserId?: (doctorProfileId: string) => Promise<string | null>;
+  peerNames?: (userIds: string[]) => Promise<Record<string, string>>;
+  doctorProfileIds?: (userIds: string[]) => Promise<Record<string, string>>;
   authUserId: (req: Request) => string | null | Promise<string | null>;
   /** Development aid: how many paid requests are waiting for ANY doctor. Used only to explain an empty inbox in logs. */
   debugAwaitingCount?: () => Promise<number>;
@@ -108,16 +117,40 @@ export function createInstantRouter(deps: InstantRouterDeps): Router {
     wrap(async (req, res) => {
       const b = (req.body ?? {}) as Record<string, unknown>;
       const doctorUserId = await doctorUserIdOf(b);
-      if (doctorUserId === null || typeof b.problem !== 'string') {
+      if (doctorUserId === null || (b.problem != null && typeof b.problem !== 'string') ||
+          (b.payWith != null && b.payWith !== 'WALLET' && b.payWith !== 'GATEWAY') ||
+          (b.animalSpeciesCode != null && typeof b.animalSpeciesCode !== 'string')) {
         res.status(400).json({ error: 'INVALID_BODY' });
         return;
       }
       const animalId = typeof b.animalId === 'string' && b.animalId.length > 0 ? b.animalId : null;
       const animalSpeciesCode = typeof b.animalSpeciesCode === 'string' && b.animalSpeciesCode.length > 0 ? b.animalSpeciesCode : null;
-      const r = await service.request({ patientUserId: uid(req), doctorUserId, problem: b.problem, animalId, animalSpeciesCode });
-      res.status(201).json({ consultationId: r.consultationId, redirectUrl: r.redirectUrl, feeBdt: poishaToBdt(r.feePoisha) });
+      if (b.offeringId != null && (typeof b.offeringId !== 'string' || b.offeringId.length > 100)) {
+        res.status(400).json({ error: 'INVALID_BODY' }); return;
+      }
+      const r = await service.request({ patientUserId: uid(req), doctorUserId, problem: typeof b.problem === 'string' ? b.problem : '', animalId, animalSpeciesCode,
+        ...(b.payWith === 'WALLET' ? { payWith: 'WALLET' as const } : {}),
+        ...(typeof b.offeringId === 'string' && b.offeringId ? { offeringId: b.offeringId } : {}) });
+      res.status(201).json({ consultationId: r.consultationId, redirectUrl: r.redirectUrl, returnUrl: r.returnUrl,
+        feeBdt: poishaToBdt(r.feePoisha), status: r.status });
     }),
   );
+
+  router.get('/instant/species', requireUser, wrap(async (_req, res) => {
+    res.json({ species: await service.species() });
+  }));
+  router.get('/instant/wallet', requireUser, wrap(async (req, res) => {
+    const wallet = await getWallet(uid(req), 1);
+    res.json({ balanceBdt: wallet.balanceBdt });
+  }));
+  router.post('/wallet/topups', requireUser, express.json(), wrap(async (req, res) => {
+    if (!deps.topUps) { res.status(503).json({ error: 'PAYMENT_NOT_AVAILABLE' }); return; }
+    res.status(201).json(await deps.topUps.start(uid(req), req.body?.amountBdt));
+  }));
+  router.post('/wallet/topups/:id/verify', requireUser, wrap(async (req, res) => {
+    if (!deps.topUps) { res.status(503).json({ error: 'PAYMENT_NOT_AVAILABLE' }); return; }
+    res.json(await deps.topUps.verifyForUser(String(req.params.id), uid(req)));
+  }));
 
   // What the customer needs before paying: availability, fee and the doctor's response limit.
   router.get(
@@ -147,6 +180,10 @@ export function createInstantRouter(deps: InstantRouterDeps): Router {
         res.status(400).json({ error: 'INVALID_QUERY' });
         return;
       }
+      if (id.startsWith('WU') && deps.topUps) {
+        res.json(await deps.topUps.apply(id));
+        return;
+      }
       const c = await service.applyPayment(id);
       res.json({ consultationId: c.id, status: c.status });
     }),
@@ -166,7 +203,11 @@ export function createInstantRouter(deps: InstantRouterDeps): Router {
     wrap(async (req, res) => {
       const asDoctor = req.query.role === 'doctor';
       const list = asDoctor ? await service.listForDoctor(uid(req)) : await service.listMine(uid(req));
-      res.json({ consultations: list.map(instantView) });
+      const peerIds = list.map(c => asDoctor ? c.patientUserId : c.doctorUserId);
+      const names = deps.peerNames ? await deps.peerNames([...new Set(peerIds)]) : {};
+      const profiles = !asDoctor && deps.doctorProfileIds ? await deps.doctorProfileIds([...new Set(peerIds)]) : {};
+      res.json({ consultations: list.map((c, i) => ({ ...instantView(c), peerName: names[peerIds[i]!] ?? null,
+        peerDoctorProfileId: profiles[peerIds[i]!] ?? null })) });
     }),
   );
 
@@ -185,7 +226,8 @@ export function createInstantRouter(deps: InstantRouterDeps): Router {
           }
         }
       }
-      res.json({ consultations: list.map(instantView) });
+      const names = deps.peerNames ? await deps.peerNames([...new Set(list.map(c => c.patientUserId))]) : {};
+      res.json({ consultations: list.map(c => ({ ...instantView(c), peerName: names[c.patientUserId] ?? null })) });
     }),
   );
 

@@ -7,8 +7,10 @@ import { requirePartnerUser } from '../../partner-auth/partner-guard.js';
 import { isStrongEnoughPassword, MIN_PASSWORD_LENGTH } from '../../partner-auth/password-reset.service.js';
 import { loginPartnerWithPassword } from '../../partner-auth/partner-login.service.js';
 import { PRACTICE_TYPES } from '../../partner-auth/doctor-tracks.rules.js';
-import { applyPetTrack } from '../../partner-auth/doctor-tracks.service.js';
+import { applyPetTrack, tracksOfDoctor } from '../../partner-auth/doctor-tracks.service.js';
+import { getPrisma } from '../../../shared/database/prisma.js';
 import { PET_SPECIES } from '../../partner-auth/service-modes.rules.js';
+import { listDoctorDiscoveryAnimals } from '../../service-flow/doctor-discovery-animals.js';
 import { applyForPartnerRole } from '../../partner-auth/partner-apply.service.js';
 import { registerPartner } from '../../partner-auth/partner-register.service.js';
 import { buildPartnerSummary } from '../../partner-auth/partner-summary.js';
@@ -262,10 +264,26 @@ const petSchema = z
     petSpecies: z.array(z.enum(PET_SPECIES)).min(1).max(PET_SPECIES.length),
     yearsPracticing: z.number().int().min(0).max(70).optional(),
     monthlyCases: z.number().int().min(0).max(100000).optional(),
+    experienceSummary: z.string().trim().min(20).max(2000),
+    evidenceDocumentIds: z.array(z.string().min(1).max(100)).min(2).max(10),
   })
   .strict();
 
-/** POST /api/mobile/partner/doctor/pet-track — apply for the pet practice track. */
+/** GET /api/mobile/partner/doctor/pet-track — own species applications. */
+export async function handlePetTrackRead(request: Request): Promise<Response> {
+  const auth = await requirePartnerUser(request);
+  if (!auth.ok) return auth.response;
+  const doctor = await getPrisma().doctorProfile.findUnique({ where: { userId: auth.userId }, select: { id: true } });
+  if (!doctor) return authJsonError(request, 'NO_PROFILE', 404, { message: 'ডাক্তার প্রোফাইল পাওয়া যায়নি।' });
+  const [tracks, animals] = await Promise.all([
+    tracksOfDoctor(doctor.id), listDoctorDiscoveryAnimals(),
+  ]);
+  const track = tracks.find((t) => t.kind === 'PET') ?? null;
+  return jsonOk({ track, animals: animals.filter((a) =>
+    a.group === 'PET' && (PET_SPECIES as readonly string[]).includes(a.bookingSpecies)) });
+}
+
+/** POST /api/mobile/partner/doctor/pet-track — submit species applications. */
 export async function handlePetTrackApply(request: Request): Promise<Response> {
   const auth = await requirePartnerUser(request);
   if (!auth.ok) return auth.response;

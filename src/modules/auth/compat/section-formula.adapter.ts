@@ -4,6 +4,8 @@ import { jsonError, jsonOk } from '../../../legacy/web/lib/api-response.js';
 import { requireMobileCustomer } from '../../../legacy/web/lib/mobile-auth/guard.js';
 import { Prisma } from '../../../generated/prisma/index.js';
 import { getPrisma } from '../../../shared/database/prisma.js';
+import { loadReproductiveStates } from '../../farm-ops/reproduction.service.js';
+import { eligibleFormulaAnimals } from '../../farm-ops/formula-eligibility.js';
 import { createPrismaWeightStore, gateWeight } from '../../animal-weight/index.js';
 import {
   buildBatchChart,
@@ -25,10 +27,11 @@ import {
 /** Production stage of an animal (Animal.stage) -> the feeding purpose the ration engine understands. */
 const STAGE_PURPOSE: Record<string, FeedingPurpose> = {
   DAIRY_MILKING: 'DAIRY',
-  DRY: 'DRY_PREGNANT',
+  DRY: 'DRY_OPEN',
   CLOSE_UP: 'DRY_PREGNANT',
   HEIFER: 'HEIFER',
   CALF: 'CALF',
+  GROWING: 'GROWING',
   FATTENING: 'FATTENING',
 };
 
@@ -41,6 +44,7 @@ const STAGE_PURPOSE: Record<string, FeedingPurpose> = {
 export const MIX_GROUPS = {
   CALF: { labelBn: 'বাছুর', stages: ['CALF'] },
   HEIFER: { labelBn: 'বাড়ন্ত বকনা', stages: ['HEIFER'] },
+  GROWING: { labelBn: 'বাড়ন্ত পুরুষ', stages: ['GROWING'] },
   FATTENING: { labelBn: 'ফ্যাটেনিং', stages: ['FATTENING'] },
   DAIRY: { labelBn: 'দুধেল ও গর্ভবতী গাভী', stages: ['DAIRY_MILKING', 'DRY', 'CLOSE_UP'] },
 } as const;
@@ -175,7 +179,7 @@ export async function handleSectionFormula(request: Request): Promise<Response> 
     : null;
   const custom = lib.list.custom;
   const tierUsed: Tier = d.tier ?? DEFAULT_TIER;
-  const excluded = new Set(d.excludeCodes ?? []);
+  const excluded = new Set([...(d.excludeCodes ?? []), ...lib.list.unavailable]);
 
   // Milk of each milking cow: her own daily average over the last days that have a record (kg/day, 1 L ~ 1.03 kg ~ taken as 1).
   const milkOf = new Map<string, number>();
@@ -212,11 +216,23 @@ export async function handleSectionFormula(request: Request): Promise<Response> 
 
   // Milk calves have their own section (milk + starter); they are not part of the dry-feed mix.
   const milkIds = group === 'CALF' ? (await loadMilkCalves(cid, farm.id)).ids : new Set<string>();
+  const reproductive = await loadReproductiveStates(cid, animals.map((a) => a.id));
   for (const a of animals) {
     if (milkIds.has(a.id)) continue;
     const label = labelOf(a);
     const stage = a.stage ?? '';
-    const purpose = STAGE_PURPOSE[stage];
+    const repro = reproductive.get(a.id);
+    if ((stage === 'DRY' || stage === 'CLOSE_UP') && (repro?.pregnant == null || (stage === 'CLOSE_UP' && !repro.pregnant))) {
+      skipped.push({ animalId: a.id, label, messageBn: 'আগে গর্ভাবস্থার তথ্য নিশ্চিত করুন।' });
+      continue;
+    }
+    if (repro?.pregnant && !repro.conceptionDate) {
+      skipped.push({ animalId: a.id, label, messageBn: 'গর্ভধারণের আনুমানিক তারিখ যোগ করুন।' });
+      continue;
+    }
+    const gestationDay = repro?.pregnant && repro.conceptionDate
+      ? Math.floor((Date.now() - Date.parse(`${repro.conceptionDate}T00:00:00Z`)) / 86400000) + 1 : undefined;
+    const purpose = stage === 'DRY' && repro?.pregnant ? 'DRY_PREGNANT' : STAGE_PURPOSE[stage];
     if (!purpose) {
       skipped.push({ animalId: a.id, label, messageBn: 'শ্রেণি ঠিক নেই।' });
       continue;
@@ -260,6 +276,7 @@ export async function handleSectionFormula(request: Request): Promise<Response> 
       Math.round(gate.weight.kg / 10),
       milk === null ? '-' : Math.round(milk),
       ageMonths === undefined ? '-' : Math.floor(ageMonths / 3),
+      gestationDay ?? '-',
     ].join('|');
     let opts = solved.get(key);
     if (opts === undefined) {
@@ -270,6 +287,7 @@ export async function handleSectionFormula(request: Request): Promise<Response> 
           bodyWeightKg: Math.round(gate.weight.kg / 10) * 10 || gate.weight.kg,
           ...(ageMonths !== undefined ? { ageMonths } : {}),
           ...(milk !== null ? { milkKgPerDay: Math.round(milk) } : {}),
+          ...(gestationDay !== undefined ? { gestationDay } : {}),
           ...(purpose === 'FATTENING' && d.targetAdgKg !== undefined
             ? { targetAdgKg: d.targetAdgKg }
             : {}),
@@ -277,6 +295,7 @@ export async function handleSectionFormula(request: Request): Promise<Response> 
         ingredientCodes: [...lib.codes].filter((c) => !excluded.has(c)),
         ...(excluded.size > 0 ? { excludedCodes: [...excluded] } : {}),
         libraryOnly: true,
+        farmerPrices: lib.list.prices,
         ...(custom.length > 0 ? { customIngredients: custom } : {}),
         ...(pdAdd ? { addPdGapFill: ['PD_CALCIUM_MASTER' as const] } : {}),
         ...(d.forceMin && Object.keys(d.forceMin).length > 0
@@ -711,6 +730,7 @@ type SavedFormula = {
   skipped: unknown[];
   params: unknown;
   savedAt: string;
+  detail?: { animalId: string; stage?: string }[];
 };
 
 /**
@@ -750,6 +770,7 @@ export async function handleGetSectionFormula(request: Request): Promise<Respons
     const nameOf = new Map(records.map((r) => [r.ingredientCode, r.nameBn]));
     const library = [...lib.codes].map((code) => ({
       code,
+      unavailable: lib.list.unavailable.includes(code),
       nameBn: nameOf.get(code) ?? lib.list.custom.find((c) => c.code === code)?.nameBn ?? code,
     }));
     const headCount = await prisma.animal.count({
@@ -768,6 +789,8 @@ export async function handleGetSectionFormula(request: Request): Promise<Respons
     (await prisma.setting.findUnique({ where: { key: formulaKey(farm.id, stage) } }));
   const saved = (row?.valueJson ?? null) as SavedFormula | null;
   if (!saved) return jsonOk({ farm, group: grp, saved: null });
+  const eligible = await eligibleFormulaAnimals(cid, farm.id, MIX_GROUPS[grp].stages, saved);
+  if (!eligible.size) return jsonOk({ farm, group: grp, saved: null, needsReview: true });
   const kg = Number(q.get('batchKg'));
   const days = Number(q.get('batchDays'));
   const f = saved.formula as unknown as Parameters<typeof buildBatchChart>[0];
@@ -780,6 +803,7 @@ export async function handleGetSectionFormula(request: Request): Promise<Respons
 }
 
 export type SavedGroupMix = {
+  detail?: { animalId: string; stage?: string }[];
   tier?: string | null;
   formula?: {
     mix?: { code: string; nameBn: string; sharePercent: number; kgPerDay: number }[];
@@ -840,7 +864,7 @@ export async function handleFarmFeedPlan(request: Request): Promise<Response> {
       (await prisma.setting.findUnique({ where: { key: formulaKey(farm.id, g) } })) ?? null;
     const saved = (row?.valueJson ?? null) as SavedGroupMix | null;
     const f = saved?.formula ?? null;
-    const covered = new Set((f?.animals ?? []).map((x) => x.animalId));
+    const covered = await eligibleFormulaAnimals(cid, farm.id, stages, saved);
     const skippedWhy = new Map((saved?.skipped ?? []).map((x) => [x.animalId, x.messageBn]));
     // an animal is "left out" either because it was skipped when the mix was set (no weight, no safe ration…) or because it joined afterwards
     const uncovered = inGroup
@@ -848,14 +872,14 @@ export async function handleFarmFeedPlan(request: Request): Promise<Response> {
       .map((a) => ({
         animalId: a.id,
         label: a.tagNumber ?? a.name ?? a.id.slice(-6),
-        reasonBn: skippedWhy.get(a.id) ?? (saved ? 'মিশ্রণ সেট করার পরে যোগ হয়েছে' : null),
+        reasonBn: skippedWhy.get(a.id) ?? (saved ? 'রেশনের তথ্য পুনরায় যাচাই করুন' : null),
         newlyAdded: !skippedWhy.has(a.id),
       }));
     const mix = (f?.mix ?? []).map((m) => ({
       code: m.code,
       nameBn: m.nameBn,
       sharePercent: m.sharePercent,
-      kgPerDay: r2(m.kgPerDay),
+      kgPerDay: covered.size ? r2(m.kgPerDay) : 0,
     }));
     const prices = await loadFeedPrices(
       cid,
@@ -864,13 +888,13 @@ export async function handleFarmFeedPlan(request: Request): Promise<Response> {
     const roughage = (f?.roughageTotals ?? []).map((m) => ({
       code: m.code,
       nameBn: m.nameBn,
-      kgPerDay: r2(m.asFedKg),
+      kgPerDay: covered.size ? r2(m.asFedKg) : 0,
     }));
     for (const m of mix) add(m.code, m.nameBn, m.kgPerDay);
     for (const m of roughage) add(m.code, m.nameBn, m.kgPerDay);
     const tier = saved?.tier ?? null;
     const calculatedMixCostPerKg =
-      f &&
+      covered.size && f &&
       f.mixKgPerDay &&
       f.mixKgPerDay > 0 &&
       mix.length > 0 &&
@@ -890,7 +914,8 @@ export async function handleFarmFeedPlan(request: Request): Promise<Response> {
         tier && (TIERS as readonly string[]).includes(tier) ? TIER_BN[tier as Tier] : null,
       savedAt: saved?.savedAt ?? null,
       uncovered,
-      mixKgPerDay: r2(f?.mixKgPerDay ?? 0),
+      mixKgPerDay: covered.size ? r2(f?.mixKgPerDay ?? 0) : 0,
+      needsReview: Boolean(f) && !covered.size,
       // Always use the same current product-price resolver as the mix-production screen.
       // Saved formula costs are historical snapshots and must not override today's prices.
       costPerDayTk:

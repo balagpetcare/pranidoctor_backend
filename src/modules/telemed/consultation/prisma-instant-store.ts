@@ -4,9 +4,9 @@
  */
 import { Prisma } from '../../../generated/prisma/index.js';
 import { getPrisma } from '../../../shared/database/prisma.js';
-import { paymentCaptureJournal, refundToWalletJournal, type Journal } from '../ledger/journal.js';
+import { paymentCaptureJournal, poishaToBdt, refundToWalletJournal, walletCaptureJournal, type Journal } from '../ledger/journal.js';
 import type { ConsultationStatus } from './consultation-state.js';
-import type { InstantConsultation, InstantStore, NewInstantConsultation } from './instant-service.js';
+import { InstantError, type InstantConsultation, type InstantStore, type NewInstantConsultation } from './instant-service.js';
 
 type Tx = Prisma.TransactionClient;
 
@@ -14,6 +14,7 @@ const INCLUDE = { payment: { select: { id: true, merchantTransactionId: true } }
 
 type Row = {
   id: string;
+  mode: 'INSTANT' | 'SCHEDULED';
   patientUserId: string;
   doctorUserId: string;
   status: ConsultationStatus;
@@ -23,6 +24,8 @@ type Row = {
   intakeAnimalId: string | null;
   intakeAnimalType: string | null;
   intakeProblem: string | null;
+  intakeSpeciesCode: string | null;
+  intakeOfferingId: string | null;
   createdAt: Date;
   payment: { id: string; merchantTransactionId: string } | null;
 };
@@ -30,6 +33,7 @@ type Row = {
 function toView(r: Row): InstantConsultation {
   return {
     id: r.id,
+    mode: r.mode,
     patientUserId: r.patientUserId,
     doctorUserId: r.doctorUserId,
     status: r.status,
@@ -39,6 +43,8 @@ function toView(r: Row): InstantConsultation {
     intakeAnimalId: r.intakeAnimalId,
     intakeAnimalType: r.intakeAnimalType,
     intakeProblem: r.intakeProblem ?? '',
+    intakeSpeciesCode: r.intakeSpeciesCode,
+    intakeOfferingId: r.intakeOfferingId,
     merchantTransactionId: r.payment?.merchantTransactionId ?? '',
     createdAt: r.createdAt,
   };
@@ -78,6 +84,8 @@ export class PrismaInstantStore implements InstantStore {
           intakeAnimalId: input.intakeAnimalId,
           intakeAnimalType: input.intakeAnimalType,
           intakeProblem: input.intakeProblem,
+          intakeSpeciesCode: input.speciesCode ?? null,
+          intakeOfferingId: input.offeringId ?? null,
           payment: {
             create: {
               customerUserId: input.patientUserId,
@@ -90,7 +98,8 @@ export class PrismaInstantStore implements InstantStore {
         },
         include: INCLUDE,
       });
-      await event(tx, created.id, null, 'PENDING_PAYMENT', input.patientUserId, 'instant request created');
+      await event(tx, created.id, null, 'PENDING_PAYMENT', input.patientUserId,
+        input.offeringId ? 'instant offering:' + input.offeringId : 'instant request created');
       return toView(created as unknown as Row);
     });
   }
@@ -107,9 +116,11 @@ export class PrismaInstantStore implements InstantStore {
 
   async markPaid(id: string, gatewayTransactionId: string | null, respondBy: Date): Promise<InstantConsultation | null> {
     return getPrisma().$transaction(async (tx) => {
+      const current = await tx.telemedConsultation.findUnique({ where: { id }, select: { mode: true } });
+      const scheduled = current?.mode === 'SCHEDULED';
       const res = await tx.telemedConsultation.updateMany({
         where: { id, status: 'PENDING_PAYMENT' },
-        data: { status: 'AWAITING_DOCTOR', respondBy },
+        data: scheduled ? { status: 'SCHEDULED' } : { status: 'AWAITING_DOCTOR', respondBy },
       });
       if (res.count === 0) return null;
       const c = await tx.telemedConsultation.findUniqueOrThrow({ where: { id }, include: { payment: true } });
@@ -119,7 +130,38 @@ export class PrismaInstantStore implements InstantStore {
         data: { status: 'CAPTURED', capturedAt: new Date(), gatewayTransactionId },
       });
       await writeJournal(tx, `capture:${c.payment.id}`, paymentCaptureJournal(c.feePoisha), c.payment.id, id);
-      await event(tx, id, 'PENDING_PAYMENT', 'AWAITING_DOCTOR', null, 'payment verified');
+      await event(tx, id, 'PENDING_PAYMENT', scheduled ? 'SCHEDULED' : 'AWAITING_DOCTOR', null, 'payment verified');
+      return reload(tx, id);
+    });
+  }
+
+  async payFromWallet(id: string, respondBy: Date): Promise<InstantConsultation | null> {
+    return getPrisma().$transaction(async (tx) => {
+      const c = await tx.telemedConsultation.findUnique({ where: { id }, include: { payment: true } });
+      if (!c?.payment || c.payment.provider !== 'WALLET' || c.status !== 'PENDING_PAYMENT') return null;
+      const changed = await tx.telemedConsultation.updateMany({
+        where: { id, status: 'PENDING_PAYMENT' },
+        data: { status: 'AWAITING_DOCTOR', respondBy },
+      });
+      if (!changed.count) return null;
+      const amount = new Prisma.Decimal(poishaToBdt(c.feePoisha));
+      const account = await tx.walletAccount.upsert({
+        where: { userId: c.patientUserId }, create: { userId: c.patientUserId }, update: {},
+      });
+      const debit = await tx.walletAccount.updateMany({
+        where: { id: account.id, balanceBdt: { gte: amount } },
+        data: { balanceBdt: { decrement: amount } },
+      });
+      if (!debit.count) throw new InstantError('INSUFFICIENT_WALLET');
+      const after = await tx.walletAccount.findUniqueOrThrow({ where: { id: account.id } });
+      await tx.walletTransaction.create({ data: {
+        accountId: account.id, kind: 'DEBIT', reason: 'PAYMENT', amountBdt: amount,
+        balanceAfterBdt: after.balanceBdt, idempotencyKey: `telemed-walletpay:${id}`,
+        note: `Online consultation ${id}`,
+      } });
+      await tx.telemedPayment.update({ where: { id: c.payment.id }, data: { status: 'CAPTURED', capturedAt: new Date() } });
+      await writeJournal(tx, `capture:${c.payment.id}`, walletCaptureJournal(c.feePoisha), c.payment.id, id);
+      await event(tx, id, 'PENDING_PAYMENT', 'AWAITING_DOCTOR', c.patientUserId, 'wallet payment captured');
       return reload(tx, id);
     });
   }
@@ -136,11 +178,24 @@ export class PrismaInstantStore implements InstantStore {
 
   async accept(id: string, doctorUserId: string, now: Date): Promise<InstantConsultation | null> {
     return getPrisma().$transaction(async (tx) => {
+      const profile = await tx.doctorProfile.findUnique({ where: { userId: doctorUserId }, select: { id: true } });
+      if (!profile) return null;
+      const locked = await tx.providerPresence.updateMany({
+        where: { kind: 'DOCTOR', providerId: profile.id, emergencyEnabled: true, activeEmergencyRequestId: null },
+        data: { activeEmergencyRequestId: `telemed:${id}` },
+      });
+      if (!locked.count) return null;
       const res = await tx.telemedConsultation.updateMany({
         where: { id, doctorUserId, status: 'AWAITING_DOCTOR', respondBy: { gt: now } },
         data: { status: 'IN_PROGRESS', acceptedAt: now },
       });
-      if (res.count === 0) return null;
+      if (res.count === 0) {
+        await tx.providerPresence.updateMany({
+          where: { kind: 'DOCTOR', providerId: profile.id, activeEmergencyRequestId: `telemed:${id}` },
+          data: { activeEmergencyRequestId: null },
+        });
+        return null;
+      }
       await event(tx, id, 'AWAITING_DOCTOR', 'IN_PROGRESS', doctorUserId, 'doctor accepted');
       return reload(tx, id);
     });
@@ -173,6 +228,14 @@ export class PrismaInstantStore implements InstantStore {
       if (moved) out.push(moved);
     }
     return out;
+  }
+
+  async listRefundsDue(): Promise<InstantConsultation[]> {
+    const rows = await getPrisma().telemedConsultation.findMany({
+      where: { mode: 'INSTANT', status: { in: ['DOCTOR_DECLINED', 'EXPIRED', 'REFUND_PENDING'] } },
+      include: INCLUDE, orderBy: { updatedAt: 'asc' }, take: 100,
+    });
+    return rows.map(r => toView(r as unknown as Row));
   }
 
   async markRefundedToWallet(id: string): Promise<InstantConsultation | null> {

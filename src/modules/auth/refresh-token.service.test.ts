@@ -101,6 +101,7 @@ describe('RefreshTokenService', () => {
         refreshToken: {
           create: vi.fn().mockResolvedValue({ id: 'rt-new' }),
           update: vi.fn(),
+          updateMany: vi.fn().mockResolvedValue({ count: 1 }),
         },
       };
       return fn(tx as unknown as typeof mockPrisma);

@@ -15,6 +15,8 @@ import { listPdMediaForFarmer, pdMediaSummary } from './pd-product-media.adapter
 import { packPriceTk, pdSellPricePerKg } from './pd-product-order.adapter.js';
 import { classifyIngredient } from '../../feed-formulation/core/adapter.js';
 import { reviewSavedRation } from '../../feed-formulation/core/ration-review.js';
+import { compareRationAmounts } from '../../feed-formulation/core/current-ration.js';
+import { changedAnimalInputs } from '../../farm-ops/formula-eligibility.js';
 import { rationNeedsChangeover } from '../../care-plan/care-plan.rules.js';
 import {
   markFeedsRemoved,
@@ -66,6 +68,7 @@ import {
 } from '../../feed-formulation/service/qurbani.service.js';
 import {
   generatePreWeaningPlan,
+  analyzeFarmRation,
   generateRationOptions,
   selectRation,
   validateCustomIngredients,
@@ -146,8 +149,10 @@ const animalSchema = z
       'DAIRY',
       'FATTENING',
       'GROWING',
+      'GROWING',
       'CALF',
       'DRY_PREGNANT',
+      'DRY_OPEN',
       'DRY_OPEN',
       'HEIFER',
     ]),
@@ -319,6 +324,44 @@ export async function handleIngredients(request: Request): Promise<Response> {
   });
 }
 
+const analyzeSchema = z.object({
+  livestockId: z.string().min(1),
+  animal: animalSchema,
+  amounts: z.array(z.object({ code: z.string().min(1).max(96), asFedKgPerDay: z.number().finite().positive().max(500) }).strict()).min(1).max(80),
+  includeSuggestions: z.boolean().optional(),
+}).strict();
+
+/** POST /api/mobile/feed/analyze — assess actual amounts and optionally propose fresh alternatives. */
+export async function handleAnalyzeRation(request: Request): Promise<Response> {
+  const auth = await requireMobileCustomer(request);
+  if (!auth.ok) return auth.response;
+  const p = analyzeSchema.safeParse(await readJson(request));
+  if (!p.success) return bad(p.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`));
+  const gate = await gateWeight(createPrismaWeightStore(), auth.ctx.customerProfileId, p.data.livestockId,
+    rationPurpose(p.data.animal.purpose), new Date());
+  if (!gate.ok) return weightFailure(gate);
+  const body = rationSchema.parse({ livestockId: p.data.livestockId, animal: p.data.animal,
+    ingredientCodes: p.data.amounts.map((a) => a.code) });
+  const libErr = await gateFarmLibrary(auth.ctx.customerProfileId, body);
+  if (libErr) return libErr;
+  const result = await analyzeFarmRation(createPrismaFeedStore(),
+    toInput(body, projectedWeight(p.data.animal.bodyWeightKg, gate.weight.kg)), p.data.amounts);
+  if (!result.ok) return optionsFailure(result);
+  let suggestions: Awaited<ReturnType<typeof generateRationOptions>> | null = null;
+  if (p.data.includeSuggestions) {
+    const alternatives = rationSchema.parse({ livestockId: p.data.livestockId, animal: p.data.animal });
+    const error = await gateFarmLibrary(auth.ctx.customerProfileId, alternatives);
+    if (error) return error;
+    const stock = await farmStockSupply(auth.ctx.customerProfileId, p.data.livestockId);
+    suggestions = await generateRationOptions(createPrismaFeedStore(),
+      toInput(alternatives, projectedWeight(p.data.animal.bodyWeightKg, gate.weight.kg), stock));
+  }
+  const changes = suggestions?.ok ? suggestions.rations.rations.filter((r) => r.qualified).map((r) => ({
+    tier: r.tier, lines: compareRationAmounts(p.data.amounts, r.result.lines),
+  })) : [];
+  return jsonOk({ ...result, weight: gate.weight, suggestions, changes });
+}
+
 /** POST /api/mobile/feed/rations — compute the three rations (nothing is saved). */
 export async function handleRations(request: Request): Promise<Response> {
   const auth = await requireMobileCustomer(request);
@@ -357,6 +400,7 @@ const farmListSchema = z
     buy: codeList.optional(),
     preferred: codeList.optional(),
     limited: codeList.optional(),
+    unavailable: codeList.optional(),
   })
   .strict();
 
@@ -369,6 +413,8 @@ type LibraryBody = {
   customIngredients?: unknown[] | undefined;
   preferredCodes?: string[] | undefined;
   limitedCodes?: string[] | undefined;
+  excludedCodes?: string[] | undefined;
+  farmerPrices?: Record<string, number> | undefined;
 };
 
 /** Checks (and narrows, in place) a request body against the library. Returns an error response, or null when the body is fine. */
@@ -382,6 +428,9 @@ async function gateFarmLibrary(customerId: string, d: LibraryBody): Promise<Resp
     );
   }
   const chosen = d.ingredientCodes ?? [];
+  const unavailable = new Set(lib.list.unavailable);
+  const blocked = chosen.filter((c) => unavailable.has(c));
+  if (blocked.length) return jsonError('FEED_UNAVAILABLE', 'এই খাবার বর্তমানে অনুপলব্ধ।', 422, { codes: blocked });
   const outside = chosen.filter((c) => !lib.codes.has(c) && !isPdProductCode(c));
   if (outside.length > 0)
     return jsonError(
@@ -391,13 +440,15 @@ async function gateFarmLibrary(customerId: string, d: LibraryBody): Promise<Resp
       { codes: outside }
     );
   const inLib = (c: string): boolean => lib.codes.has(c) || isPdProductCode(c);
-  d.ingredientCodes = chosen.length > 0 ? chosen : [...lib.codes];
+  d.ingredientCodes = chosen.length > 0 ? chosen : [...lib.codes].filter((c) => !unavailable.has(c));
   const wanted = new Set(d.ingredientCodes);
   const custom = lib.list.custom.filter((c) => wanted.has(c.code));
   if (custom.length > 0) d.customIngredients = custom;
   else delete d.customIngredients;
-  if (d.preferredCodes) d.preferredCodes = d.preferredCodes.filter(inLib);
-  if (d.limitedCodes) d.limitedCodes = d.limitedCodes.filter(inLib);
+  d.preferredCodes = [...new Set([...(d.preferredCodes ?? []), ...lib.list.preferred])].filter(inLib);
+  d.limitedCodes = [...new Set([...(d.limitedCodes ?? []), ...lib.list.limited])].filter(inLib);
+  d.excludedCodes = [...new Set([...(d.excludedCodes ?? []), ...unavailable])];
+  d.farmerPrices = { ...lib.list.prices, ...d.farmerPrices };
   return null;
 }
 
@@ -424,10 +475,10 @@ export async function handleSaveFarmFeedList(request: Request): Promise<Response
   const list = normalizeFarmFeedList(p.data, await knownCatalogueCodes());
   const key = farmListKey(auth.ctx.customerProfileId);
   const before = await getPrisma().setting.findUnique({ where: { key } });
-  const oldCodes = normalizeFarmFeedList(
+  const oldList = normalizeFarmFeedList(
     (before?.valueJson ?? null) as FarmFeedListInput | null,
     await knownCatalogueCodes()
-  ).codes;
+  );
   const row = await getPrisma().setting.upsert({
     where: { key },
     create: { key, valueJson: list as unknown as Prisma.InputJsonValue },
@@ -436,9 +487,11 @@ export async function handleSaveFarmFeedList(request: Request): Promise<Response
   // feeds taken off the list on purpose: rations saved with them are flagged; feeds put back are cleared
   await markFeedsRemoved(
     auth.ctx.customerProfileId,
-    oldCodes.filter((c) => !list.codes.includes(c))
+    [...oldList.codes, ...oldList.custom.map((c) => c.code)].filter((c) =>
+      ![...list.codes, ...list.custom.map((v) => v.code)].includes(c) || list.unavailable.includes(c))
   );
-  await unmarkFeedsRemoved(auth.ctx.customerProfileId, list.codes);
+  await unmarkFeedsRemoved(auth.ctx.customerProfileId,
+    [...list.codes, ...list.custom.map((c) => c.code)].filter((c) => !list.unavailable.includes(c)));
   return jsonOk({ ...list, updatedAt: row.updatedAt });
 }
 
@@ -466,7 +519,7 @@ export async function handleAddToFarmFeedList(request: Request): Promise<Respons
     create: { key, valueJson: next as unknown as Prisma.InputJsonValue },
     update: { valueJson: next as unknown as Prisma.InputJsonValue },
   });
-  await unmarkFeedsRemoved(auth.ctx.customerProfileId, p.data.codes);
+  await unmarkFeedsRemoved(auth.ctx.customerProfileId, p.data.codes.filter((c) => !next.unavailable.includes(c)));
   return jsonOk({ ...next, updatedAt: saved.updatedAt });
 }
 
@@ -479,6 +532,7 @@ const preWeaningSchema = z
     supply: z.record(z.string().min(1).max(96), supplySchema).optional(),
     farmerPrices: z.record(z.string(), z.number().positive()).optional(),
     preferredCodes: z.array(z.string().min(1).max(96)).max(40).optional(),
+    limitedCodes: z.array(z.string().min(1).max(96)).max(40).optional(),
     excludedCodes: z.array(z.string().min(1).max(96)).max(40).optional(),
     milkPriceTkPerLiter: z.number().min(0).max(500).optional(),
     regionKey: z.string().max(64).optional(),
@@ -492,6 +546,11 @@ export async function handlePreWeaning(request: Request): Promise<Response> {
   const p = preWeaningSchema.safeParse(await readJson(request));
   if (!p.success) return bad(p.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`));
   const d = p.data;
+  if ((d.ingredientCodes?.length ?? 0) > 0 || (d.customIngredients?.length ?? 0) > 0) {
+    d.ingredientCodes = [...new Set([...(d.ingredientCodes ?? []), ...(d.customIngredients ?? []).map((c) => c.code)])];
+    const libErr = await gateFarmLibrary(auth.ctx.customerProfileId, d);
+    if (libErr) return libErr;
+  }
   const gate = await gateWeight(
     createPrismaWeightStore(),
     auth.ctx.customerProfileId,
@@ -501,6 +560,7 @@ export async function handlePreWeaning(request: Request): Promise<Response> {
   );
   if (!gate.ok) return weightFailure(gate);
   const input: PreWeaningRequestInput = {
+    libraryOnly: true,
     ageDays: d.ageDays,
     bodyWeightKg: gate.weight.kg,
     ...(d.ingredientCodes ? { ingredientCodes: d.ingredientCodes } : {}),
@@ -508,6 +568,7 @@ export async function handlePreWeaning(request: Request): Promise<Response> {
     ...(d.supply ? { supply: d.supply } : {}),
     ...(d.farmerPrices ? { farmerPrices: d.farmerPrices } : {}),
     ...(d.preferredCodes ? { preferredCodes: d.preferredCodes } : {}),
+    ...(d.limitedCodes ? { limitedCodes: d.limitedCodes } : {}),
     ...(d.excludedCodes ? { excludedCodes: d.excludedCodes } : {}),
     ...(d.milkPriceTkPerLiter !== undefined ? { milkPriceTkPerLiter: d.milkPriceTkPerLiter } : {}),
     ...(d.regionKey !== undefined ? { regionKey: d.regionKey } : {}),
@@ -651,7 +712,22 @@ export async function handleGetPlan(request: Request, ctx: Ctx): Promise<Respons
   const animalId = (await ctx.params).id;
   const activePlan = await getActivePlan(auth.ctx.customerProfileId, animalId);
   // Rations saved under older rules keep their old numbers; the app is told when one should be worked out again (never done automatically).
-  const base = activePlan ? reviewSavedRation(activePlan.ration, activePlan.requirement) : null;
+  const animal = activePlan ? await getPrisma().animal.findFirst({
+    where: { id: animalId, ownerId: auth.ctx.customerProfileId, deletedAt: null },
+    select: { status: true, stageSince: true },
+  }) : null;
+  const stageChanged = !!(activePlan && animal?.stageSince &&
+    animal.stageSince.toISOString().slice(0, 10) > activePlan.validFrom.slice(0, 10));
+  const inputsChanged = !!activePlan && (await changedAnimalInputs(auth.ctx.customerProfileId, [animalId], new Date(activePlan.validFrom))).size > 0;
+  const savedReview = activePlan ? reviewSavedRation(activePlan.ration, activePlan.requirement) : null;
+  const inactive = !!activePlan && (!animal || animal.status !== 'ACTIVE');
+  const base = savedReview && inactive ? {
+    ...savedReview, stale: true, severity: 'HARD' as const,
+    reasonsBn: ['প্রাণী সক্রিয় নেই।', ...savedReview.reasonsBn],
+  } : savedReview && (stageChanged || inputsChanged) ? {
+    ...savedReview, stale: true, severity: 'HARD' as const,
+    reasonsBn: ['প্রাণীর শ্রেণি, ওজন, দুধ বা প্রজনন তথ্য বদলেছে। রেশন পুনরায় যাচাই করুন।', ...savedReview.reasonsBn],
+  } : savedReview;
   // A feed that is no longer in the farm's library may still be in this saved ration: the ration is suspended until it is worked out again.
   const library = activePlan ? await loadFarmLibrary(auth.ctx.customerProfileId) : null;
   const lines = library
@@ -674,7 +750,7 @@ export async function handleGetPlan(request: Request, ctx: Ctx): Promise<Respons
           ],
           removedCodes: lines.map((l) => l.code as string),
         }
-      : { ...base, suspended: false, removedCodes: [] as string[] }
+      : { ...base, suspended: inactive, removedCodes: [] as string[] }
     : null;
   return jsonOk({
     plan: activePlan,

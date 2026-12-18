@@ -59,5 +59,6 @@ export async function loadFarmLibrary(customerId: string): Promise<FarmLibrary> 
 
 /** Codes of a ration's lines that are no longer in the farm's library (PD products excluded). */
 export function linesOutsideLibrary<L extends { code?: string | undefined }>(lines: readonly L[], library: FarmLibrary): L[] {
-  return lines.filter((l) => typeof l.code === 'string' && !isPdProductCode(l.code) && !library.codes.has(l.code));
+  return lines.filter((l) => typeof l.code === 'string' && !isPdProductCode(l.code) &&
+    (!library.codes.has(l.code) || library.list.unavailable.includes(l.code)));
 }

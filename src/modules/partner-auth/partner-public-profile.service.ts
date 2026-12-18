@@ -1,7 +1,9 @@
 import { MobileUploadPurpose, Prisma, UploadedFileStatus } from '../../generated/prisma/index.js';
 import { uploadFile } from '../../legacy/web/lib/storage/storage-module.js';
 import { getPrisma } from '../../shared/database/prisma.js';
+import { notifyDoctorSubmission, notifyDoctorDecision, recordDoctorReview, reopenDoctorProfile } from './doctor-review-notifications.js';
 import { guardFields, type GuardOutcome } from '../contact-guard/service.js';
+import { scanDeep } from '../contact-guard/detect.js';
 import { looksLikeImageMime } from './service-gallery.service.js';
 
 import { getPartnerProfile, savePartnerProfile, type AreaResult } from './partner-area.service.js';
@@ -171,7 +173,9 @@ async function checkAddressPart(
 
 export type SaveOutcome = { result: AreaResult<PublicProfileView> } | { blocked: GuardOutcome };
 
-export async function savePublicProfile(userId: string, input: PublicProfileInput): Promise<SaveOutcome> {
+export async function savePublicProfile(
+  userId: string, input: PublicProfileInput, adminActor?: { id: string; role: string },
+): Promise<SaveOutcome> {
   const exp = normalizeExperiences(input.experiences);
   if (!exp.ok) return { result: fail(422, 'INVALID_PROFILE', exp.message) };
   const edu = normalizeEducation(input.education);
@@ -193,10 +197,7 @@ export async function savePublicProfile(userId: string, input: PublicProfileInpu
   if (!pres.ok) return { result: fail(422, 'INVALID_ADDRESS', pres.message) };
 
   // Customers must not be able to bypass the app: scan every free-text field.
-  const blocked = await guardFields(
-    userId,
-    'PROFILE',
-    {
+  const publicFields = {
       displayName: input.displayName,
       bio: input.bio,
       workplaceName: input.workplaceName,
@@ -207,9 +208,11 @@ export async function savePublicProfile(userId: string, input: PublicProfileInpu
       specialities: input.specialities,
       experiences: exp.value,
       education: edu.value,
-    },
-    { entityType: 'PartnerPublicProfile', entityId: userId },
-  );
+  };
+  // Admin corrections must not create strikes against the partner.
+  if (adminActor && scanDeep(publicFields).hit) return { result: fail(422, 'CONTACT_INFO_NOT_ALLOWED', 'প্রকাশিত তথ্যে ব্যক্তিগত যোগাযোগের তথ্য দেবেন না।') };
+  const blocked = adminActor ? null : await guardFields(userId, 'PROFILE', publicFields,
+    { entityType: 'PartnerPublicProfile', entityId: userId });
   if (blocked) return { blocked };
 
   if (input.displayName !== undefined || input.bio !== undefined || input.experienceYears !== undefined) {
@@ -247,10 +250,19 @@ export async function savePublicProfile(userId: string, input: PublicProfileInpu
   if (input.links) data.links = { ...links(prev?.links), ...lk } as Prisma.InputJsonValue;
   if (input.visibility) data.visibility = { ...normalizeVisibility(prev?.visibility), ...input.visibility } as Prisma.InputJsonValue;
 
-  await getPrisma().partnerPublicProfile.upsert({
-    where: { userId },
-    create: { ...(data as Prisma.PartnerPublicProfileUncheckedCreateInput), userId },
-    update: data,
+  const changed = Object.entries(data).some(([key, value]) =>
+    JSON.stringify(prev?.[key as keyof NonNullable<Row>] ?? null) !== JSON.stringify(value));
+  await getPrisma().$transaction(async (tx) => {
+    await tx.partnerPublicProfile.upsert({ where: { userId },
+      create: { ...(data as Prisma.PartnerPublicProfileUncheckedCreateInput), userId }, update: data });
+    if (adminActor) await tx.adminAuditEvent.create({ data: {
+      actorUserId: adminActor.id, actorRole: adminActor.role, action: 'PARTNER_PROFILE_UPDATE',
+      targetType: 'partner_public_profile', targetId: userId,
+    } });
+    if (changed) {
+      const doctor = await tx.doctorProfile.findUnique({ where: { userId }, select: { id: true } });
+      if (doctor) await reopenDoctorProfile(tx, doctor.id);
+    }
   });
   return { result: await getMyPublicProfile(userId) };
 }
@@ -297,10 +309,14 @@ export async function submitProfileMedia(input: {
     input.kind === 'photo'
       ? { pendingPhotoFileId: up.data.fileId, photoNote: null }
       : { pendingCoverFileId: up.data.fileId, coverNote: null };
-  await prisma.partnerPublicProfile.upsert({
-    where: { userId: input.userId },
-    create: { userId: input.userId, mediaSubmittedAt: new Date(), ...patch },
-    update: { mediaSubmittedAt: new Date(), ...patch },
+  await prisma.$transaction(async (tx) => {
+    await tx.partnerPublicProfile.upsert({ where: { userId: input.userId },
+      create: { userId: input.userId, mediaSubmittedAt: new Date(), ...patch },
+      update: { mediaSubmittedAt: new Date(), ...patch },
+    });
+    if (await tx.doctorProfile.findUnique({ where: { userId: input.userId }, select: { id: true } })) {
+      await notifyDoctorSubmission(tx, 'profile', input.userId);
+    }
   });
   // A replaced, never-approved image is dead weight.
   if (oldPending) await prisma.uploadedFile.update({ where: { id: oldPending }, data: { status: UploadedFileStatus.DELETED } }).catch(() => undefined);
@@ -372,36 +388,33 @@ export async function adminListPendingMedia(limit: number, offset: number) {
   };
 }
 
-export async function adminDecideMedia(userId: string, kind: MediaKind, action: 'approve' | 'reject', note?: string): Promise<AreaResult<{ done: true }>> {
+export async function adminDecideMedia(userId: string, kind: MediaKind, action: 'approve' | 'reject', note?: string, reviewerId?: string): Promise<AreaResult<{ done: true }>> {
   const prisma = getPrisma();
   const row = await loadRow(userId);
   const pending = kind === 'photo' ? row?.pendingPhotoFileId : row?.pendingCoverFileId;
   if (!row || !pending) return fail(404, 'NOT_FOUND', 'অনুমোদনের অপেক্ষায় কোনো ছবি নেই।');
   const old = kind === 'photo' ? row.photoFileId : row.coverFileId;
-  if (action === 'approve') {
-    await prisma.partnerPublicProfile.update({
-      where: { userId },
-      data: kind === 'photo' ? { photoFileId: pending, pendingPhotoFileId: null, photoNote: null } : { coverFileId: pending, pendingCoverFileId: null, coverNote: null },
-    });
-    if (old) await prisma.uploadedFile.update({ where: { id: old }, data: { status: UploadedFileStatus.DELETED } }).catch(() => undefined);
-  } else {
-    const why = (note ?? '').trim() || 'ছবিটি গ্রহণযোগ্য নয়।';
-    await prisma.partnerPublicProfile.update({
-      where: { userId },
-      data: kind === 'photo' ? { pendingPhotoFileId: null, photoNote: why } : { pendingCoverFileId: null, coverNote: why },
-    });
-    await prisma.uploadedFile.update({ where: { id: pending }, data: { status: UploadedFileStatus.DELETED } }).catch(() => undefined);
-  }
-  await prisma.notification
-    .create({
-      data: {
-        userId,
-        title: action === 'approve' ? 'ছবি অনুমোদিত' : 'ছবি গ্রহণ করা হয়নি',
-        body: action === 'approve' ? 'আপনার নতুন প্রোফাইল ছবি এখন গ্রাহকদের দেখানো হবে।' : (note ?? 'আপনার ছবিটি গ্রহণযোগ্য নয়। অন্য ছবি দিন।'),
-        type: 'SYSTEM',
-      },
-    })
-    .catch(() => undefined);
+  const updated = await prisma.$transaction(async (tx) => {
+    const why = note?.trim() || 'ছবিটি গ্রহণযোগ্য নয়।';
+    const data = action === 'approve'
+      ? kind === 'photo' ? { photoFileId: pending, pendingPhotoFileId: null, photoNote: null } : { coverFileId: pending, pendingCoverFileId: null, coverNote: null }
+      : kind === 'photo' ? { pendingPhotoFileId: null, photoNote: why } : { pendingCoverFileId: null, coverNote: why };
+    const result = await tx.partnerPublicProfile.updateMany({ where: {
+      userId, ...(kind === 'photo' ? { pendingPhotoFileId: pending } : { pendingCoverFileId: pending }),
+    }, data });
+    if (!result.count) return false;
+    const discarded = action === 'approve' ? old : pending;
+    if (discarded) await tx.uploadedFile.update({ where: { id: discarded }, data: { status: UploadedFileStatus.DELETED } });
+    const doctor = await tx.doctorProfile.findUnique({ where: { userId }, select: { id: true } });
+    if (doctor) {
+      if (reviewerId) await recordDoctorReview(tx, reviewerId, 'profile', pending, action);
+      await notifyDoctorDecision(tx, userId, 'profile', action, note);
+    } else {
+      await tx.notification.create({ data: { userId, type: 'SYSTEM', title: 'ছবির যাচাই', body: action === 'approve' ? 'ছবি অনুমোদিত হয়েছে।' : why } });
+    }
+    return true;
+  });
+  if (!updated) return fail(409, 'REVIEW_CONFLICT', 'ছবির আবেদন পরিবর্তিত হয়েছে।');
   return { ok: true, data: { done: true } };
 }
 

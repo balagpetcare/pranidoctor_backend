@@ -17,7 +17,7 @@ export async function ensureMinimalCustomerProfile(userId: string): Promise<stri
   const phone = user.phone?.trim();
   const displayName =
     (phone != null && phone.length >= 4 ? `ব্যবহারকারী ${phone.slice(-4)}` : null) ??
-    (user.email.includes("@") ? user.email.split("@")[0]!.trim().slice(0, 120) : null) ??
+    (user.email?.includes("@") ? user.email.split("@")[0]!.trim().slice(0, 120) : null) ??
     "ব্যবহারকারী";
 
   const row = await prisma.customerProfile.upsert({

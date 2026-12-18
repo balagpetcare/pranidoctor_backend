@@ -5,6 +5,7 @@ import {
   UserStatus,
 } from '../../generated/prisma/index.js';
 import { getPrisma } from '../../shared/database/prisma.js';
+import { notifyDoctorDecision, recordDoctorReview } from './doctor-review-notifications.js';
 
 import {
   bucketOf,
@@ -13,7 +14,8 @@ import {
   type ReviewAction,
   type ReviewBucket,
 } from './partner-review.rules.js';
-import { activateBaseTracks, tracksOfDoctor, type TrackView } from './doctor-tracks.service.js';
+import { ensureBaseTracks, syncSpeciesFocus, tracksOfDoctor, type TrackView } from './doctor-tracks.service.js';
+import { PET_SPECIES } from './service-modes.rules.js';
 import { documentsForUserRole, type DocumentView } from './partner-documents.service.js';
 import type { ChecklistItem } from './partner-documents.rules.js';
 import type { PartnerRole } from './partner-roles.js';
@@ -40,6 +42,8 @@ export type ReviewListQuery = {
   id?: string | undefined;
   /** Doctors whose pet track awaits a decision. */
   petPending?: boolean | undefined;
+  basePending?: boolean | undefined;
+  workPending?: boolean | undefined;
   limit: number;
   offset: number;
 };
@@ -105,7 +109,7 @@ const userSelect = {
 
 type UserLite = {
   id: string;
-  email: string;
+  email: string | null;
   phone: string | null;
   customerProfile: { displayName: string | null } | null;
 };
@@ -128,8 +132,8 @@ function base(
     id: p.id,
     role,
     userId: user.id,
-    name: p.displayName || user.customerProfile?.displayName || user.email,
-    email: user.email,
+    name: p.displayName || user.customerProfile?.displayName || user.email || user.phone || 'User',
+    email: user.email ?? '',
     phone: user.phone,
     providerStatus: p.providerStatus,
     bucket: bucketOf(p.providerStatus, needsCorrection),
@@ -143,11 +147,23 @@ function base(
 async function fetchRole(role: PartnerRole, q: ReviewListQuery, take: number) {
   const prisma = getPrisma();
   const where = {
-    ...statusWhere(q.bucket, role),
+    ...(role === 'DOCTOR' && q.workPending ? { OR: [
+      { providerStatus: ProviderStatus.PENDING_VERIFICATION },
+      { user: { partnerDocuments: { some: { role: 'DOCTOR', reviewStatus: 'PENDING_REVIEW' } } } },
+      { serviceBases: { some: { status: ProviderStatus.PENDING_VERIFICATION } } },
+      { tracks: { some: { OR: [
+        { status: ProviderStatus.PENDING_VERIFICATION },
+        ...PET_SPECIES.map((species) => ({ petReviews: { path: [species, 'status'], equals: 'PENDING_VERIFICATION' } })),
+      ] } } },
+    ] } : statusWhere(q.bucket, role)),
     ...userSearch(q.q, true),
     ...(q.id ? { id: q.id } : {}),
+    ...(role === 'DOCTOR' && q.basePending ? { serviceBases: { some: { status: ProviderStatus.PENDING_VERIFICATION } } } : {}),
     ...(role === 'DOCTOR' && q.petPending
-      ? { tracks: { some: { kind: 'PET' as const, status: ProviderStatus.PENDING_VERIFICATION } } }
+      ? { tracks: { some: { kind: 'PET' as const, OR: [
+          { status: ProviderStatus.PENDING_VERIFICATION },
+          ...PET_SPECIES.map((species) => ({ petReviews: { path: [species, 'status'], equals: 'PENDING_VERIFICATION' } })),
+        ] } } }
       : {}),
   };
   const args = { where, orderBy: { createdAt: 'desc' as const }, take };
@@ -165,6 +181,9 @@ async function fetchRole(role: PartnerRole, q: ReviewListQuery, take: number) {
           d('বিশেষত্ব', p.specialization),
           d('প্রাণীর ধরন', p.speciesFocus),
           d('অভিজ্ঞতা (বছর)', p.experienceYears),
+          d('ভিজিট ফি (৳)', p.visitFeeBdt?.toString()),
+          d('অনলাইন ফি (৳)', p.onlineFeeBdt?.toString()),
+          d('জরুরি ফি (৳)', p.emergencyFeeBdt?.toString()),
           d('পরিচিতি', p.bio),
         ]),
       ),
@@ -213,7 +232,7 @@ async function fetchRole(role: PartnerRole, q: ReviewListQuery, take: number) {
 
 export async function listPartnerApplications(q: ReviewListQuery): Promise<ReviewList> {
   const prisma = getPrisma();
-  const roles: PartnerRole[] = q.petPending
+  const roles: PartnerRole[] = q.petPending || q.basePending
     ? ['DOCTOR']
     : q.role
       ? [q.role]
@@ -271,12 +290,22 @@ export async function decidePartnerApplication(input: {
 
   const t = transitionFor(current.providerStatus, action);
   if (!t.ok) return { ok: false, httpStatus: 409, message: t.message };
+  if (role === 'DOCTOR' && (action === 'approve' || action === 'reactivate')) {
+    const { checklist } = await documentsForUserRole(current.userId, role);
+    if (checklist.some((item) => item.required && item.state !== 'APPROVED')) {
+      return { ok: false, httpStatus: 409, message: 'অনুমোদনের আগে সব আবশ্যিক নথি যাচাই করুন।' };
+    }
+  }
 
   const now = new Date();
   const approved = t.status === 'ACTIVE';
   const feedback = action === 'approve' || action === 'reactivate' ? null : note;
 
   await prisma.$transaction(async (tx) => {
+    if (role === 'DOCTOR') {
+      if (input.adminUserId) await recordDoctorReview(tx, input.adminUserId, 'application', profileId, action);
+      await notifyDoctorDecision(tx, current.userId, 'application', action, feedback);
+    }
     if (role === 'DOCTOR') {
       await tx.doctorProfile.update({
         where: { id: profileId },
@@ -335,7 +364,13 @@ export async function decidePartnerApplication(input: {
       });
     }
   });
-  if (role === 'DOCTOR' && approved) await activateBaseTracks(profileId);
+  if (role === 'DOCTOR' && approved) {
+    const doctor = await prisma.doctorProfile.findUnique({ where: { id: profileId }, select: { speciesFocus: true } });
+    if (doctor) {
+      await ensureBaseTracks(profileId, doctor.speciesFocus);
+      await syncSpeciesFocus(profileId);
+    }
+  }
   return { ok: true };
 }
 
@@ -356,6 +391,7 @@ export type ApplicationDetail = {
   legacyDocuments: LegacyDocument[];
   /** Doctor practice tracks (cattle/goat, poultry/duck, pet). */
   tracks: TrackView[];
+  serviceBases: { id: string; areaId: string | null; area: { name: string; nameBn: string | null } | null; latitude: number; longitude: number; radiusKm: number; status: string; reviewNote: string | null; createdAt: Date }[];
 };
 
 export async function getPartnerApplicationDetail(
@@ -366,6 +402,20 @@ export async function getPartnerApplicationDetail(
   const row = part.rows[0];
   if (!row) return null;
   const { documents, checklist } = await documentsForUserRole(row.userId, role);
+  if (role === 'DOCTOR') {
+    const [profile, areas] = await Promise.all([
+      getPrisma().partnerPublicProfile.findUnique({ where: { userId: row.userId },
+        select: { education: true, experiences: true, specialities: true, languages: true, workplaceName: true, workplaceAddress: true } }),
+      getPrisma().doctorProfileArea.findMany({ where: { doctorId: profileId }, orderBy: { priority: 'asc' },
+        select: { area: { select: { name: true, nameBn: true } } } }),
+    ]);
+    const extra = [d('সেবার এলাকা', areas.map((a) => a.area.nameBn || a.area.name)),
+      d('কর্মস্থল', profile?.workplaceName), d('কর্মস্থলের ঠিকানা', profile?.workplaceAddress),
+      d('বিশেষজ্ঞতা', profile?.specialities), d('ভাষা', profile?.languages),
+      d('শিক্ষা', Array.isArray(profile?.education) && profile.education.length ? JSON.stringify(profile.education) : null),
+      d('অভিজ্ঞতার বিবরণ', Array.isArray(profile?.experiences) && profile.experiences.length ? JSON.stringify(profile.experiences) : null)];
+    row.details.push(...extra.filter((item): item is { label: string; value: string } => item !== null));
+  }
 
   let legacyDocuments: LegacyDocument[] = [];
   if (role === 'AI_TECHNICIAN') {
@@ -389,6 +439,10 @@ export async function getPartnerApplicationDetail(
         : [],
     );
   }
-  const tracks = role === 'DOCTOR' ? await tracksOfDoctor(profileId) : [];
-  return { row, documents, checklist, legacyDocuments, tracks };
+  const tracks = role === 'DOCTOR' ? await tracksOfDoctor(profileId, true) : [];
+  const serviceBases = role === 'DOCTOR' ? await getPrisma().doctorServiceBase.findMany({
+    where: { doctorProfileId: profileId }, orderBy: { createdAt: 'desc' },
+    select: { id: true, areaId: true, area: { select: { name: true, nameBn: true } }, latitude: true, longitude: true, radiusKm: true, status: true, reviewNote: true, createdAt: true },
+  }) : [];
+  return { row, documents, checklist, legacyDocuments, tracks, serviceBases };
 }

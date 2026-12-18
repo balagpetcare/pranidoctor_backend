@@ -1,3 +1,4 @@
+import { notifyDoctorSubmission, notifyProviderServiceSubmission, recordProviderServiceDecision } from './doctor-review-notifications.js';
 import {
   MobileUploadPurpose,
   OfferingApproval,
@@ -8,7 +9,6 @@ import {
 } from '../../generated/prisma/index.js';
 import { uploadFile } from '../../legacy/web/lib/storage/storage-module.js';
 import { getPrisma } from '../../shared/database/prisma.js';
-
 import {
   MAX_SERVICE_IMAGES,
   imageUrl,
@@ -27,6 +27,7 @@ import { loadCatalogDefaults } from './catalog-admin.service.js';
 import { effectiveContent } from './service-catalog.rules.js';
 import { contextFor, guardWrite, type ServiceResult } from './partner-services.service.js';
 import { normalizeDescription } from './rich-description.rules.js';
+import { approvedDoctorScopes, offeringScopeApproved } from '../service-flow/doctor-offering-permission.js';
 
 const fail = (httpStatus: number, code: string, message: string): ServiceResult<never> => ({
   ok: false,
@@ -112,24 +113,33 @@ export async function editOfferingText(
   const defaults = row.catalogId ? (await loadCatalogDefaults([row.catalogId])).get(row.catalogId) ?? null : null;
   const effLive = effectiveContent({ description: row.description, includes: row.includes, images: [], video: null }, defaults);
   const live: EditableText = { title: row.title, description: effLive.description, includes: effLive.includes };
-  const next = buildPendingEdit(live, textPatch);
+  const prior = row.pendingEdit as unknown as EditableText | null;
+  const next = buildPendingEdit(live, row.approval === OfferingApproval.APPROVED && prior ? {
+    title: textPatch.title ?? prior.title,
+    description: textPatch.description === undefined ? prior.description : textPatch.description,
+    includes: textPatch.includes ?? prior.includes,
+  } : textPatch);
   const prisma = getPrisma();
 
   if (row.approval !== OfferingApproval.APPROVED) {
     // Not public yet: edit directly and (re)submit.
     if (!next) return { ok: true, data: { pendingReview: row.approval === OfferingApproval.PENDING } };
-    await prisma.providerServiceOffering.update({
-      where: { id: row.id },
-      data: {
-        title: next.title,
-        description: next.description,
-        includes: next.includes,
-        ...(row.catalogId === null ? { approval: OfferingApproval.PENDING, approvalNote: null } : {}),
-      },
+    await prisma.$transaction(async (tx) => {
+      await tx.providerServiceOffering.update({ where: { id: row.id }, data: {
+        title: next.title, description: next.description, includes: next.includes,
+        approval: OfferingApproval.PENDING, approvalNote: null,
+      } });
+      if (o.ctx.role === 'DOCTOR') await notifyDoctorSubmission(tx, 'service', row.id);
+      else await notifyProviderServiceSubmission(tx, o.ctx.role, row.id);
     });
-    return { ok: true, data: { pendingReview: row.catalogId === null } };
+    return { ok: true, data: { pendingReview: true } };
   }
-  if (!next) {
+  const terms = {
+    ...(prior?.priceBdt !== undefined ? { priceBdt: prior.priceBdt } : {}),
+    ...(prior?.durationMinutes !== undefined ? { durationMinutes: prior.durationMinutes } : {}),
+    ...(prior?.isActive !== undefined ? { isActive: prior.isActive } : {}),
+  };
+  if (!next && Object.keys(terms).length === 0) {
     // Same as live: withdraw any earlier pending draft.
     if (row.pendingEdit) {
       await prisma.providerServiceOffering.update({
@@ -139,13 +149,11 @@ export async function editOfferingText(
     }
     return { ok: true, data: { pendingReview: false } };
   }
-  await prisma.providerServiceOffering.update({
-    where: { id: row.id },
-    data: {
-      pendingEdit: next as unknown as Prisma.InputJsonValue,
-      pendingEditAt: new Date(),
-      pendingEditNote: null,
-    },
+  await prisma.$transaction(async (tx) => {
+    await tx.providerServiceOffering.update({ where: { id: row.id }, data: {
+      pendingEdit: { ...(next ?? live), ...terms } as unknown as Prisma.InputJsonValue, pendingEditAt: new Date(), pendingEditNote: null,
+    } });
+    await notifyProviderServiceSubmission(tx, o.ctx.role, row.id, 'media');
   });
   return { ok: true, data: { pendingReview: true } };
 }
@@ -195,13 +203,14 @@ export async function addOfferingImage(input: {
     const e = UPLOAD_ERRORS[String(up.ok)] ?? UPLOAD_ERRORS.UPLOAD_FAILED!;
     return fail(e.status, String(up.ok), e.message);
   }
-  await prisma.providerServiceImage.create({
-    data: {
+  await prisma.$transaction(async (tx) => {
+    await tx.providerServiceImage.create({ data: {
       offeringId: o.row.id,
       uploadedFileId: up.data.fileId,
       sortOrder: nextSortOrder(existing),
       isCover: existing.length === 0,
-    },
+    } });
+    await notifyProviderServiceSubmission(tx, o.ctx.role, o.row.id, 'media');
   });
   return { ok: true, data: await listOwnImages(o.row.id) };
 }
@@ -237,13 +246,14 @@ export async function linkOfferingImage(input: {
   if (existing.length >= MAX_SERVICE_IMAGES) {
     return fail(409, 'IMAGE_LIMIT', `সর্বোচ্চ ${MAX_SERVICE_IMAGES}টি ছবি রাখা যাবে।`);
   }
-  await prisma.providerServiceImage.create({
-    data: {
+  await prisma.$transaction(async (tx) => {
+    await tx.providerServiceImage.create({ data: {
       offeringId: o.row.id,
       uploadedFileId: file.id,
       sortOrder: nextSortOrder(existing),
       isCover: existing.length === 0,
-    },
+    } });
+    await notifyProviderServiceSubmission(tx, o.ctx.role, o.row.id, 'media');
   });
   return { ok: true, data: await listOwnImages(o.row.id) };
 }
@@ -524,7 +534,7 @@ export async function providerNames(rows: { kind: ProviderKind; providerId: stri
     prisma.healthWorkerProfile.findMany({ where: { id: { in: ids('HEALTH_WORKER') } }, select: { id: true, displayName: true, user: { select: { email: true } } } }),
   ]);
   const names = new Map<string, string>();
-  for (const p of [...docs, ...techs, ...workers]) names.set(p.id, p.displayName || p.user.email);
+  for (const p of [...docs, ...techs, ...workers]) names.set(p.id, p.displayName || p.user.email || 'Provider');
   return names;
 }
 
@@ -542,36 +552,37 @@ export async function adminListPendingEdits(limit: number, offset: number) {
       id: r.id,
       kind: r.kind,
       providerName: names.get(r.providerId) ?? '—',
-      live: { title: r.title, description: r.description, includes: r.includes },
+      live: { title: r.title, description: r.description, includes: r.includes, priceBdt: Number(r.priceBdt), durationMinutes: r.durationMinutes, isActive: r.isActive },
       proposed: r.pendingEdit as unknown as EditableText,
       submittedAt: r.pendingEditAt?.toISOString() ?? null,
     })),
   };
 }
 
-export async function adminDecideEdit(id: string, action: 'approve' | 'reject', note: string | undefined): Promise<AdminResult> {
+export async function adminDecideEdit(id: string, action: 'approve' | 'reject', note: string | undefined, reviewerId?: string): Promise<AdminResult> {
   const prisma = getPrisma();
   const row = await prisma.providerServiceOffering.findUnique({ where: { id } });
   if (!row || !row.pendingEdit) return adminFail(404, 'NOT_FOUND', 'অপেক্ষমাণ পরিবর্তন পাওয়া যায়নি।');
-  if (action === 'approve') {
-    const e = row.pendingEdit as unknown as EditableText;
-    await prisma.providerServiceOffering.update({
-      where: { id },
-      data: {
-        title: e.title,
-        description: e.description,
-        includes: e.includes,
-        pendingEdit: Prisma.DbNull,
-        pendingEditAt: null,
-        pendingEditNote: null,
-      },
-    });
-  } else {
-    await prisma.providerServiceOffering.update({
-      where: { id },
-      data: { pendingEdit: Prisma.DbNull, pendingEditAt: null, pendingEditNote: note?.trim() || 'অনুমোদিত হয়নি' },
-    });
+  const proposed = row.pendingEdit as unknown as EditableText;
+  if (action === 'approve' && row.kind === 'DOCTOR') {
+    const doctor = await prisma.doctorProfile.findUnique({ where: { id: row.providerId }, select: { providerStatus: true } });
+    if (doctor?.providerStatus !== 'ACTIVE' || !offeringScopeApproved(row.species, await approvedDoctorScopes(row.providerId))) {
+      return adminFail(409, 'SCOPE_NOT_APPROVED', 'ডাক্তারের মূল অনুমোদন ও প্রাণীর যোগ্যতা আগে যাচাই করুন।');
+    }
   }
+  await prisma.$transaction(async (tx) => {
+    const e = proposed;
+    await tx.providerServiceOffering.update({ where: { id }, data: {
+      ...(action === 'approve' ? { title: e.title, description: e.description, includes: e.includes,
+        ...(e.priceBdt !== undefined ? { priceBdt: e.priceBdt } : {}),
+        ...(e.durationMinutes !== undefined ? { durationMinutes: e.durationMinutes } : {}),
+        ...(e.isActive !== undefined ? { isActive: e.isActive } : {}),
+      } : {}),
+      pendingEdit: Prisma.DbNull, pendingEditAt: null,
+      pendingEditNote: action === 'approve' ? null : note?.trim() || 'অনুমোদিত হয়নি',
+    } });
+    await recordProviderServiceDecision(tx, id, id, action, reviewerId, note);
+  });
   return { ok: true };
 }
 
@@ -601,13 +612,16 @@ export async function adminListPendingImages(limit: number, offset: number) {
   };
 }
 
-export async function adminDecideImage(id: string, action: 'approve' | 'reject', note: string | undefined): Promise<AdminResult> {
-  const res = await getPrisma().providerServiceImage.updateMany({
-    where: { id },
-    data: {
+export async function adminDecideImage(id: string, action: 'approve' | 'reject', note: string | undefined, reviewerId?: string): Promise<AdminResult> {
+  const res = await getPrisma().$transaction(async (tx) => {
+    const image = await tx.providerServiceImage.findUnique({ where: { id }, select: { offeringId: true } });
+    if (!image) return { count: 0 };
+    const updated = await tx.providerServiceImage.updateMany({ where: { id, approval: 'PENDING' }, data: {
       approval: action === 'approve' ? OfferingApproval.APPROVED : OfferingApproval.REJECTED,
       approvalNote: action === 'approve' ? null : note?.trim() || null,
-    },
+    } });
+    if (updated.count) await recordProviderServiceDecision(tx, image.offeringId, id, action, reviewerId, note);
+    return updated;
   });
   return res.count === 0 ? adminFail(404, 'NOT_FOUND', 'ছবি পাওয়া যায়নি।') : { ok: true };
 }

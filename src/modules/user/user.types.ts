@@ -5,7 +5,7 @@ export type PrismaStatus = PrismaUserStatus;
 
 export type CustomerUserRow = {
   id: string;
-  email: string;
+  email: string | null;
   phone: string | null;
   passwordHash: string;
   role: PrismaUserRole;

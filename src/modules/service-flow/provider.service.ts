@@ -10,6 +10,8 @@ export type ProviderRef = {
   providerId: string;
   userId: string;
   active: boolean;
+  status?: 'PENDING_VERIFICATION' | 'ACTIVE' | 'SUSPENDED' | 'REJECTED';
+  accountStatus?: string;
   displayName: string;
 };
 
@@ -18,22 +20,22 @@ export async function providerRefOf(kind: ProviderKind, providerId: string): Pro
   if (kind === 'DOCTOR') {
     const d = await prisma.doctorProfile.findUnique({
       where: { id: providerId },
-      select: { id: true, userId: true, providerStatus: true, displayName: true },
+      select: { id: true, userId: true, providerStatus: true, displayName: true, user: { select: { status: true } } },
     });
-    return d && { kind, providerId, userId: d.userId, active: d.providerStatus === 'ACTIVE', displayName: d.displayName ?? 'ডাক্তার' };
+    return d && { kind, providerId, userId: d.userId, status: d.providerStatus, accountStatus: d.user.status, active: d.providerStatus === 'ACTIVE', displayName: d.displayName ?? 'ডাক্তার' };
   }
   if (kind === 'AI_TECHNICIAN') {
     const t = await prisma.aiTechnicianProfile.findUnique({
       where: { id: providerId },
-      select: { id: true, userId: true, providerStatus: true },
+      select: { id: true, userId: true, providerStatus: true, user: { select: { status: true } } },
     });
-    return t && { kind, providerId, userId: t.userId, active: t.providerStatus === 'ACTIVE', displayName: 'এআই টেকনিশিয়ান' };
+    return t && { kind, providerId, userId: t.userId, status: t.providerStatus, accountStatus: t.user.status, active: t.providerStatus === 'ACTIVE', displayName: 'এআই টেকনিশিয়ান' };
   }
   const w = await prisma.healthWorkerProfile.findUnique({
     where: { id: providerId },
-    select: { id: true, userId: true, providerStatus: true, displayName: true },
+    select: { id: true, userId: true, providerStatus: true, displayName: true, user: { select: { status: true } } },
   });
-  return w && { kind, providerId, userId: w.userId, active: w.providerStatus === 'ACTIVE', displayName: w.displayName ?? 'স্বাস্থ্যকর্মী' };
+  return w && { kind, providerId, userId: w.userId, status: w.providerStatus, accountStatus: w.user.status, active: w.providerStatus === 'ACTIVE', displayName: w.displayName ?? 'স্বাস্থ্যকর্মী' };
 }
 
 /** The partner's provider profile(s) of the signed-in user. */

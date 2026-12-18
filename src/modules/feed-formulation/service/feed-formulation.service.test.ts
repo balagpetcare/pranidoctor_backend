@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { DRAFT_COEFFICIENTS, type FeedIngredientRecord, type MainPrice } from '../core/index.js';
-import { generateRationOptions, selectRation, type FeedStore, type RationRequestInput } from './feed-formulation.service.js';
+import { analyzeFarmRation, generateRationOptions, selectRation, type FeedStore, type RationRequestInput } from './feed-formulation.service.js';
 
 const rec = (code: string, o: Partial<FeedIngredientRecord> & { dmPercent: number }): FeedIngredientRecord => ({ ingredientCode: code, nameBn: code, ...o });
 const RECORDS: FeedIngredientRecord[] = [
@@ -26,6 +26,22 @@ const base: RationRequestInput = {
   ingredientCodes: ['BD_NAPIER_GRASS', 'BD_RICE_STRAW', 'BD_MAIZE_BROKEN', 'BD_MUSTARD_CAKE'],
   now: new Date('2026-11-09'),
 };
+
+describe('analyzeFarmRation', () => {
+  it('requires active coefficients and rejects unknown feeds', async () => {
+    const amounts = [{ code: 'BD_NAPIER_GRASS', asFedKgPerDay: 10 }];
+    expect(await analyzeFarmRation(store(null), base, amounts)).toMatchObject({ ok: false, reason: 'NO_ACTIVE_REQUIREMENT_SET' });
+    expect(await analyzeFarmRation(store(), base, [{ code: 'UNKNOWN', asFedKgPerDay: 1 }])).toMatchObject({ ok: false, reason: 'INVALID_INPUT' });
+  });
+  it('uses actual as-fed quantities and approved or private prices', async () => {
+    const r = await analyzeFarmRation(store(), { ...base, farmerPrices: { BD_NAPIER_GRASS: 5 } },
+      [{ code: 'BD_NAPIER_GRASS', asFedKgPerDay: 10 }]);
+    if (!r.ok) throw new Error('expected analysis');
+    expect(r.analysis.dmKgPerDay).toBe(2.2);
+    expect(r.analysis.marketCostTkPerDay).toBe(50);
+    expect(r.prices.sources.BD_NAPIER_GRASS).toBe('FARMER_PRIVATE');
+  });
+});
 
 describe('generateRationOptions', () => {
   it('refuses to produce numbers without an ACTIVE coefficient set', async () => {

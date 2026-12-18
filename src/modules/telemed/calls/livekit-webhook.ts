@@ -28,13 +28,13 @@ export async function verifyLiveKitWebhook(
   const token = auth.replace(/^Bearer\s+/i, '');
   let payload;
   try {
-    ({ payload } = await jwtVerify(token, new TextEncoder().encode(args.apiSecret), { issuer: args.apiKey, algorithms: ['HS256'] }));
+    ({ payload } = await jwtVerify(token, new TextEncoder().encode(args.apiSecret), { issuer: args.apiKey, algorithms: ['HS256'], requiredClaims: ['exp', 'sha256'] }));
   } catch {
     throw new WebhookVerificationError('invalid signature or issuer');
   }
   const expected = createHash('sha256').update(args.rawBody, 'utf8').digest('base64');
   if (payload.sha256 !== expected) throw new WebhookVerificationError('body hash mismatch');
   const body = JSON.parse(args.rawBody) as LiveKitWebhookEvent;
-  if (!body || typeof body.event !== 'string') throw new WebhookVerificationError('malformed event');
+  if (!body || typeof body.event !== 'string' || typeof body.id !== 'string' || !body.id) throw new WebhookVerificationError('malformed event');
   return body;
 }

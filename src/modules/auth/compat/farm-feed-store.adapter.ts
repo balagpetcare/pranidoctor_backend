@@ -6,6 +6,7 @@ import { getPrisma } from '../../../shared/database/prisma.js';
 import { Prisma } from '../../../generated/prisma/index.js';
 import { mixCoveredOnDate } from './feed-mix.adapter.js';
 import { loadGroupRations } from './feed-today.adapter.js';
+import { changedAnimalInputs } from '../../farm-ops/formula-eligibility.js';
 import { createPrismaFeedStore, listMainPriceRows } from '../../feed-formulation/service/feed-store.prisma.js';
 import { addToFarmFeedList, normalizeFarmFeedList, removeFromFarmFeedList, type FarmFeedListInput } from '../../feed-formulation/service/farm-feed-list.js';
 import { markFeedsRemoved, unmarkFeedsRemoved } from '../../feed-formulation/service/farm-feed-removed.js';
@@ -50,7 +51,7 @@ export async function loadSummary(customerId: string, horizonDays: number) {
   await loadFarmLibrary(customerId);
   const [stockRows, plans, ledgerRows, market, listRow, records] = await Promise.all([
     prisma.farmFeedStock.findMany({ where: { customerId } }),
-    prisma.feedRationPlan.findMany({ where: { customerId, status: 'ACTIVE', animalId: { not: null } }, select: { animalId: true, costBdtPerDay: true, ration: true } }),
+    prisma.feedRationPlan.findMany({ where: { customerId, status: 'ACTIVE', animalId: { not: null }, animal: { status: 'ACTIVE', deletedAt: null } }, select: { animalId: true, costBdtPerDay: true, ration: true, validFrom: true } }),
     prisma.farmFeedLedger.findMany({ where: { customerId, occurredOn: { gt: dateOf(addDays(today, -31)) } }, include: { stock: { select: { feedCode: true } } } }),
     listMainPriceRows(''),
     prisma.setting.findUnique({ where: { key: listKey(customerId) } }),
@@ -63,7 +64,9 @@ export async function loadSummary(customerId: string, horizonDays: number) {
   const inLibrary = new Set([...list.codes, ...list.custom.map((c) => c.code)]);
   const planRations: PlanRation[] = [];
   for (const p of plans) {
+    if (!p.animalId || (await changedAnimalInputs(customerId, [p.animalId], p.validFrom)).size) continue;
     const lines = (p.ration as { lines?: { code?: unknown; nameBn?: unknown; asFedKg?: unknown }[] } | null)?.lines ?? [];
+    if (lines.some((l) => typeof l.code !== 'string' || !(inLibrary.has(l.code) || isPdProductCode(l.code)))) continue;
     planRations.push({
       animalId: p.animalId as string,
       costBdtPerDay: Number(p.costBdtPerDay),
@@ -71,7 +74,7 @@ export async function loadSummary(customerId: string, horizonDays: number) {
     });
   }
   // The farm's saved group mixes are the rations now: an animal that is in a group mix is counted from its mix share, not from an older per-animal ration.
-  const groupRations = (await loadGroupRations(customerId)).map((r) => ({ ...r, lines: r.lines.filter((l) => inLibrary.has(l.code) || isPdProductCode(l.code)) }));
+  const groupRations = (await loadGroupRations(customerId)).filter((r) => r.lines.every((l) => inLibrary.has(l.code) || isPdProductCode(l.code)));
   const inGroups = new Set(groupRations.map((r) => r.animalId));
   const rationsUsed: PlanRation[] = [...planRations.filter((r) => !inGroups.has(r.animalId)), ...groupRations];
   const ledger: LedgerFact[] = ledgerRows.map((l) => ({ feedCode: l.stock.feedCode, kind: l.kind as LedgerKind, deltaKg: Number(l.deltaKg), totalTk: num(l.totalTk), occurredOn: isoOf(l.occurredOn) }));
@@ -294,7 +297,10 @@ export async function handleUseToday(request: Request): Promise<Response> {
   const hadNoRation = needs.size === 0;
   const prisma = getPrisma();
   // feedings the farmer already ticked off today have taken their share out of stock: only the rest of the day is left to take
-  const tickedRows = await prisma.farmFeedLedger.findMany({ where: { customerId, idempotencyKey: { startsWith: `slot:${date}:` } }, select: { deltaKg: true, stock: { select: { feedCode: true } } } });
+  const tickedRows = await prisma.farmFeedLedger.findMany({ where: { customerId, OR: [
+    { idempotencyKey: { startsWith: `slot:${date}:` } },
+    { idempotencyKey: { startsWith: 'slot:', contains: `:${date}:` } },
+  ] }, select: { deltaKg: true, stock: { select: { feedCode: true } } } });
   const tickedKg = new Map<string, number>();
   for (const r of tickedRows) tickedKg.set(r.stock.feedCode, (tickedKg.get(r.stock.feedCode) ?? 0) - Number(r.deltaKg));
   for (const [code, kg] of await mixCoveredOnDate(customerId, date)) tickedKg.set(code, (tickedKg.get(code) ?? 0) + kg);

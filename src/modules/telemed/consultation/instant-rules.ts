@@ -3,7 +3,7 @@
  *
  * Business rules (owner decisions, 2026-12-12):
  * - The customer pays first. Call access opens right after the payment is captured.
- * - The doctor must answer within the response window (default 15 min). Otherwise the
+ * - The doctor must answer within the response window (10 min). Otherwise the
  *   consultation expires and the full amount is credited to the customer's wallet.
  * - Refunds never go back through the payment gateway. Wallet credit only.
  * - Animal is optional. If given, it must belong to the customer who books the consultation.
@@ -21,12 +21,11 @@ export type InstantIntakeInput = {
   animalOwnerUserId: string | null;
 };
 
-export type IntakeError = 'PROBLEM_REQUIRED' | 'PROBLEM_TOO_LONG' | 'ANIMAL_NOT_OWNED';
+export type IntakeError = 'PROBLEM_TOO_LONG' | 'ANIMAL_NOT_OWNED';
 
 /** Returns the first intake error, or null when the request is valid. */
 export function validateInstantIntake(input: InstantIntakeInput): IntakeError | null {
   const text = input.problem.trim();
-  if (text.length === 0) return 'PROBLEM_REQUIRED';
   if (text.length > INSTANT_PROBLEM_MAX_LENGTH) return 'PROBLEM_TOO_LONG';
   if (input.animalId !== null && input.animalOwnerUserId !== input.patientUserId) return 'ANIMAL_NOT_OWNED';
   return null;

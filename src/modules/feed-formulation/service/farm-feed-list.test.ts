@@ -35,6 +35,11 @@ describe('normalizeFarmFeedList', () => {
     const n = normalizeFarmFeedList({ codes: ['BD_MAIZE_BROKEN'], prices: { BD_MAIZE_BROKEN: 41, BD_RICE_STRAW: 9, BD_MUSTARD_CAKE: -3 } }, KNOWN);
     expect(n.prices).toEqual({ BD_MAIZE_BROKEN: 41 });
   });
+  it('retains unavailable feeds as catalogue entries and drops stray flags', () => {
+    const n = normalizeFarmFeedList({ codes: ['BD_RICE_STRAW'], unavailable: ['BD_RICE_STRAW', 'GHOST'] }, KNOWN);
+    expect(n.codes).toEqual(['BD_RICE_STRAW']);
+    expect(n.unavailable).toEqual(['BD_RICE_STRAW']);
+  });
   it('is idempotent', () => {
     const once = normalizeFarmFeedList({ codes: ['BD_RICE_STRAW'], custom: [goodCustom], own: ['CUSTOM_1'], prices: {} }, KNOWN);
     expect(normalizeFarmFeedList(once, KNOWN)).toEqual(once);

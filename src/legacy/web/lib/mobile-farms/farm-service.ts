@@ -187,8 +187,10 @@ export async function ensureSiteForCustomer(
 ) {
   const existing = await prisma.farmSite.findUnique({ where: { customerId } });
   if (existing) return existing;
-  return prisma.farmSite.create({
-    data: {
+  return prisma.farmSite.upsert({
+    where: { customerId },
+    update: {},
+    create: {
       customerId,
       name: seed.name,
       coverPhotoUrl: seed.coverPhotoUrl ?? null,
@@ -201,6 +203,11 @@ export async function ensureSiteForCustomer(
       line1: seed.line1 ?? null,
       locationLabel: seed.locationLabel ?? null,
     },
+  }).catch(async (error: unknown) => {
+    if ((error as { code?: string })?.code === "P2002") {
+      return prisma.farmSite.findUniqueOrThrow({ where: { customerId } });
+    }
+    throw error;
   });
 }
 
@@ -232,8 +239,10 @@ export async function updateFarmForCustomer(
   if (body.name !== undefined) data.name = body.name;
   if (body.type !== undefined) {
     await assertValidFarmSelection(body.type, body.subType);
-    if (body.type !== existing.type) {
+    if (body.type !== existing.type || (body.subType ?? null) !== existing.subType) {
       await assertNoActiveFarmOfType(customerId, body.type, body.subType ?? null, id);
+    }
+    if (body.type !== existing.type) {
       // Animals already in this farm must still fit the new farm type.
       const misfit = await prisma.animal.count({
         where: {

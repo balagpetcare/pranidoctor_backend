@@ -24,6 +24,7 @@ import { authRequestContext, recordAuthAuditFireAndForget } from '../auth-audit.
 import { AUTH_CHANNELS } from '../identity-core.js';
 import { getRefreshTokenService } from '../refresh-token.service.js';
 import { getIdentityAuthService } from '../identity-auth.service.js';
+import { assertJwtSessionActive } from '../session-guard.helper.js';
 
 const otpRequestSchema = z.object({ phone: z.string().min(8).max(32) }).strict();
 const otpVerifySchema = z
@@ -68,9 +69,9 @@ const loginSchema = z
 const registerSchema = z
   .object({
     name: z.string().min(1).max(120),
-    mobile: z.string().min(8).max(32),
+    mobile: z.union([z.string().min(8).max(32), z.literal('')]).optional(),
     email: z.union([z.string().email().max(200), z.literal('')]).optional(),
-    password: z.string().min(6).max(200),
+    password: z.string().min(8).max(200),
   })
   .strict();
 
@@ -316,17 +317,18 @@ export async function handleMobileRegister(request: Request): Promise<Response> 
 
   const parsed = registerSchema.safeParse(json);
   if (!parsed.success) {
+    const weakPassword = parsed.error.issues.some(issue =>
+      issue.path[0] === 'password' && issue.code === 'too_small');
     return authJsonError(request, 'VALIDATION_ERROR', 422, {
-      messageKey: 'VALIDATION_ERROR',
+      messageKey: weakPassword ? 'CRED_VALIDATION_PASSWORD' : 'VALIDATION_ERROR',
       details: parsed.error.flatten(),
     });
   }
 
-  const emailRaw = parsed.data.email;
   const result = await registerCustomerWithPassword({
     name: parsed.data.name,
-    rawMobile: parsed.data.mobile,
-    rawEmail: emailRaw === '' ? undefined : emailRaw,
+    rawMobile: parsed.data.mobile || undefined,
+    rawEmail: parsed.data.email === '' ? undefined : parsed.data.email,
     password: parsed.data.password,
   });
   if (!result.ok) {
@@ -381,7 +383,7 @@ export async function handleMobileLogout(request: Request): Promise<Response> {
   }
 
   const payload = await verifyMobileJwt(token);
-  if (!payload?.sub) {
+  if (!payload?.sub || await assertJwtSessionActive(payload, AUTH_CHANNELS.mobile) === 'revoked') {
     return authJsonError(request, 'UNAUTHORIZED', 401, { messageKey: 'UNAUTHORIZED' });
   }
 

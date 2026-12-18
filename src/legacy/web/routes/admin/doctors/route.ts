@@ -1,4 +1,4 @@
-import { requireAdminPanelApiAccess } from "@/lib/admin-auth/api-guard";
+import { requireAdminPanelApiAccess, requireAdminApiActor } from "@/lib/admin-auth/api-guard";
 import {
   adminCreateDoctor,
   adminListDoctors,
@@ -41,8 +41,9 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
-  const authError = await requireAdminPanelApiAccess();
-  if (authError) return authError;
+  const auth = await requireAdminApiActor(request);
+  if (!auth.ok) return auth.response;
+  if (auth.actor.role !== "ADMIN" && auth.actor.role !== "SUPER_ADMIN") return jsonError("FORBIDDEN", "Admin access required", 403);
 
   let json: unknown;
   try {
@@ -62,7 +63,7 @@ export async function POST(request: Request) {
   }
 
   try {
-    const doctor = await adminCreateDoctor(parsed.data);
+    const doctor = await adminCreateDoctor(parsed.data, auth.actor);
     return jsonOk({ doctor }, { status: 201 });
   } catch (e) {
     const mapped = doctorMutationErrorResponse(e);

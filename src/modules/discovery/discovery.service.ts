@@ -1,5 +1,7 @@
 import { ForbiddenError, NotFoundError } from '../../shared/errors/index.js';
+import { getPrisma } from '../../shared/database/prisma.js';
 import type { ModuleService } from '../../shared/module/module.types.js';
+import { setToggle } from '../service-flow/presence.service.js';
 
 import { resolveAreaContext, type AreaContext } from './discovery.areas.js';
 import { cachedFetch, discoveryCacheKey } from './discovery.cache.js';
@@ -160,7 +162,14 @@ export class DiscoveryService implements ModuleService {
       );
     }
 
-    await Promise.all(eligible.map((p) => this.repository.upsertPresence(p.kind, p.id, online)));
-    return { online, profiles: eligible.map((p) => ({ kind: p.kind, id: p.id })) };
+    const result = await setToggle(userId, online);
+    if (!result.ok) throw new ForbiddenError(result.code, result.message);
+    const allowed = online ? await getPrisma().providerPresence.findMany({
+      where: { OR: eligible.map((p) => ({ kind: p.kind, providerId: p.id })), adminOnlineAllowed: true },
+      select: { kind: true, providerId: true },
+    }) : null;
+    return { online, profiles: eligible
+      .filter((p) => !allowed || allowed.some((a) => a.kind === p.kind && a.providerId === p.id))
+      .map((p) => ({ kind: p.kind, id: p.id })) };
   }
 }

@@ -4,6 +4,7 @@
  * Dev header auth is used only outside production.
  */
 import { randomUUID } from 'node:crypto';
+import { createTelemedOverviewRouter } from '../admin/overview.routes.js';
 
 import express, { type Request, type Router } from 'express';
 
@@ -22,25 +23,25 @@ import {
 } from './consultation-lookup.js';
 import { EpsGatewayAdapter, FakeGatewayAdapter, type PaymentGatewayAdapter } from '../payments/gateway.js';
 import { EpsGateway, readEpsConfig } from '../payments/eps-gateway.js';
+import { WalletTopUpService } from '../payments/wallet-topup.js';
 import { PrismaAnimalDirectory, PrismaDoctorDirectory, WalletRefundPort, readResponseWindowSeconds } from '../consultation/instant-adapters.js';
 import { PrismaInstantStore } from '../consultation/prisma-instant-store.js';
 import { InstantConsultationService } from '../consultation/instant-service.js';
 import { createInstantRouter } from '../consultation/instant.routes.js';
 import { ChatService } from '../chat/chat-service.js';
+import { chatMaySend } from '../chat/chat-follow-up-policy.js';
+import { createConsultationReviewRouter } from '../chat/consultation-review.routes.js';
+import { createSessionInboxRouter } from '../chat/session-inbox.routes.js';
+import { createDirectRouter, DirectConsultationLookup } from '../chat/direct-threads.js';
+import { createAppointmentsRouter } from '../appointments/appointments.routes.js';
+import { sweepAppointmentAlerts } from '../appointments/appointment-alerts.js';
+import { reconcileScheduledPayments } from '../appointments/payment-reconciliation.js';
 import { getDeviceService } from '../../auth/device.service.js';
 import { sendChatPushToUser, sendDataPushToUser } from '../../push/fcm.service.js';
 import { PrismaChatStore } from '../chat/prisma-chat-store.js';
 import { createChatRouter, type ChatDirectory } from '../chat/chat.routes.js';
 import { ServiceCareService } from '../service-care/service-care.js';
 import { createServiceCareRouter } from '../service-care/service-care.routes.js';
-
-function isFormAnswer(text: string | null | undefined): boolean {
-  try {
-    return (JSON.parse(text ?? '{}') as { kind?: string }).kind === 'ANSWER';
-  } catch {
-    return false;
-  }
-}
 
 function headersOf(req: Request): Headers {
   const h = new Headers();
@@ -70,7 +71,7 @@ function chooseGateway(isProd: boolean): PaymentGatewayAdapter {
     return new EpsGateway(eps, {
       customerLookup: async (userId) => {
         const u = await getPrisma().user.findUnique({ where: { id: userId }, select: { email: true, phone: true } });
-        return u ? { email: u.email, ...(u.phone ? { phone: u.phone } : {}) } : null;
+        return u ? { ...(u.email ? { email: u.email } : {}), ...(u.phone ? { phone: u.phone } : {}) } : null;
       },
     });
   }
@@ -79,6 +80,12 @@ function chooseGateway(isProd: boolean): PaymentGatewayAdapter {
 
 /** Display names (doctor display name, customer display name) and consultation states for the chat inbox. */
 class PrismaChatDirectory implements ChatDirectory {
+  async doctorProfileIds(userIds: string[]): Promise<Record<string, string>> {
+    if (!userIds.length) return {};
+    const rows = await getPrisma().doctorProfile.findMany({ where: { userId: { in: userIds } }, select: { id: true, userId: true } });
+    return Object.fromEntries(rows.map(row => [row.userId, row.id]));
+  }
+
   async names(userIds: string[]): Promise<Record<string, string>> {
     if (userIds.length === 0) return {};
     const prisma = getPrisma();
@@ -282,14 +289,27 @@ function mountChatPeerControls(router: Router, authUserId: (req: Request) => Pro
   });
 }
 
-/** Returns null when LiveKit is not configured, so the rest of the server still starts. */
+/** Profiles remain available when the calling service is not configured. */
 export function createTelemedRouter(): Router | null {
   const cfg = readCallConfig();
-  if (!cfg) return null;
   const isProd = process.env.NODE_ENV === 'production';
+  const gateway = chooseGateway(isProd);
+  const topUps = new WalletTopUpService(gateway);
+  const instant = new InstantConsultationService({
+    store: new PrismaInstantStore(),
+    gateway,
+    wallet: new WalletRefundPort(),
+    doctors: new PrismaDoctorDirectory(),
+    animals: new PrismaAnimalDirectory(),
+    responseWindowSeconds: readResponseWindowSeconds,
+    now: () => new Date(),
+    newMerchantTransactionId: () => `PD${Date.now().toString(36)}${randomUUID().replace(/-/g, '').slice(0, 10)}`.toUpperCase(),
+  });
+  const authUserId = async (req: Request) => (await bearerUserId(req)) ?? devAuthUserId(req);
+  const router = express.Router();
   const consultations = new CompositeConsultationLookup(
     new InMemoryConsultationLookup(),
-    new FirstMatchLookup([new TelemedConsultationLookup(), new ServiceRequestConsultationLookup()]),
+    new FirstMatchLookup([new DirectConsultationLookup(), new TelemedConsultationLookup(), new ServiceRequestConsultationLookup()]),
   );
   const directory = new PrismaChatDirectory();
   // A new chat message also reaches the other person's phone when the app is closed or the phone is locked.
@@ -303,100 +323,128 @@ export function createTelemedRouter(): Router | null {
       const to = m.senderUserId === c.patientUserId ? c.doctorUserId : c.patientUserId;
       // Muted or blocked: the message still sends and stays in the conversation, it just doesn't alert.
       if (await shouldSuppressChatPush(to, m.senderUserId)) return;
-      const names = await directory.names([m.senderUserId]);
-      const body = m.type === 'TEXT' ? (m.text ?? '') : m.type === 'RX' ? 'প্রেসক্রিপশন পাঠিয়েছেন' : m.type === 'FORM' ? (isFormAnswer(m.text) ? 'প্রশ্নপত্রের উত্তর দিয়েছেন' : 'প্রশ্নপত্র পাঠিয়েছেন') : m.type === 'IMAGE' ? 'ছবি পাঠিয়েছেন' : m.type === 'VIDEO' ? 'ভিডিও পাঠিয়েছেন' : 'ফাইল পাঠিয়েছেন';
+      // Keep consultation content and participant names off the lock screen.
+      const body = 'নতুন বার্তা এসেছে। দেখতে অ্যাপ খুলুন।';
       await sendChatPushToUser(
         to,
-        { title: names[m.senderUserId] ?? 'প্রাণী ডাক্তার', body: body.slice(0, 140), data: { type: 'chat_message', conversationId: c.id, consultationId: c.consultationId } },
+        { title: 'প্রাণী ডাক্তার', body, data: { type: 'chat_message', conversationId: c.id, consultationId: c.consultationId } },
         `chat_${c.id}`,
       );
     },
-    async (conversationId) => {
-      const row = await getPrisma().telemedConversation.findUnique({ where: { id: conversationId }, select: { closesAt: true } });
-      return row?.closesAt != null && row.closesAt.getTime() <= Date.now();
+    async (conversationId, userId) => {
+      const row = await getPrisma().telemedConversation.findUnique({ where: { id: conversationId },
+        select: { closesAt: true, serviceRequestId: true, doctorUserId: true } });
+      if (!row) return true;
+      const ref = await consultations.get(row.serviceRequestId);
+      if (!ref) return true;
+      const now = new Date();
+      const isDoctor = row.doctorUserId === userId;
+      // Settlement can also follow a no-show. Follow-up requires a completed telemedicine consultation.
+      const completed = ['COMPLETED', 'SETTLEMENT_ELIGIBLE', 'SETTLED'].includes(ref.status)
+        ? await getPrisma().telemedConsultation.findUnique({ where: { id: row.serviceRequestId }, select: { completedAt: true } }) : null;
+      const status = completed?.completedAt ? 'COMPLETED' : ref.status;
+      let hasDoctorFollowUp = false;
+      if (completed?.completedAt && !isDoctor && (!row.closesAt || row.closesAt <= now)) {
+        const cutoff = row.closesAt ?? completed.completedAt;
+        if (cutoff) hasDoctorFollowUp = !!await getPrisma().telemedMessage.findFirst({
+          where: { conversationId, senderUserId: row.doctorUserId, createdAt: { gte: cutoff }, type: { in: ['TEXT', 'IMAGE', 'VIDEO', 'FILE'] } },
+          select: { id: true },
+        });
+      }
+      return !chatMaySend({ status, closesAt: row.closesAt, now, isDoctor: isDoctor && !!completed?.completedAt, hasDoctorFollowUp });
     },
   );
   // When a call finishes (ended, missed, rejected, cancelled, failed) a record goes into the consultation chat.
-  const service = new CallService(
-    new PrismaCallStore(),
-    cfg,
-    () => randomUUID().replace(/-/g, '').slice(0, 20),
-    () => new Date(),
-    async (call) => {
-      // Stops the ringing on the other phone when the caller gave up (or the call otherwise ended).
-      const callee = call.initiatedByUserId === call.patientUserId ? call.doctorUserId : call.patientUserId;
-      await sendDataPushToUser(callee, { type: 'call_ended', callId: call.id, consultationId: call.consultationId, status: call.status }, 30);
-      await chat.postCallLog({
-        consultationId: call.consultationId,
-        callId: call.id,
-        initiatedByUserId: call.initiatedByUserId,
-        mode: call.mode,
-        status: call.status,
-        startedAt: call.ringStartedAt,
-        durationSeconds: call.durationSeconds,
-      });
-    },
-    async (call) => {
-      const callee = call.initiatedByUserId === call.patientUserId ? call.doctorUserId : call.patientUserId;
-      const names = await directory.names([call.initiatedByUserId]);
-      const avatars = await directory.avatars([call.initiatedByUserId]);
-      const callerIsDoctor = call.initiatedByUserId === call.doctorUserId;
-      // "<নাম> (ডাক্তার)" for a doctor caller, the plain name for a patient-side caller;
-      // the role word alone when no name is known yet (mirrors CallPeer.title in the apps).
-      const callerDoctorName = (names[call.initiatedByUserId] ?? '').trim();
-      const callerName = callerIsDoctor
-        ? (callerDoctorName ? `${callerDoctorName} (ডাক্তার)` : 'ডাক্তার')
-        : (names[call.initiatedByUserId] ?? 'রোগীর পক্ষ');
-      await sendDataPushToUser(callee, {
-        type: 'incoming_call',
-        callId: call.id,
-        consultationId: call.consultationId,
-        mode: call.mode,
-        callerName,
-        callerAvatar: avatars[call.initiatedByUserId] ?? '',
-        ringSeconds: String(Number(process.env.TELEMED_RING_TIMEOUT_SECONDS ?? 30)),
-      });
-    },
-  );
-  const ringTimeout = Number(process.env.TELEMED_RING_TIMEOUT_SECONDS ?? 30);
-  // A call nobody has looked at for this long (both apps gone) is closed so it cannot block new calls.
-  const staleCallSeconds = Number(process.env.TELEMED_CALL_STALE_SECONDS ?? 40);
-  const sweep = setInterval(() => {
-    service.sweepRinging(ringTimeout).catch(() => undefined);
-    service.sweepStale(staleCallSeconds).catch(() => undefined);
-  }, 5000);
-  sweep.unref();
-  const authUserId = async (req: Request) => (await bearerUserId(req)) ?? devAuthUserId(req);
-  const callRouter = createCallRouter({
-    callService: service,
-    consultations,
-    authUserId,
-    livekit: cfg,
-    tokenTtlSeconds: 600,
-    displayName: (userId) => `user_${userId.slice(-6)}`,
-    peers: async (userIds) => {
-      const [names, avatars] = await Promise.all([directory.names(userIds), directory.avatars(userIds)]);
-      return Object.fromEntries(userIds.map((id) => [id, { name: names[id] ?? null, avatarUrl: avatars[id] ?? null }]));
-    },
-    devRoutes: !isProd,
-  });
+  // Messaging and bookings remain available when the calling provider is not configured.
+  if (cfg) {
+    const configuredRingSeconds = Number(process.env.TELEMED_RING_TIMEOUT_SECONDS ?? 30);
+    const ringTimeout = Number.isFinite(configuredRingSeconds)
+      ? Math.max(1, Math.min(120, Math.floor(configuredRingSeconds))) : 30;
+    const service = new CallService(
+      new PrismaCallStore(),
+      cfg,
+      () => randomUUID().replace(/-/g, '').slice(0, 20),
+      () => new Date(),
+      async (call) => {
+        // Stops the ringing on the other phone when the caller gave up (or the call otherwise ended).
+        const callee = call.initiatedByUserId === call.patientUserId ? call.doctorUserId : call.patientUserId;
+        await sendDataPushToUser(callee, { type: 'call_ended', callId: call.id, consultationId: call.consultationId, status: call.status }, 30);
+        await chat.postCallLog({
+          consultationId: call.consultationId,
+          callId: call.id,
+          initiatedByUserId: call.initiatedByUserId,
+          mode: call.mode,
+          status: call.status,
+          startedAt: call.ringStartedAt,
+          durationSeconds: call.durationSeconds,
+        });
+      },
+      async (call) => {
+        const callee = call.initiatedByUserId === call.patientUserId ? call.doctorUserId : call.patientUserId;
+        const names = await directory.names([call.initiatedByUserId]);
+        const avatars = await directory.avatars([call.initiatedByUserId]);
+        const callerIsDoctor = call.initiatedByUserId === call.doctorUserId;
+        // "<নাম> (ডাক্তার)" for a doctor caller, the plain name for a patient-side caller;
+        // the role word alone when no name is known yet (mirrors CallPeer.title in the apps).
+        const callerDoctorName = (names[call.initiatedByUserId] ?? '').trim();
+        const callerName = callerIsDoctor
+          ? (callerDoctorName ? `${callerDoctorName} (ডাক্তার)` : 'ডাক্তার')
+          : (names[call.initiatedByUserId] ?? 'রোগীর পক্ষ');
+        await sendDataPushToUser(callee, {
+          type: 'incoming_call',
+          callId: call.id,
+          consultationId: call.consultationId,
+          mode: call.mode,
+          callerName,
+          callerAvatar: avatars[call.initiatedByUserId] ?? '',
+          ringSeconds: String(ringTimeout),
+          expiresAt: new Date(call.ringStartedAt.getTime() + ringTimeout * 1000).toISOString(),
+        }, ringTimeout);
+      },
+    );
+    // A call nobody has looked at for this long (both apps gone) is closed so it cannot block new calls.
+    const staleCallSeconds = Number(process.env.TELEMED_CALL_STALE_SECONDS ?? 40);
+    const sweep = setInterval(() => {
+      service.sweepRinging(ringTimeout).catch(() => undefined);
+      service.sweepStale(staleCallSeconds).catch(() => undefined);
+    }, 5000);
+    sweep.unref();
+    const callRouter = createCallRouter({
+      callService: service,
+      consultations,
+      authUserId,
+      livekit: cfg,
+      tokenTtlSeconds: 120,
+      displayName: (userId) => `user_${userId.slice(-6)}`,
+      peers: async (userIds) => {
+        const [names, avatars] = await Promise.all([directory.names(userIds), directory.avatars(userIds)]);
+        return Object.fromEntries(userIds.map((id) => [id, { name: names[id] ?? null, avatarUrl: avatars[id] ?? null }]));
+      },
+      devRoutes: !isProd,
+    });
+    router.use(callRouter);
+  }
 
-  const instant = new InstantConsultationService({
-    store: new PrismaInstantStore(),
-    gateway: chooseGateway(isProd),
-    wallet: new WalletRefundPort(),
-    doctors: new PrismaDoctorDirectory(),
-    animals: new PrismaAnimalDirectory(),
-    responseWindowSeconds: readResponseWindowSeconds,
-    now: () => new Date(),
-    newMerchantTransactionId: () => `PD${Date.now().toString(36)}${randomUUID().replace(/-/g, '').slice(0, 10)}`.toUpperCase(),
-  });
   const expirySweep = setInterval(() => {
     instant.sweepExpired().catch(() => undefined);
   }, 10_000);
   expirySweep.unref();
+  let alertSweepRunning = false;
+  const alertSweep = setInterval(() => {
+    if (alertSweepRunning) return;
+    alertSweepRunning = true;
+    void sweepAppointmentAlerts().catch(() => undefined).finally(() => { alertSweepRunning = false; });
+  }, 5000);
+  alertSweep.unref();
+  let paymentSweepRunning = false;
+  const paymentSweep = setInterval(() => {
+    if (paymentSweepRunning) return;
+    paymentSweepRunning = true;
+    void reconcileScheduledPayments(instant).catch(() => undefined).finally(() => { paymentSweepRunning = false; });
+    void topUps.reconcile().catch(() => undefined);
+  }, 30_000);
+  paymentSweep.unref();
 
-  const router = express.Router();
   // The phone registers its push address here (both apps, any role) so calls and messages can reach a locked phone.
   router.post('/push/register', express.json(), async (req, res) => {
     try {
@@ -414,23 +462,55 @@ export function createTelemedRouter(): Router | null {
       }
       const platform = typeof b.platform === 'string' ? b.platform.toLowerCase().slice(0, 16) : undefined;
       const appVersion = typeof b.appVersion === 'string' ? b.appVersion.slice(0, 32) : undefined;
+      // A shared phone may sign in as another user. Remove the old association.
+      await getPrisma().userDevice.updateMany({
+        where: { pushToken, userId: { not: userId } },
+        data: { pushToken: null, revokedAt: new Date() },
+      });
       await getDeviceService().registerOrUpdate({ userId, deviceKey, pushToken, platform, appVersion });
       res.status(204).end();
     } catch {
       res.status(500).json({ error: 'INTERNAL', message: 'Could not register the device' });
     }
   });
-  router.use(callRouter);
+  router.post('/push/unregister', express.json(), async (req, res) => {
+    try {
+      const userId = await authUserId(req);
+      if (!userId) { res.status(401).json({ error: 'UNAUTHORIZED' }); return; }
+      const deviceKey = req.body?.deviceKey;
+      if (typeof deviceKey !== 'string' || !deviceKey || deviceKey.length > 128) {
+        res.status(400).json({ error: 'INVALID_BODY' }); return;
+      }
+      await getPrisma().userDevice.updateMany({
+        where: { userId, deviceKey }, data: { pushToken: null, revokedAt: new Date() },
+      });
+      res.status(204).end();
+    } catch { res.status(500).json({ error: 'INTERNAL' }); }
+  });
+  router.use(createAppointmentsRouter({ authUserId, gateway, instant, callsConfigured: !!cfg }));
   router.use(
     createInstantRouter({
       service: instant,
+      topUps,
       authUserId,
+      peerNames: (ids) => directory.names(ids),
+      doctorProfileIds: (ids) => directory.doctorProfileIds(ids),
       debugAwaitingCount: () => getPrisma().telemedConsultation.count({ where: { status: 'AWAITING_DOCTOR', respondBy: { gt: new Date() } } }),
       resolveDoctorUserId: async (profileId) =>
         (await getPrisma().doctorProfile.findUnique({ where: { id: profileId }, select: { userId: true } }))?.userId ?? null,
     }),
   );
-  router.use(createChatRouter({ chat, authUserId, directory }));
+  router.use(createDirectRouter({
+    auth: authUserId,
+    names: (ids) => directory.names(ids),
+    notify: async (userId, threadId) => {
+      await sendDataPushToUser(userId, { type: 'direct_request', threadId }, 60);
+    },
+  }));
+  router.use(createChatRouter({ chat, authUserId, directory, callsConfigured: !!cfg }));
+  router.use(createTelemedOverviewRouter());
+  router.use(createSessionInboxRouter(authUserId, directory));
+  router.use(createConsultationReviewRouter(authUserId));
   router.use(createServiceCareRouter({ care: new ServiceCareService(consultations, chat), authUserId }));
   mountChatPeerControls(router, authUserId);
   return router;

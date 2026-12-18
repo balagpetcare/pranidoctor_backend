@@ -194,7 +194,8 @@ export class EpsGateway implements PaymentGatewayAdapter {
       },
     );
     if (!r.RedirectURL) throw new EpsGatewayError(r.ErrorMessage ?? 'EPS did not return a payment page', r.ErrorCode ?? null);
-    return { redirectUrl: r.RedirectURL.replace(/\s+/g, ''), ...(r.TransactionId ? { gatewayTransactionId: r.TransactionId } : {}) };
+    return { redirectUrl: r.RedirectURL.replace(/\s+/g, ''), returnUrl: back('success'),
+      ...(r.TransactionId ? { gatewayTransactionId: r.TransactionId } : {}) };
   }
 
   async verify(merchantTransactionId: string): Promise<VerifyResult> {
@@ -211,7 +212,7 @@ export class EpsGateway implements PaymentGatewayAdapter {
       amountPoisha = 0n;
     }
     return {
-      merchantTransactionId,
+      merchantTransactionId: r.MerchantTransactionId ?? merchantTransactionId,
       status: mapEpsStatus(r.Status),
       amountPoisha,
       currency: 'BDT',

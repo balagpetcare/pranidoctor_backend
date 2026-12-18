@@ -336,15 +336,21 @@ export class ServiceCareService {
     } catch {
       // Out-of-range stored value: fall back to the default.
     }
-    const moved = await prisma.telemedConsultation.updateMany({
-      where: { id: consultationId, doctorUserId, status: 'IN_PROGRESS' },
-      data: { status: 'COMPLETED', completedAt: now, disputeWindowEndsAt: new Date(now.getTime() + disputeHours * 3_600_000) },
-    });
-    if (moved.count === 1) {
-      await prisma.telemedConsultationEvent.create({
-        data: { consultationId, fromStatus: 'IN_PROGRESS', toStatus: 'COMPLETED', actorUserId: doctorUserId, reason: 'service completed by doctor' },
+    await prisma.$transaction(async tx => {
+      const moved = await tx.telemedConsultation.updateMany({
+        where: { id: consultationId, doctorUserId, status: 'IN_PROGRESS' },
+        data: { status: 'COMPLETED', completedAt: now, disputeWindowEndsAt: new Date(now.getTime() + disputeHours * 3_600_000) },
       });
-    }
+      if (moved.count === 1) {
+        await tx.providerPresence.updateMany({
+          where: { kind: 'DOCTOR', activeEmergencyRequestId: `telemed:${consultationId}` },
+          data: { activeEmergencyRequestId: null },
+        });
+        await tx.telemedConsultationEvent.create({
+          data: { consultationId, fromStatus: 'IN_PROGRESS', toStatus: 'COMPLETED', actorUserId: doctorUserId, reason: 'service completed by doctor' },
+        });
+      }
+    });
   }
 
   async listForConsultation(consultationId: string, userId: string) {

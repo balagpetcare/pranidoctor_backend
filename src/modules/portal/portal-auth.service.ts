@@ -259,7 +259,7 @@ export class PortalAuthService {
     const o = m.organization;
     return {
       userId: user.id,
-      email: user.email,
+      email: user.email ?? '',
       displayName: null,
       organization: {
         id: o.id,

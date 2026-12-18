@@ -1,7 +1,8 @@
 import bcrypt from "bcryptjs";
 
-import { Prisma, UserRole, UserStatus } from "@/generated/prisma/client";
+import { UserRole, UserStatus } from "@/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
+import { isUniqueConstraintError } from "../../../../shared/database/prisma-errors.js";
 
 import { CRED_MSG } from "./customer-credentials-messages.js";
 import { normalizeBdMobilePhone } from "./phone.js";
@@ -17,9 +18,6 @@ export type CredentialFailure = {
 
 export type CredentialSuccess = { ok: true; userId: string };
 
-function syntheticRegisterEmail(normalizedPhone880: string): string {
-  return `${normalizedPhone880.replace(/\+/g, "")}${INTERNAL_REGISTER_DOMAIN}`;
-}
 
 function isReservedInternalEmail(email: string): boolean {
   const e = email.toLowerCase();
@@ -31,7 +29,7 @@ function isReservedInternalEmail(email: string): boolean {
 
 export async function registerCustomerWithPassword(params: {
   name: string;
-  rawMobile: string;
+  rawMobile: string | null | undefined;
   rawEmail: string | null | undefined;
   password: string;
 }): Promise<CredentialSuccess | CredentialFailure> {
@@ -45,8 +43,9 @@ export async function registerCustomerWithPassword(params: {
     };
   }
 
-  const normalizedPhone = normalizeBdMobilePhone(params.rawMobile);
-  if (!normalizedPhone) {
+  const rawMobile = params.rawMobile?.trim() ?? "";
+  const normalizedPhone = rawMobile ? normalizeBdMobilePhone(rawMobile) : null;
+  if (rawMobile && !normalizedPhone) {
     return {
       ok: false,
       httpStatus: 422,
@@ -55,7 +54,7 @@ export async function registerCustomerWithPassword(params: {
     };
   }
 
-  if (params.password.length < 6) {
+  if (params.password.length < 8) {
     return {
       ok: false,
       httpStatus: 422,
@@ -64,35 +63,39 @@ export async function registerCustomerWithPassword(params: {
     };
   }
 
-  let emailToStore: string;
+  let emailToStore: string | null;
   const trimmedEmail = params.rawEmail?.trim() ?? "";
   if (trimmedEmail.length > 0) {
     const lower = trimmedEmail.toLowerCase();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(lower)) {
-      return {
-        ok: false,
-        httpStatus: 422,
-        code: "VALIDATION_ERROR",
-        message: CRED_MSG.validationEmail,
-      };
+      return { ok: false, httpStatus: 422, code: "VALIDATION_ERROR", message: CRED_MSG.validationEmail };
     }
     if (isReservedInternalEmail(lower)) {
-      return {
-        ok: false,
-        httpStatus: 422,
-        code: "VALIDATION_ERROR",
-        message: CRED_MSG.validationEmail,
-      };
+      return { ok: false, httpStatus: 422, code: "VALIDATION_ERROR", message: CRED_MSG.validationEmail };
     }
     emailToStore = lower;
   } else {
-    emailToStore = syntheticRegisterEmail(normalizedPhone);
+    emailToStore = null;
   }
 
-  const existingPhone = await prisma.user.findFirst({
+  if (!emailToStore && !normalizedPhone) {
+    return {
+      ok: false,
+      httpStatus: 422,
+      code: "VALIDATION_ERROR",
+      message: CRED_MSG.validationIdentifier,
+    };
+  }
+
+  // The deployed User.email column can still be NOT NULL. Reserve the existing
+  // internal registration domain for phone-only accounts and never expose it.
+  const storedEmail = emailToStore ??
+    (normalizedPhone ? `${normalizedPhone}${INTERNAL_REGISTER_DOMAIN}` : null);
+
+  const existingPhone = normalizedPhone ? await prisma.user.findFirst({
     where: { phone: normalizedPhone },
     select: { id: true },
-  });
+  }) : null;
   if (existingPhone) {
     return {
       ok: false,
@@ -102,16 +105,16 @@ export async function registerCustomerWithPassword(params: {
     };
   }
 
-  const existingEmail = await prisma.user.findFirst({
-    where: { email: emailToStore },
+  const existingEmail = storedEmail ? await prisma.user.findFirst({
+    where: { email: storedEmail },
     select: { id: true },
-  });
+  }) : null;
   if (existingEmail) {
     return {
       ok: false,
       httpStatus: 409,
-      code: "DUPLICATE_EMAIL",
-      message: CRED_MSG.duplicateEmail,
+      code: emailToStore ? "DUPLICATE_EMAIL" : "DUPLICATE_PHONE",
+      message: emailToStore ? CRED_MSG.duplicateEmail : CRED_MSG.duplicatePhone,
     };
   }
 
@@ -120,7 +123,7 @@ export async function registerCustomerWithPassword(params: {
   try {
     const created = await prisma.user.create({
       data: {
-        email: emailToStore,
+        email: storedEmail,
         phone: normalizedPhone,
         passwordHash,
         role: UserRole.CUSTOMER,
@@ -134,12 +137,12 @@ export async function registerCustomerWithPassword(params: {
     });
     return { ok: true, userId: created.id };
   } catch (e) {
-    if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2002") {
-      const target = e.meta?.target;
-      const tStr = Array.isArray(target)
-        ? target.join(" ")
-        : String(target ?? "");
-      if (tStr.includes("phone")) {
+    if (isUniqueConstraintError(e)) {
+      // Adapter versions expose constraint metadata differently. Recheck the
+      // submitted identifiers after the database resolves the unique race.
+      if (normalizedPhone && await prisma.user.findFirst({
+        where: { phone: normalizedPhone }, select: { id: true },
+      })) {
         return {
           ok: false,
           httpStatus: 409,
@@ -147,7 +150,9 @@ export async function registerCustomerWithPassword(params: {
           message: CRED_MSG.duplicatePhone,
         };
       }
-      if (tStr.includes("email")) {
+      if (emailToStore && await prisma.user.findFirst({
+        where: { email: emailToStore }, select: { id: true },
+      })) {
         return {
           ok: false,
           httpStatus: 409,
@@ -156,7 +161,7 @@ export async function registerCustomerWithPassword(params: {
         };
       }
     }
-    console.error("[mobile-auth] register failed", e);
+    console.error("[mobile-auth] registration failed");
     return {
       ok: false,
       httpStatus: 500,
@@ -237,7 +242,7 @@ export async function loginCustomerWithPassword(params: {
 
 export function serializeAuthUser(user: {
   id: string;
-  email: string;
+  email: string | null;
   phone: string | null;
   customerProfile: { displayName: string };
 }): {
@@ -247,8 +252,9 @@ export function serializeAuthUser(user: {
   email: string | null;
   role: "CUSTOMER";
 } {
-  const e = user.email.toLowerCase();
+  const e = user.email?.toLowerCase() ?? "";
   const hideEmail =
+    !user.email ||
     e.endsWith("@mobile-otp.pranidoctor.internal") ||
     e.endsWith(INTERNAL_REGISTER_DOMAIN);
   return {

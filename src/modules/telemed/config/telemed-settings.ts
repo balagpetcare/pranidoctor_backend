@@ -4,7 +4,7 @@
  */
 
 export const TELEMED_BOUNDS = {
-  responseWindowSeconds: { min: 600, max: 900, default: 600 },
+  responseWindowSeconds: { min: 600, max: 600, default: 600 },
   callTokenTtlSeconds: { min: 60, max: 900, default: 600 },
   ringTimeoutSeconds: { min: 20, max: 120, default: 45 },
   disputeWindowHours: { min: 0, max: 720, default: 72 },
@@ -30,7 +30,7 @@ function boundedInt(key: keyof typeof TELEMED_BOUNDS, raw: unknown): number {
   return raw;
 }
 
-/** Response window for an instant consultation request, in seconds (10–15 minutes). */
+/** Instant consultation response window, in seconds. */
 export function resolveResponseWindowSeconds(raw: unknown): number {
   return boundedInt('responseWindowSeconds', raw);
 }

@@ -1,13 +1,11 @@
-import { createHash, randomBytes } from 'node:crypto';
 import { z } from 'zod';
 
-import { OrgMemberRole, UserStatus } from '../../../generated/prisma/index.js';
+import { OrgMemberRole } from '../../../generated/prisma/index.js';
 import { requireAdminApiActor } from '../../../legacy/web/lib/admin-auth/api-guard.js';
 import { jsonError, jsonOk } from '../../../legacy/web/lib/api-response.js';
 import { getPrisma } from '../../../shared/database/prisma.js';
 import { recordAdminAudit } from '../../portal/portal-audit.js';
 import { revokePortalSessionsForOrganization, revokePortalSessionsForUser } from '../../portal/portal-session.service.js';
-import { sendPartnerMail } from '../../partner-auth/partner-mailer.js';
 import { requestPasswordReset } from '../../partner-auth/password-reset.service.js';
 
 type Ctx = { params?: Promise<Record<string, string>> | Record<string, string> };
@@ -53,5 +51,17 @@ export async function handleOrganizationSessions(request: Request, ctx?: Ctx): P
 }
 
 export async function handleForceReset(request: Request, ctx?: Ctx): Promise<Response> {
-  const g = await guard(request); if (!g.ok) return g.response; const memberId = await id(ctx, 'memberId'); const p = reasonSchema.safeParse(await body(request)); if (!p.success) return fail('REASON_REQUIRED', 'কারণ লিখুন', 422); const member = await getPrisma().organizationMember.findUnique({ where: { id: memberId }, include: { user: true } }); if (!member) return fail('NOT_FOUND', 'Member not found', 404); await revokePortalSessionsForUser(member.userId, 'admin_force_password_reset'); const result = await requestPasswordReset({ identifier: member.user.email, channel: 'email' }); if (!result.ok) return fail(result.code, result.message, result.httpStatus); await recordAdminAudit({ actorUserId: g.actor.id, actorRole: g.actor.role, action: 'PASSWORD_RESET_FORCE', targetType: 'User', targetId: member.userId, organizationId: member.organizationId, reason: p.data.reason, request }); return jsonOk({ sent: true });
+  const g = await guard(request);
+  if (!g.ok) return g.response;
+  const memberId = await id(ctx, 'memberId');
+  const p = reasonSchema.safeParse(await body(request));
+  if (!p.success) return fail('REASON_REQUIRED', 'কারণ লিখুন', 422);
+  const member = await getPrisma().organizationMember.findUnique({ where: { id: memberId }, include: { user: true } });
+  if (!member) return fail('NOT_FOUND', 'Member not found', 404);
+  if (!member.user.email) return fail('EMAIL_UNAVAILABLE', 'Email address unavailable', 422);
+  await revokePortalSessionsForUser(member.userId, 'admin_force_password_reset');
+  const result = await requestPasswordReset({ identifier: member.user.email, channel: 'email' });
+  if (!result.ok) return fail(result.code, result.message, result.httpStatus);
+  await recordAdminAudit({ actorUserId: g.actor.id, actorRole: g.actor.role, action: 'PASSWORD_RESET_FORCE', targetType: 'User', targetId: member.userId, organizationId: member.organizationId, reason: p.data.reason, request });
+  return jsonOk({ sent: true });
 }

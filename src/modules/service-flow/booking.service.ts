@@ -4,16 +4,19 @@ import { appendTimelineEvent } from '../timeline/timeline.service.js';
 import { isEmergencyMode, isRemoteMode, normalizeMode, type DeliveryMode } from '../partner-auth/service-modes.rules.js';
 
 import { validLatLng } from './geo.rules.js';
+import { offeringDeliveryAllowed } from './offering-delivery.service.js';
 import { notifyUser } from './notify.service.js';
 import { paidTotal, refundRequestPayments, startPayment } from './payment.service.js';
 import {
   BOOKING_SPECIES, canTreat, confirmDeadline, confirmMinutesFor, offeringCoversSpecies, prepayPlan, prepayRuleFor,
   speciesGroup, UNPAID_HOLD_MINUTES, type PaymentPolicy, type PolicyMode, type PrepayPlan,
 } from './policy.rules.js';
-import { allowedSpeciesOf, coversCustomer, presenceOf, providerRefOf, type ProviderRef } from './provider.service.js';
+import { doctorWithinRadius } from './doctor-home-coverage.js';
+import { allowedSpeciesOf, coversCustomer, customerAreaChain, presenceOf, providerRefOf, type ProviderRef } from './provider.service.js';
 import { fail, ok, type FlowResult } from './result.js';
 import { checkSlot, generateSlots, type Busy, type Slot } from './schedule.rules.js';
 import { getPolicy } from './settings.service.js';
+import { checkDoctorEmergency } from './doctor-emergency-review.service.js';
 import { bnDigits, formatSlotBn } from './sms.rules.js';
 
 export type CustomerCtx = { userId: string; customerProfileId: string };
@@ -95,9 +98,11 @@ async function windowsOf(userId: string): Promise<{ weekday: number; startMinute
 }
 
 async function loadOffering(offeringId: string) {
-  return getPrisma().providerServiceOffering.findFirst({
+  const offering = await getPrisma().providerServiceOffering.findFirst({
     where: { id: offeringId, isActive: true, adminHidden: false, approval: 'APPROVED' },
   });
+  if (!offering || !await offeringDeliveryAllowed(offering.catalogId, offering.mode)) return null;
+  return offering;
 }
 
 export type SlotsView = { slots: Slot[]; lengthMinutes: number; timingOptions: ('INSTANT' | 'SCHEDULED')[] };
@@ -255,6 +260,9 @@ export async function placeBooking(
     return fail(422, 'SPECIES_NOT_COVERED', 'এই সেবাটি এই প্রাণীর জন্য নয়।');
   }
   const allowed = await allowedSpeciesOf(ref.userId);
+  if (mode === 'EMERGENCY_CALL' && (ref.kind !== 'DOCTOR' ||
+      !(await checkDoctorEmergency(ref.providerId, input.species)).eligible))
+    return fail(403, 'EMERGENCY_NOT_APPROVED', 'এই প্রাণীর জন্য জরুরি পরামর্শের অনুমোদন নেই।');
   if (!canTreat(allowed, input.species)) {
     return fail(422, 'SPECIES_NOT_APPROVED', 'এই সেবাদাতা এই প্রাণীর চিকিৎসায় অনুমোদিত নন।');
   }
@@ -270,8 +278,13 @@ export async function placeBooking(
     if (!covered) {
       return fail(422, 'OUT_OF_AREA', 'এই সেবাদাতা আপনার এলাকায় বাসায় গিয়ে সেবা দেন না। অনলাইন কনসালটেশন বেছে নিতে পারেন।');
     }
-    const pinError = checkPin(input, mode === 'HOME_VISIT' || mode === 'EMERGENCY_HOME');
+    const pinError = checkPin(input, ref.kind === 'DOCTOR' || mode === 'HOME_VISIT' || mode === 'EMERGENCY_HOME');
     if (pinError) return fail(422, 'PIN_REQUIRED', pinError);
+    if (ref.kind === 'DOCTOR' &&
+        !await doctorWithinRadius(ref.providerId, input.serviceLat, input.serviceLng,
+          await customerAreaChain({ areaId: input.areaId, villageId: input.villageId }))) {
+      return fail(422, 'OUT_OF_RADIUS', 'এই অবস্থান ডাক্তারের অনুমোদিত সেবার সীমার বাইরে।');
+    }
   }
 
   // Timing

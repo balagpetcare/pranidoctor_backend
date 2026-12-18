@@ -17,7 +17,7 @@ export const REVIEW_TAG_LABELS_BN: Record<ReviewTag, string> = {
   clear_advice: 'পরিষ্কার পরামর্শ',
 };
 
-export type EditableText = { title: string; description: string | null; includes: string[] };
+export type EditableText = { title: string; description: string | null; includes: string[]; priceBdt?: number; durationMinutes?: number | null; isActive?: boolean };
 export type TextPatch = {
   title?: string | undefined;
   description?: string | null | undefined;

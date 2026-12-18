@@ -17,6 +17,13 @@ const prismaMock = vi.hoisted(() => {
   m.$transaction = vi.fn(async (fn: (tx: unknown) => unknown) => fn(m));
   return m;
 });
+const reviewMock = vi.hoisted(() => ({
+  stageAiService: vi.fn(async () => ({ status: "PENDING" })),
+  submitAiServicePatch: vi.fn(async () => ({ status: "PENDING", note: null, payload: {} })),
+  aiReviewViews: vi.fn(async () => new Map()),
+  aiPendingSnapshot: vi.fn(async () => null),
+}));
+vi.mock("@modules/partner-auth/legacy-service-review.service.js", () => reviewMock);
 
 vi.mock("@/lib/prisma", () => ({ prisma: prismaMock }));
 vi.mock("./semen-inventory-service", () => ({
@@ -107,7 +114,8 @@ describe("service from a catalog template — technician-controlled pricing", ()
     expect(data.aiServiceCharge.toString()).toBe("300");
     expect(data.aiTechnicianId).toBe("prof_1");
     expect(data.semenServiceTemplateId).toBe("tpl_1");
-    expect(data.status).toBe("DRAFT");
+    expect(data.status).toBe("PENDING_REVIEW");
+    expect(reviewMock.stageAiService).toHaveBeenCalledWith(prismaMock, "svc_1", {}, "PARTNER_SUBMISSION");
     expect(data.isAvailable).toBe(true);
   });
 
@@ -263,7 +271,7 @@ describe("custom service combinations (manual create)", () => {
     expect(data.basePrice.toString()).toBe("700.5");
     expect(data.semenPrice.toString()).toBe("450.5");
     expect(data.aiServiceCharge.toString()).toBe("250");
-    expect(data.status).toBe("DRAFT");
+    expect(data.status).toBe("PENDING_REVIEW");
   });
 
   it("the old single-price request still works unchanged", async () => {
@@ -307,7 +315,7 @@ describe("editing prices on an existing service", () => {
     existing();
     const result = await patchTechnicianServiceForMobileUser("user_1", "svc_1", { aiServiceCharge: 350 });
     expect(result.ok).toBe(true);
-    const data = prismaMock.aiTechnicianService.update.mock.calls[0][0].data;
+    const data = reviewMock.submitAiServicePatch.mock.calls[0][2] as any;
     expect(data.basePrice.toString()).toBe("850");
     expect(data.semenPrice.toString()).toBe("500");
     expect(data.aiServiceCharge.toString()).toBe("350");
@@ -317,7 +325,7 @@ describe("editing prices on an existing service", () => {
     profile("APPROVED");
     existing();
     await patchTechnicianServiceForMobileUser("user_1", "svc_1", { semenPrice: "620.25" });
-    const data = prismaMock.aiTechnicianService.update.mock.calls[0][0].data;
+    const data = reviewMock.submitAiServicePatch.mock.calls[0][2] as any;
     expect(data.basePrice.toString()).toBe("920.25");
   });
 
@@ -325,7 +333,7 @@ describe("editing prices on an existing service", () => {
     profile("APPROVED");
     existing();
     await patchTechnicianServiceForMobileUser("user_1", "svc_1", { basePrice: 900 });
-    const data = prismaMock.aiTechnicianService.update.mock.calls[0][0].data;
+    const data = reviewMock.submitAiServicePatch.mock.calls[0][2] as any;
     expect(data.basePrice.toString()).toBe("900");
     expect(data.semenPrice).toBeNull();
     expect(data.aiServiceCharge).toBeNull();
@@ -335,7 +343,7 @@ describe("editing prices on an existing service", () => {
     profile("APPROVED");
     existing();
     await patchTechnicianServiceForMobileUser("user_1", "svc_1", { semenPrice: null, aiServiceCharge: null });
-    const data = prismaMock.aiTechnicianService.update.mock.calls[0][0].data;
+    const data = reviewMock.submitAiServicePatch.mock.calls[0][2];
     expect(data).toEqual({ semenPrice: null, aiServiceCharge: null });
   });
 
@@ -355,7 +363,7 @@ describe("editing prices on an existing service", () => {
     profile("APPROVED");
     existing();
     await patchTechnicianServiceForMobileUser("user_1", "svc_1", { isAvailable: false });
-    expect(prismaMock.aiTechnicianService.update.mock.calls[0][0].data).toEqual({ isAvailable: false });
+    expect(reviewMock.submitAiServicePatch.mock.calls[0][2]).toEqual({ isAvailable: false });
 
     const both = await patchTechnicianServiceForMobileUser("user_1", "svc_1", {
       offerPrice: 700,
@@ -364,11 +372,19 @@ describe("editing prices on an existing service", () => {
     expect(both.ok).toBe("VALIDATION_ERROR");
   });
 
-  it("a REJECTED template-backed service cannot be edited", async () => {
+  it("checks offer and discount against existing values on partial edits", async () => {
+    profile("APPROVED");
+    existing({ offerPrice: D("700") });
+    expect((await patchTechnicianServiceForMobileUser("user_1", "svc_1", { discountPercent: 10 })).ok).toBe("VALIDATION_ERROR");
+    expect((await patchTechnicianServiceForMobileUser("user_1", "svc_1", { offerPrice: null, discountPercent: 10 })).ok).toBe(true);
+  });
+
+  it("a rejected template-backed service can be resubmitted for review", async () => {
     profile("APPROVED");
     existing({ status: "REJECTED" });
     const result = await patchTechnicianServiceForMobileUser("user_1", "svc_1", { aiServiceCharge: 100 });
-    expect(result.ok).toBe("NOT_EDITABLE");
+    expect(result.ok).toBe(true);
+    expect(reviewMock.submitAiServicePatch).toHaveBeenCalled();
     expect(prismaMock.aiTechnicianService.update).not.toHaveBeenCalled();
   });
 

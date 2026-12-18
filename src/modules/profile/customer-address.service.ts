@@ -1,7 +1,10 @@
-import type { Prisma } from '../../generated/prisma/index.js';
+import bcrypt from 'bcryptjs';
+import { Prisma, SessionStatus } from '../../generated/prisma/index.js';
 import { getPrisma } from '../../shared/database/prisma.js';
+import { isUniqueConstraintError } from '../../shared/database/prisma-errors.js';
 
 import { getAreaCatalogService } from '../area/area-catalog.service.js';
+import { recordAuthAuditFireAndForget } from '../auth/auth-audit.service.js';
 
 import {
   customerAddressJsonSchema,
@@ -17,6 +20,8 @@ import { getCustomerProfileService, type MobileMeDto } from './customer-profile.
 export type PatchMobileMeInput = {
   name?: string;
   email?: string;
+  mobile?: string;
+  currentPassword?: string;
   area?: string;
   locale?: 'bn-BD' | 'en-US';
   address?: {
@@ -42,7 +47,7 @@ export type PatchMobileMeInput = {
 };
 
 export type PatchMobileMeResult =
-  | { ok: true; data: MobileMeDto }
+  | { ok: true; data: MobileMeDto; reauthenticationRequired?: boolean }
   | { ok: false; httpStatus: number; code: string; details?: unknown };
 
 export class CustomerAddressService {
@@ -59,9 +64,33 @@ export class CustomerAddressService {
       return { ok: false, httpStatus: 404, code: 'CUSTOMER_PROFILE_MISSING' };
     }
 
-    if (input.email !== undefined) {
+    const credentialChange = input.mobile !== undefined || input.email !== undefined;
+    if (credentialChange && (!input.currentPassword || !user.passwordHash ||
+      !(await bcrypt.compare(input.currentPassword, user.passwordHash)))) {
+      return { ok: false, httpStatus: 401, code: 'INVALID_CREDENTIALS' };
+    }
+    if (input.mobile !== undefined) {
+      const phone = input.mobile.trim();
+      const { normalizeBdMobilePhone } = await import('../auth/phone.js');
+      const normalizedPhone = normalizeBdMobilePhone(phone);
+      if (!normalizedPhone) return { ok: false, httpStatus: 422, code: 'VALIDATION_ERROR' };
       const clash = await prisma.user.findFirst({
-        where: { email: input.email, NOT: { id: user.id } },
+        where: { phone: normalizedPhone, NOT: { id: user.id } }, select: { id: true },
+      });
+      if (clash) return { ok: false, httpStatus: 409, code: 'DUPLICATE_PHONE' };
+      input = { ...input, mobile: normalizedPhone };
+    }
+
+    if (input.email !== undefined) {
+      const email = input.email.trim().toLowerCase();
+      if (email.length > 200 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ||
+        email.endsWith('@mobile-otp.pranidoctor.internal') ||
+        email.endsWith('@mobile-register.pranidoctor.internal')) {
+        return { ok: false, httpStatus: 422, code: 'VALIDATION_ERROR' };
+      }
+      input = { ...input, email };
+      const clash = await prisma.user.findFirst({
+        where: { email, NOT: { id: user.id } },
         select: { id: true },
       });
       if (clash) {
@@ -215,14 +244,26 @@ export class CustomerAddressService {
         ? user.customerProfile.profileCompletedAt ?? new Date()
         : user.customerProfile.profileCompletedAt;
 
+    try {
     await prisma.$transaction(async (tx) => {
+      if (input.mobile !== undefined) {
+        await tx.user.update({ where: { id: user.id }, data: { phone: input.mobile } });
+      }
       if (input.email !== undefined) {
         await tx.user.update({
           where: { id: user.id },
           data: { email: input.email },
         });
       }
+      if (credentialChange) {
+        const now = new Date();
+        await tx.userSession.updateMany({ where: { userId, status: SessionStatus.ACTIVE },
+          data: { status: SessionStatus.REVOKED, revokedAt: now, revokedReason: 'credential_change' } });
+        await tx.refreshToken.updateMany({ where: { userId, revoked: false },
+          data: { revoked: true, revokedAt: now } });
+      }
       if (
+        input.mobile !== undefined ||
         input.name !== undefined ||
         nextAddress !== undefined ||
         input.locale !== undefined ||
@@ -250,12 +291,25 @@ export class CustomerAddressService {
         });
       }
     });
+    } catch (error) {
+      if (isUniqueConstraintError(error)) {
+        if (input.mobile && await prisma.user.findFirst({
+          where: { phone: input.mobile, NOT: { id: userId } }, select: { id: true },
+        })) return { ok: false, httpStatus: 409, code: 'DUPLICATE_PHONE' };
+        if (input.email) return { ok: false, httpStatus: 409, code: 'EMAIL_IN_USE' };
+      }
+      throw error;
+    }
+    if (credentialChange) {
+      recordAuthAuditFireAndForget({ action: 'SESSION_REVOKED', channel: 'mobile', userId,
+        metadata: { reason: 'credential_change' } });
+    }
 
     const me = await getCustomerProfileService().getMobileMe(userId);
     if (!me) {
       return { ok: false, httpStatus: 404, code: 'CUSTOMER_PROFILE_MISSING' };
     }
-    return { ok: true, data: me };
+    return { ok: true, data: me, ...(credentialChange ? { reauthenticationRequired: true } : {}) };
   }
 }
 

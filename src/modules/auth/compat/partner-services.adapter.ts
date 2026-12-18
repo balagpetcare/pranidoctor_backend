@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import { requireAdminPanelApiAccess } from '../../../legacy/web/lib/admin-auth/api-guard.js';
+import { requireAdminPanelApiAccess, requireAdminApiActor } from '../../../legacy/web/lib/admin-auth/api-guard.js';
 import { jsonError, jsonOk } from '../../../legacy/web/lib/api-response.js';
 import { OfferingApproval, ProviderKind, ProviderServiceMode } from '../../../generated/prisma/index.js';
 import { requirePartnerUser } from '../../partner-auth/partner-guard.js';
@@ -185,7 +185,10 @@ export async function handleAdminOfferingsList(request: Request): Promise<Respon
   const approval = z.nativeEnum(OfferingApproval).catch(OfferingApproval.PENDING).parse(url.searchParams.get('approval') ?? undefined);
   const limit = z.coerce.number().int().min(1).max(100).catch(20).parse(url.searchParams.get('limit') ?? undefined);
   const offset = z.coerce.number().int().min(0).catch(0).parse(url.searchParams.get('offset') ?? undefined);
-  return jsonOk(await adminListOfferings(approval, limit, offset));
+  const rawKind = url.searchParams.get('kind');
+  const kind = rawKind ? z.nativeEnum(ProviderKind).safeParse(rawKind) : null;
+  if (kind && !kind.success) return jsonError('VALIDATION_ERROR', 'Invalid provider kind', 422);
+  return jsonOk(await adminListOfferings(approval, limit, offset, kind?.success ? kind.data : undefined));
 }
 
 /** POST /api/admin/provider-offerings/:id/decision */
@@ -193,8 +196,9 @@ export async function handleAdminOfferingDecision(
   request: Request,
   ctx: { params: Promise<{ id: string }> },
 ): Promise<Response> {
-  const authError = await requireAdminPanelApiAccess(request);
-  if (authError) return authError;
+  const auth = await requireAdminApiActor(request);
+  if (!auth.ok) return auth.response;
+  if (auth.actor.role !== 'ADMIN' && auth.actor.role !== 'SUPER_ADMIN') return jsonError('FORBIDDEN', 'অনুমতি নেই।', 403);
   const body = await readJson(request);
   if (!body.ok) return body.res;
   const parsed = z
@@ -206,6 +210,6 @@ export async function handleAdminOfferingDecision(
     return jsonError('NOTE_REQUIRED', 'প্রত্যাখ্যানের কারণ লিখুন।', 422);
   }
   const { id } = await ctx.params;
-  const r = await adminDecideOffering(id, parsed.data.action, parsed.data.note);
+  const r = await adminDecideOffering(id, parsed.data.action, parsed.data.note, auth.actor.id);
   return r.ok ? jsonOk({ done: true }) : jsonError(r.code, r.message, r.httpStatus);
 }

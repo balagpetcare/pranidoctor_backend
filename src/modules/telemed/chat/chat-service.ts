@@ -51,6 +51,18 @@ const MIME_TYPES: Record<string, MessageType> = {
   'application/pdf': 'FILE',
 };
 
+/** Check the file signature before storing or serving user-controlled bytes. */
+function matchesMime(bytes: Buffer, mime: string): boolean {
+  switch (mime) {
+    case 'image/jpeg': return bytes.length >= 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff;
+    case 'image/png': return bytes.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]));
+    case 'image/webp': return bytes.length >= 12 && bytes.toString('ascii', 0, 4) === 'RIFF' && bytes.toString('ascii', 8, 12) === 'WEBP';
+    case 'video/mp4': return bytes.length >= 12 && bytes.toString('ascii', 4, 8) === 'ftyp';
+    case 'application/pdf': return bytes.toString('ascii', 0, 5) === '%PDF-';
+    default: return false;
+  }
+}
+
 export class ChatError extends Error {
   constructor(public readonly code: string, message: string) {
     super(message);
@@ -217,14 +229,24 @@ export class ChatService {
     private readonly newId: () => string = () => randomUUID().replace(/-/g, '').slice(0, 20),
     private readonly now: () => Date = () => new Date(),
     private readonly onMessage?: (message: ChatMessage, conversation: Conversation) => Promise<void>,
-    /** True when the chat window has ended (read-only). Optional so tests can omit it. */
-    private readonly isClosed?: (conversationId: string) => Promise<boolean>,
+    /** Whether this participant may send in the conversation. Optional for in-memory tests. */
+    private readonly isClosed?: (conversationId: string, userId: string) => Promise<boolean>,
   ) {}
 
-  private async assertOpen(conversationId: string): Promise<void> {
-    if (this.isClosed && (await this.isClosed(conversationId))) {
+  private async assertOpen(conversationId: string, userId: string): Promise<void> {
+    if (this.isClosed && (await this.isClosed(conversationId, userId))) {
       throw new ChatError('CHAT_CLOSED', 'এই পরামর্শের চ্যাট এখন শুধু পড়ার জন্য');
     }
+  }
+
+  async access(conversationId: string, userId: string) {
+    const c = await this.load(conversationId, userId);
+    const ref = await this.consultations.get(c.consultationId);
+    return {
+      status: ref?.status ?? null,
+      canMessage: !!ref && !(this.isClosed && await this.isClosed(c.id, userId)),
+      isDoctor: c.doctorUserId === userId,
+    };
   }
 
   private assertParticipant(c: Conversation, userId: string): void {
@@ -239,6 +261,10 @@ export class ChatService {
     if (!consultation) throw new ChatError('NOT_FOUND', 'Consultation not found');
     if (userId !== consultation.patientUserId && userId !== consultation.doctorUserId) {
       throw new ChatError('NOT_PARTICIPANT', 'Not a participant of this consultation');
+    }
+    if (['PENDING_PAYMENT', 'PAYMENT_FAILED', 'AWAITING_DOCTOR', 'DOCTOR_DECLINED', 'EXPIRED',
+      'CANCELLED_BY_PATIENT', 'CANCELLED_BY_DOCTOR', 'REFUND_PENDING', 'REFUNDED'].includes(consultation.status)) {
+      throw new ChatError('CHAT_CLOSED', 'This consultation is not open for messaging');
     }
     const existing = await this.store.getConversationByConsultation(consultationId);
     if (existing) return existing;
@@ -314,6 +340,7 @@ export class ChatService {
     if (!src) throw new ChatError('NOT_FOUND', 'Message not found');
     await this.load(src.conversationId, args.userId);
     const target = await this.load(args.toConversationId, args.userId);
+    await this.assertOpen(target.id, args.userId);
     if (SERVER_ONLY_TYPES.includes(src.type)) throw new ChatError('INVALID_BODY', 'This entry cannot be forwarded');
     if (!args.clientMsgId || args.clientMsgId.length > 64) throw new ChatError('INVALID_BODY', 'clientMsgId is required (max 64 chars)');
     const dup = await this.store.findByClientId(args.userId, args.clientMsgId);
@@ -438,7 +465,7 @@ export class ChatService {
   }): Promise<ChatMessage> {
     const c = await this.load(args.conversationId, args.userId);
     if (SERVER_ONLY_TYPES.includes(args.type)) throw new ChatError('INVALID_BODY', 'This entry is created by the server');
-    await this.assertOpen(c.id);
+    await this.assertOpen(c.id, args.userId);
     if (!args.clientMsgId || args.clientMsgId.length > 64) {
       throw new ChatError('INVALID_BODY', 'clientMsgId is required (max 64 chars)');
     }
@@ -492,12 +519,13 @@ export class ChatService {
 
   async saveAttachment(args: { conversationId: string; userId: string; fileName: string; mimeType: string; dataBase64: string }) {
     const c = await this.load(args.conversationId, args.userId);
-    await this.assertOpen(c.id);
+    await this.assertOpen(c.id, args.userId);
     const type = MIME_TYPES[args.mimeType];
     if (!type) throw new ChatError('UNSUPPORTED_TYPE', 'Only JPEG, PNG, WebP, MP4 and PDF files are allowed');
     let bytes: Buffer = Buffer.from(args.dataBase64, 'base64');
     if (bytes.length === 0) throw new ChatError('INVALID_BODY', 'Empty file');
     if (bytes.length > MAX_FILE_BYTES) throw new ChatError('FILE_TOO_LARGE', 'File is larger than 7 MB');
+    if (!matchesMime(bytes, args.mimeType)) throw new ChatError('UNSUPPORTED_TYPE', 'File contents do not match the declared type');
     let mimeType = args.mimeType;
     let fileNameIn = args.fileName;
     if (type === 'IMAGE') {

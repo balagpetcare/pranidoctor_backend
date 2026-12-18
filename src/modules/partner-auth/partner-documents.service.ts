@@ -7,6 +7,7 @@ import {
 } from '../../generated/prisma/index.js';
 import { uploadFile } from '../../legacy/web/lib/storage/storage-module.js';
 import { getPrisma } from '../../shared/database/prisma.js';
+import { notifyDoctorDecision, notifyDoctorSubmission, recordDoctorReview } from './doctor-review-notifications.js';
 
 import {
   PARTNER_DOCUMENT_TYPES,
@@ -45,14 +46,14 @@ export function isDocumentType(v: unknown): v is PartnerDocumentTypeKey {
   return typeof v === 'string' && (PARTNER_DOCUMENT_TYPES as readonly string[]).includes(v);
 }
 
-/** Pet-track papers are asked only once the doctor has a pet track. */
+/** Allow pet evidence uploads before the first species application. */
 async function extrasFor(userId: string, role: PartnerRole) {
   if (role !== 'DOCTOR') return [];
   const pet = await getPrisma().doctorTrack.findFirst({
     where: { kind: 'PET', doctorProfile: { userId } },
     select: { id: true },
   });
-  return pet ? PET_TRACK_DOCUMENTS : [];
+  return pet ? PET_TRACK_DOCUMENTS : PET_TRACK_DOCUMENTS.map(document => ({ ...document, required: false }));
 }
 
 export async function documentsForUserRole(userId: string, role: PartnerRole): Promise<{
@@ -97,7 +98,7 @@ export async function listMyDocuments(userId: string): Promise<RoleDocuments[] |
 }
 
 export type UploadDocResult =
-  | { ok: true }
+  | { ok: true; documentId?: string }
   | { ok: false; httpStatus: number; code: string; message: string };
 
 const UPLOAD_ERRORS: Record<string, { status: number; message: string }> = {
@@ -118,6 +119,7 @@ export async function uploadMyDocument(input: {
   title?: string | undefined;
   file: { buffer: Buffer; name: string; mime: string | null };
   appBaseUrl: string;
+  adminActor?: { id: string; role: string } | undefined;
 }): Promise<UploadDocResult> {
   const summary = await buildPartnerSummary(input.userId);
   const profile = summary?.profiles.find((p) => p.role === input.role);
@@ -144,16 +146,22 @@ export async function uploadMyDocument(input: {
     return { ok: false, httpStatus: e.status, code: String(up.ok), message: e.message };
   }
 
-  await getPrisma().partnerDocument.create({
-    data: {
+  const documentId = await getPrisma().$transaction(async (tx) => {
+    const document = await tx.partnerDocument.create({ data: {
       userId: input.userId,
       role: input.role as PartnerApplicantRole,
       type: input.type as PartnerDocumentType,
       uploadedFileId: up.data.fileId,
       ...(input.title?.trim() ? { title: input.title.trim().slice(0, 120) } : {}),
-    },
+    } });
+    if (input.adminActor) await tx.adminAuditEvent.create({ data: {
+      actorUserId: input.adminActor.id, actorRole: input.adminActor.role,
+      action: 'PARTNER_DOCUMENT_UPLOAD', targetType: 'partner_document', targetId: document.id,
+    } });
+    if (input.role === 'DOCTOR') await notifyDoctorSubmission(tx, 'document', document.id);
+    return document.id;
   });
-  return { ok: true };
+  return { ok: true, documentId };
 }
 
 export async function deleteMyDocument(userId: string, docId: string): Promise<UploadDocResult> {
@@ -182,18 +190,26 @@ export async function decideDocument(input: {
   docId: string;
   action: 'approve' | 'reject';
   note?: string | undefined;
+  reviewerId?: string | undefined;
 }): Promise<UploadDocResult> {
   const prisma = getPrisma();
-  const doc = await prisma.partnerDocument.findUnique({ where: { id: input.docId }, select: { id: true } });
+  const doc = await prisma.partnerDocument.findUnique({ where: { id: input.docId }, select: { id: true, userId: true, role: true, type: true, reviewStatus: true } });
   if (!doc) return { ok: false, httpStatus: 404, code: 'NOT_FOUND', message: 'ডকুমেন্ট পাওয়া যায়নি।' };
   const approved = input.action === 'approve';
-  await prisma.partnerDocument.update({
-    where: { id: input.docId },
-    data: {
-      reviewStatus: approved ? PartnerDocumentReviewStatus.APPROVED : PartnerDocumentReviewStatus.REJECTED,
-      reviewNote: approved ? null : input.note?.trim() || null,
-      reviewedAt: new Date(),
-    },
+  if (doc.reviewStatus !== 'PENDING_REVIEW') return { ok: false, httpStatus: 409, code: 'REVIEW_CONFLICT', message: 'নথিটি আগেই যাচাই করা হয়েছে।' };
+  await prisma.$transaction(async (tx) => {
+    await tx.partnerDocument.update({
+      where: { id: input.docId },
+      data: {
+        reviewStatus: approved ? PartnerDocumentReviewStatus.APPROVED : PartnerDocumentReviewStatus.REJECTED,
+        reviewNote: approved ? null : input.note?.trim() || null,
+        reviewedAt: new Date(),
+      },
+    });
+    if (doc.role === 'DOCTOR') {
+      if (input.reviewerId) await recordDoctorReview(tx, input.reviewerId, 'document', doc.id, input.action);
+      await notifyDoctorDecision(tx, doc.userId, 'document', input.action, input.note, { documentType: doc.type, targetId: doc.id });
+    }
   });
   return { ok: true };
 }

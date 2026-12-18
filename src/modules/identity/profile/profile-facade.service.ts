@@ -21,7 +21,7 @@ export class ProfileFacade {
     const profileService = getCustomerProfileService();
     const me = profileService.serializeMobileMe({
       id: user.id,
-      email: user.email,
+      email: user.email ?? '',
       phone: user.phone,
       customerProfile: user.customerProfile,
     });

@@ -6,6 +6,14 @@ const now = new Date('2026-11-11T10:00:00Z');
 const sec = (n: number): Date => new Date(now.getTime() - n * 1000);
 
 describe('presenceState', () => {
+  it('keeps revoked providers offline even after a timed pause ends', () => {
+    const state = presenceState({
+      isOnline: true, adminOnlineAllowed: false, lastSeenAt: now,
+      offlineUntil: new Date(now.getTime() - 1000),
+    }, now, 120);
+    expect(state).toEqual({ toggleOn: false, reachable: false, active: false, pausedUntil: null });
+  });
+
   it('toggle on + fresh heartbeat is active', () => {
     expect(presenceState({ isOnline: true, lastSeenAt: sec(30), offlineUntil: null }, now, 120)).toMatchObject({ active: true, reachable: true });
   });

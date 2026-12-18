@@ -70,6 +70,9 @@ async function bootstrap(): Promise<void> {
     process.exit(1);
   }
 
+  const { bootstrapInboxPushWorker } = await import('./modules/push/inbox-push.worker.js');
+  bootstrapInboxPushWorker();
+
   try {
     const { bootstrapAiAnalyticsWorkers } = await import(
       './modules/ai/analytics/jobs/ai-analytics-worker.bootstrap.js'
@@ -138,6 +141,9 @@ async function bootstrap(): Promise<void> {
     logger.error({ msg: 'Failed to start deworming sweeper', error });
   }
 
+  const { startFarmAgeSweeper } = await import('./modules/farm-ops/age-sweeper.js');
+  const stopFarmAgeSweeper = startFarmAgeSweeper(undefined, (error) => logger.error({ msg: 'Farm age reconciliation failed', error }));
+
   logger.info({ msg: 'Worker ready' });
 
   const shutdown = async (signal: string): Promise<void> => {
@@ -147,6 +153,7 @@ async function bootstrap(): Promise<void> {
     }
 
     isShuttingDown = true;
+    stopFarmAgeSweeper();
     logger.info({ msg: 'Shutting down worker', signal });
 
     const shutdownTimeout = setTimeout(() => {

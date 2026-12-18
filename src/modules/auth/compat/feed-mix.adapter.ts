@@ -4,6 +4,7 @@ import { jsonError, jsonOk } from '../../../legacy/web/lib/api-response.js';
 import { requireMobileCustomer } from '../../../legacy/web/lib/mobile-auth/guard.js';
 import type { Prisma } from '../../../generated/prisma/index.js';
 import { getPrisma } from '../../../shared/database/prisma.js';
+import { eligibleFormulaAnimals } from '../../farm-ops/formula-eligibility.js';
 import { loadFeedPrices } from '../../feed-formulation/service/feed-price.service.js';
 import { loadMilkCalves } from './milk-calf.adapter.js';
 import { formulaKey, MIX_GROUPS, type MixGroup } from './section-formula.adapter.js';
@@ -73,6 +74,8 @@ async function writeMixStock(farmId: string, s: MixStock): Promise<void> {
 
 type SavedAnimal = { animalId: string; mixKgPerDay?: number };
 type SavedGroup = {
+  savedAt?: string | null;
+  detail?: { animalId: string; stage?: string }[];
   formula?: {
     mix?: { code: string; nameBn: string; sharePercent: number }[];
     animals?: SavedAnimal[];
@@ -90,20 +93,14 @@ export interface GroupMix {
 /** The farm's saved group mixes: recipe and today's kg per day for the animals still on the farm and in the group. */
 export async function loadGroupMixes(customerId: string, farmId: string): Promise<GroupMix[]> {
   const prisma = getPrisma();
-  const active = new Set(
-    (
-      await prisma.animal.findMany({
-        where: { ownerId: customerId, deletedAt: null, status: 'ACTIVE' },
-        select: { id: true },
-      })
-    ).map((a) => a.id)
-  );
   const milk = await loadMilkCalves(customerId, farmId);
   const out: GroupMix[] = [];
   for (const g of Object.keys(MIX_GROUPS) as MixGroup[]) {
     const row = await prisma.setting.findUnique({ where: { key: formulaKey(farmId, g) } });
-    const f = ((row?.valueJson ?? null) as SavedGroup | null)?.formula;
+    const saved = (row?.valueJson ?? null) as SavedGroup | null;
+    const f = saved?.formula;
     if (!f?.mix || !f.animals) continue;
+    const active = await eligibleFormulaAnimals(customerId, farmId, MIX_GROUPS[g].stages, saved);
     const animals = f.animals.filter(
       (a) => active.has(a.animalId) && !(g === 'CALF' && milk.ids.has(a.animalId))
     );

@@ -68,13 +68,15 @@ export type CategoryInput = {
 export async function resyncCatalogSpecies(): Promise<void> {
   const prisma = getPrisma();
   const [nodes, links] = await Promise.all([
-    prisma.catalogCategory.findMany({ select: { id: true, parentId: true, speciesTrack: true } }),
+    prisma.catalogCategory.findMany({ select: { id: true, parentId: true, speciesTrack: true, key: true } }),
     prisma.serviceCatalogCategory.findMany(),
   ]);
   const byItem = new Map<string, string[]>();
   for (const l of links) byItem.set(l.catalogId, [...(byItem.get(l.catalogId) ?? []), l.categoryId]);
   for (const [catalogId, ids] of byItem) {
-    await prisma.serviceCatalogItem.update({ where: { id: catalogId }, data: { species: speciesFromCategories(ids, nodes) } });
+    await prisma.serviceCatalogItem.update({ where: { id: catalogId }, data: {
+      species: [...speciesFromCategories(ids, nodes), ...petSpeciesFromCategories(ids, nodes)],
+    } });
   }
 }
 
@@ -379,6 +381,11 @@ export async function adminUpdateCatalogItem(id: string, p: CatalogItemPatch): P
   const prisma = getPrisma();
   const row = await prisma.serviceCatalogItem.findUnique({ where: { id } });
   if (!row) return adminFail(404, 'NOT_FOUND', 'সেবা পাওয়া যায়নি।');
+  if ((p.type !== undefined && p.type !== row.category) || (p.mode !== undefined && p.mode !== row.mode)) {
+    if (await prisma.providerServiceOffering.count({ where: { catalogId: id } })) {
+      return adminFail(409, 'CATALOG_IN_USE', 'এই ক্যাটালগের সেবা চালু আছে। নতুন ধরন বা মাধ্যমের জন্য নতুন ক্যাটালগ তৈরি করুন।');
+    }
+  }
   const v = await validateItem(p, { min: num(row.minPriceBdt), max: num(row.maxPriceBdt), type: row.category, mode: row.mode });
   if (!v.ok) return v.res;
   const data: Prisma.ServiceCatalogItemUpdateInput = {};

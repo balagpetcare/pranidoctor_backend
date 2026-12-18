@@ -9,6 +9,7 @@ import {
 } from "@/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
 import { verificationSummary } from "@/lib/admin-doctors/doctor-admin-service";
+import { validateNewCoverage } from "@modules/partner-auth/partner-coverage.service.js";
 
 import {
   createTechnicianBodySchema,
@@ -329,6 +330,7 @@ export async function adminCreateTechnician(body: CreateBody) {
   const initialCategoryIds = body.initialServiceCategoryIds ?? [];
 
   await validateAreaIds(initialAreaIds);
+  if (!(await validateNewCoverage('AI_TECHNICIAN', initialAreaIds)).ok) throw new Error('INVALID_AREA_IDS');
   await validateVillageIds(initialVillageIds);
   await validateCategoryIds(initialCategoryIds);
 

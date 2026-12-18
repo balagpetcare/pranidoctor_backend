@@ -14,10 +14,10 @@ describe('telemed settings bounds', () => {
     expect(resolveMinPayoutPoisha(undefined)).toBe(50000n);
   });
 
-  it('enforces the 10–15 minute response window from the brief', () => {
-    expect(resolveResponseWindowSeconds(900)).toBe(900);
+  it('enforces the ten-minute response window', () => {
+    expect(resolveResponseWindowSeconds(600)).toBe(600);
     expect(() => resolveResponseWindowSeconds(599)).toThrow(TelemedSettingError);
-    expect(() => resolveResponseWindowSeconds(901)).toThrow(TelemedSettingError);
+    expect(() => resolveResponseWindowSeconds(900)).toThrow(TelemedSettingError);
     expect(() => resolveResponseWindowSeconds('600')).toThrow(TelemedSettingError);
   });
 

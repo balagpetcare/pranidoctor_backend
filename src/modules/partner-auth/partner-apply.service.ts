@@ -3,6 +3,7 @@ import { getPrisma } from '../../shared/database/prisma.js';
 import { omitUndefined } from '../../shared/types/object.utils.js';
 
 import { ensureBaseTracks } from './doctor-tracks.service.js';
+import { notifyDoctorSubmission } from './doctor-review-notifications.js';
 import { decideApply, type ApplyBlockCode } from './partner-apply.rules.js';
 import type { PartnerRole } from './partner-roles.js';
 import { buildPartnerSummary, type PartnerSummary } from './partner-summary.js';
@@ -74,11 +75,15 @@ export async function applyForPartnerRole(
           bio: application.bio,
         }),
       };
-      const doctor = await prisma.doctorProfile.upsert({
-        where: { userId },
-        create: { userId, providerStatus: pending, ...fields, ...omitUndefined({ displayName }) },
-        update: { providerStatus: pending, reviewNote: null, reviewedAt: null, ...fields },
-        select: { id: true },
+      const doctor = await prisma.$transaction(async (tx) => {
+        const row = await tx.doctorProfile.upsert({
+          where: { userId },
+          create: { userId, providerStatus: pending, ...fields, ...omitUndefined({ displayName }) },
+          update: { providerStatus: pending, reviewNote: null, reviewedAt: null, ...fields },
+          select: { id: true },
+        });
+        await notifyDoctorSubmission(tx, 'application', row.id);
+        return row;
       });
       await ensureBaseTracks(doctor.id, application.speciesFocus);
       break;

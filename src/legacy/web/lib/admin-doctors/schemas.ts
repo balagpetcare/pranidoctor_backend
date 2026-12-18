@@ -38,7 +38,7 @@ const optionalUrlOrPath = z
   .optional();
 
 export const createDoctorBodySchema = z.object({
-  email: z.string().trim().email(),
+  email: z.string().trim().email().optional(),
   phone: phoneSchema,
   password: z.string().min(8).max(128),
   displayName: z.string().trim().min(1).max(200),
@@ -49,13 +49,18 @@ export const createDoctorBodySchema = z.object({
   bio: z.string().trim().max(8000).optional(),
   profilePhotoUrl: optionalUrlOrPath,
   visitFeeBdt: z.number().nonnegative().optional(),
+  onlineFeeBdt: z.number().nonnegative().optional(),
+  emergencyFeeBdt: z.number().nonnegative().optional(),
   acceptsEmergency: z.boolean().optional(),
   acceptsOnlineConsultation: z.boolean().optional(),
+  initialAreaIds: z.array(z.string().min(1).max(40)).max(500).optional(),
+  initialServiceCategoryIds: z.array(z.string().min(1).max(40)).max(100).optional(),
+  baseSpecies: z.array(z.enum(["cattle_goat", "poultry_duck"])).max(2).optional(),
 });
 
 export const patchDoctorBodySchema = z
   .object({
-    email: z.string().trim().email().optional(),
+    email: z.string().trim().email().nullable().optional(),
     phone: phoneSchema.nullable().optional(),
     displayName: z.string().trim().min(1).max(200).nullable().optional(),
     licenseNumber: z.string().trim().min(1).max(120).optional(),
@@ -65,6 +70,10 @@ export const patchDoctorBodySchema = z
     bio: z.string().trim().max(8000).nullable().optional(),
     profilePhotoUrl: z.union([z.string().trim().max(2000), z.literal("")]).nullable().optional(),
     visitFeeBdt: z.number().nonnegative().nullable().optional(),
+    onlineFeeBdt: z.number().nonnegative().nullable().optional(),
+    emergencyFeeBdt: z.number().nonnegative().nullable().optional(),
+    initialAreaIds: z.array(z.string().min(1).max(40)).max(500).optional(),
+    initialServiceCategoryIds: z.array(z.string().min(1).max(40)).max(100).optional(),
     acceptsEmergency: z.boolean().optional(),
     acceptsOnlineConsultation: z.boolean().optional(),
   })

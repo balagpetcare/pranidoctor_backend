@@ -57,7 +57,7 @@ export async function handleUploadMyDocument(request: Request): Promise<Response
   });
   if (!result.ok) return jsonError(result.code, result.message, result.httpStatus);
   const data = await listMyDocuments(auth.userId);
-  return jsonOk({ roles: data ?? [] }, { status: 201 });
+  return jsonOk({ roles: data ?? [], documentId: result.documentId }, { status: 201 });
 }
 
 /** DELETE /api/mobile/partner/documents/:id */

@@ -1,9 +1,9 @@
-import { OfferingApproval, ProviderKind, ProviderServiceMode } from '../../generated/prisma/index.js';
+import { OfferingApproval, Prisma, ProviderKind, ProviderServiceMode } from '../../generated/prisma/index.js';
 import { getPrisma } from '../../shared/database/prisma.js';
-
 import type { DoctorTrackKey } from './doctor-tracks.rules.js';
 import { tracksOfDoctor } from './doctor-tracks.service.js';
 import { loadCatalogDefaults } from './catalog-admin.service.js';
+import { notifyDoctorSubmission, notifyProviderServiceSubmission, reopenDoctorProfile } from './doctor-review-notifications.js';
 import { effectiveContent, type DefaultsSource } from './service-catalog.rules.js';
 import { videosForOfferings, type VideoView } from './service-video.service.js';
 import {
@@ -37,6 +37,7 @@ export type Ctx = {
   role: PartnerRole;
   profileId: string;
   active: boolean;
+  editable: boolean;
   allowedSpecies: string[];
 };
 
@@ -60,15 +61,16 @@ export async function contextFor(userId: string): Promise<Ctx | null> {
   if (primary.role === 'DOCTOR') {
     const tracks = await tracksOfDoctor(primary.id);
     activeSpecies = tracks
-      .filter((t) => t.status === 'ACTIVE')
+      .filter((t) => t.status === 'ACTIVE' || (primary.status === 'PENDING_VERIFICATION' && t.status === 'PENDING_VERIFICATION'))
       .map((t) => ({ CATTLE_GOAT: 'cattle_goat', POULTRY_DUCK: 'poultry_duck', PET: 'pet' })[t.kind as DoctorTrackKey]);
     // Approved pet species (cat, dog, ...) are allowed on top of the 'pet' track itself.
-    for (const t of tracks) if (t.status === 'ACTIVE' && t.kind === 'PET') activeSpecies.push(...normalizePetSpecies(t.petSpecies));
+    for (const t of tracks) if ((t.status === 'ACTIVE' || (primary.status === 'PENDING_VERIFICATION' && t.status === 'PENDING_VERIFICATION')) && t.kind === 'PET') activeSpecies.push(...normalizePetSpecies(t.petSpecies));
   }
   return {
     role: primary.role,
     profileId: primary.id,
     active: primary.status === 'ACTIVE',
+    editable: primary.status === 'ACTIVE' || primary.status === 'PENDING_VERIFICATION',
     allowedSpecies: allowedSpeciesFor(primary.role, activeSpecies),
   };
 }
@@ -295,7 +297,7 @@ export async function getServiceSetup(userId: string): Promise<
 export async function guardWrite(userId: string): Promise<ServiceResult<Ctx>> {
   const ctx = await contextFor(userId);
   if (!ctx) return fail(409, 'NO_PROFILE', 'আগে সেবাদাতা হিসেবে আবেদন করুন।');
-  if (!ctx.active) return fail(409, 'NOT_APPROVED', 'অনুমোদন পাওয়ার পর সেবা যোগ করতে পারবেন।');
+  if (!ctx.editable) return fail(409, 'NOT_EDITABLE', 'এই প্রোফাইলে সেবা পরিবর্তন করা যাবে না।');
   return { ok: true, data: ctx };
 }
 
@@ -319,6 +321,8 @@ export async function addCatalogOffering(
   if (!item || !lite || !catalogUsable(lite, ctx.role, ctx.allowedSpecies)) {
     return fail(404, 'CATALOG_NOT_AVAILABLE', 'এই সেবা আপনার জন্য প্রযোজ্য নয়।');
   }
+  const modeCheck = checkModeForType(item.category, item.mode as DeliveryMode);
+  if (!modeCheck.ok) return fail(422, modeCheck.code, modeCheck.message);
   const price = checkPrice(lite, input.priceBdt);
   if (!price.ok) return fail(422, 'PRICE_OUT_OF_RANGE', price.message);
 
@@ -330,7 +334,8 @@ export async function addCatalogOffering(
   if (count >= MAX_PARTNER_OFFERINGS) {
     return fail(409, 'OFFERING_LIMIT', `সর্বোচ্চ ${MAX_PARTNER_OFFERINGS}টি সেবা রাখা যাবে।`);
   }
-  await prisma.providerServiceOffering.create({
+  await prisma.$transaction(async (tx) => {
+    const offering = await tx.providerServiceOffering.create({
     data: {
       ...where,
       title: item.titleBn,
@@ -343,8 +348,11 @@ export async function addCatalogOffering(
       isActive: input.isActive,
       sortOrder: count,
       catalogId: item.id,
-      approval: OfferingApproval.APPROVED,
+      approval: OfferingApproval.PENDING,
     },
+    });
+    if (ctx.role === 'DOCTOR') await notifyDoctorSubmission(tx, 'service', offering.id);
+    else await notifyProviderServiceSubmission(tx, ctx.role, offering.id);
   });
   return { ok: true, data: null };
 }
@@ -367,6 +375,10 @@ export async function addCustomOffering(
   if (!desc.ok) return fail(422, 'DESCRIPTION_INVALID', desc.message);
   const retired = checkModeForType('CONSULTATION', input.mode as DeliveryMode);
   if (!retired.ok && retired.code === 'MODE_RETIRED') return fail(422, 'MODE_RETIRED', retired.message);
+  // Custom doctor services have no stored clinical category. Keep them on-site for admin review.
+  if (ctx.role === 'DOCTOR' && input.mode !== 'HOME_VISIT') {
+    return fail(422, 'CATALOG_REQUIRED', 'অনলাইন সেবার জন্য ক্যাটালগ ব্যবহার করুন। নিজস্ব সেবা শুধু হোম ভিজিট হিসেবে জমা দিন।');
+  }
   const sp = customSpeciesAllowed(input.species, ctx.allowedSpecies);
   if (!sp.ok) return fail(422, 'SPECIES_NOT_ALLOWED', sp.message);
 
@@ -376,7 +388,8 @@ export async function addCustomOffering(
   if (count >= MAX_PARTNER_OFFERINGS) {
     return fail(409, 'OFFERING_LIMIT', `সর্বোচ্চ ${MAX_PARTNER_OFFERINGS}টি সেবা রাখা যাবে।`);
   }
-  await prisma.providerServiceOffering.create({
+  await prisma.$transaction(async (tx) => {
+    const offering = await tx.providerServiceOffering.create({
     data: {
       ...where,
       title: input.title,
@@ -390,6 +403,9 @@ export async function addCustomOffering(
       catalogId: null,
       approval: OfferingApproval.PENDING,
     },
+    });
+    if (ctx.role === 'DOCTOR') await notifyDoctorSubmission(tx, 'service', offering.id);
+    else await notifyProviderServiceSubmission(tx, ctx.role, offering.id);
   });
   return { ok: true, data: null };
 }
@@ -420,13 +436,39 @@ export async function updateOffering(
     }
   }
   // Wording (title / description / includes) goes through service-gallery.service.editOfferingText.
-  await prisma.providerServiceOffering.update({
-    where: { id },
-    data: {
-      ...(patch.priceBdt !== undefined ? { priceBdt: patch.priceBdt } : {}),
-      ...(patch.durationMinutes !== undefined ? { durationMinutes: patch.durationMinutes } : {}),
-      ...(patch.isActive !== undefined ? { isActive: patch.isActive } : {}),
-    },
+  const prior = row.pendingEdit as unknown as EditableText | null;
+  const price = patch.priceBdt ?? prior?.priceBdt ?? Number(row.priceBdt);
+  const duration = patch.durationMinutes ?? prior?.durationMinutes ?? row.durationMinutes;
+  const active = patch.isActive ?? prior?.isActive ?? row.isActive;
+  await prisma.$transaction(async (tx) => {
+    if (row.approval !== OfferingApproval.APPROVED) {
+      await tx.providerServiceOffering.update({ where: { id }, data: {
+        ...(patch.priceBdt !== undefined ? { priceBdt: patch.priceBdt } : {}),
+        ...(patch.durationMinutes !== undefined ? { durationMinutes: patch.durationMinutes } : {}),
+        ...(patch.isActive !== undefined ? { isActive: patch.isActive } : {}),
+        approval: OfferingApproval.PENDING, approvalNote: null,
+      } });
+      await notifyProviderServiceSubmission(tx, ctx.role, id);
+      return;
+    }
+    // A provider can withdraw availability immediately. Re-enabling and material changes require review.
+    const withdraw = patch.isActive === false && row.isActive;
+    const proposedActive = withdraw ? false : active;
+    const needsReview = price !== Number(row.priceBdt) || duration !== row.durationMinutes || (proposedActive && !row.isActive);
+    const next: EditableText = { title: prior?.title ?? row.title, description: prior ? prior.description : row.description,
+      includes: prior?.includes ?? row.includes,
+      ...(price !== Number(row.priceBdt) ? { priceBdt: price } : {}),
+      ...(duration !== row.durationMinutes ? { durationMinutes: duration } : {}),
+      ...(proposedActive && !row.isActive ? { isActive: true } : {}),
+    };
+    const textChanged = next.title !== row.title || next.description !== row.description || JSON.stringify(next.includes) !== JSON.stringify(row.includes);
+    await tx.providerServiceOffering.update({ where: { id }, data: {
+      ...(withdraw ? { isActive: false } : {}),
+      pendingEdit: needsReview || textChanged ? next as unknown as Prisma.InputJsonValue : Prisma.DbNull,
+      pendingEditAt: needsReview || textChanged ? new Date() : null, pendingEditNote: null,
+    } });
+    if (needsReview || textChanged) await notifyProviderServiceSubmission(tx, ctx.role, id, 'media');
+    else if (withdraw) await notifyProviderServiceSubmission(tx, ctx.role, id, 'update');
   });
   return { ok: true, data: null };
 }
@@ -435,7 +477,7 @@ export async function deleteOffering(userId: string, id: string): Promise<Servic
   const ctx = await contextFor(userId);
   if (!ctx) return fail(409, 'NO_PROFILE', 'আগে সেবাদাতা হিসেবে আবেদন করুন।');
   const res = await getPrisma().providerServiceOffering.deleteMany({
-    where: { id, kind: ctx.role as ProviderKind, providerId: ctx.profileId },
+    where: { id, kind: ctx.role, providerId: ctx.profileId },
   });
   if (res.count === 0) return fail(404, 'NOT_FOUND', 'সেবা পাওয়া যায়নি।');
   return { ok: true, data: null };
@@ -449,9 +491,9 @@ export async function updateFees(userId: string, patch: FeeInput): Promise<Servi
   const current = await feesOf(ctx);
   const check = checkFees(current ?? {}, patch);
   if (!check.ok) return fail(422, 'FEE_INVALID', check.message);
-  await getPrisma().doctorProfile.update({
-    where: { id: ctx.profileId },
-    data: {
+  const changed = Object.entries(patch).some(([key, value]) => current?.[key as keyof FeesView] !== value);
+  await getPrisma().$transaction(async (tx) => {
+    await tx.doctorProfile.update({ where: { id: ctx.profileId }, data: {
       ...(patch.onlineFeeBdt !== undefined ? { onlineFeeBdt: patch.onlineFeeBdt } : {}),
       ...(patch.emergencyFeeBdt !== undefined ? { emergencyFeeBdt: patch.emergencyFeeBdt } : {}),
       ...(patch.visitFeeBdt !== undefined ? { visitFeeBdt: patch.visitFeeBdt } : {}),
@@ -459,7 +501,8 @@ export async function updateFees(userId: string, patch: FeeInput): Promise<Servi
         ? { acceptsOnlineConsultation: patch.acceptsOnlineConsultation }
         : {}),
       ...(patch.acceptsEmergency !== undefined ? { acceptsEmergency: patch.acceptsEmergency } : {}),
-    },
+    } });
+    if (changed) await reopenDoctorProfile(tx, ctx.profileId);
   });
   return { ok: true, data: await feesOf(ctx) };
 }

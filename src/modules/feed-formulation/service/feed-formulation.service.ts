@@ -38,6 +38,7 @@ import {
 import { classifyIngredient } from '../core/adapter.js';
 import { resolvePdCatalog } from '../core/pd-product-config.js';
 import { FEED_ENGINE_REV } from '../core/ration-review.js';
+import { analyzeCurrentRation, type CurrentFeedAmount } from '../core/current-ration.js';
 import {
   bnDigits,
   pdFixedIngredient,
@@ -274,6 +275,40 @@ export function validateRequest(input: RationRequestInput): string[] {
     if (!(pct > 0 && pct <= 40)) p.push(`requiredMinPercentDm.${code} must be >0 and ≤40`);
   }
   return p;
+}
+
+/** Analyze the farmer's actual daily quantities using the same active requirements and catalogue as formulation. */
+export async function analyzeFarmRation(store: FeedStore, input: RationRequestInput, amounts: CurrentFeedAmount[]) {
+  const problems = validateRequest(input);
+  if (problems.length) return { ok: false as const, reason: 'INVALID_INPUT' as const, problems };
+  const stored = await store.getActiveCoefficients();
+  if (!stored) return { ok: false as const, reason: 'NO_ACTIVE_REQUIREMENT_SET' as const };
+  const coefficients = completeCoefficients(stored);
+  const bad = validateCoefficients(coefficients);
+  if (bad.length) return { ok: false as const, reason: 'INVALID_ACTIVE_REQUIREMENT_SET' as const, problems: bad };
+  const req = computeRequirement(input.animal, coefficients);
+  const wanted = new Set(amounts.map((a) => a.code));
+  const [catalogue, prices, config] = await Promise.all([
+    store.listIngredientRecords(), store.listMainPrices(input.regionKey), store.getIngredientConfig?.(),
+  ]);
+  const custom = input.customIngredients ?? [];
+  const records = [...catalogue, ...customToRecords(custom)].filter((r) => wanted.has(r.ingredientCode));
+  const resolved = resolvePrices([...wanted], prices, {
+    farmerPrivate: { ...input.farmerPrices, ...Object.fromEntries(custom.map((c) => [c.code, c.priceTkPerKg])) },
+    ...(input.now ? { now: input.now } : {}),
+  });
+  const adapted = toFormulationIngredients(records, { purpose: input.animal.purpose, priceOverrides: resolved.prices });
+  const unpriced = adapted.ingredients.map((i) => ({ ...i, priceTkPerKgAsFed: resolved.prices[i.code] ?? Number.NaN }));
+  const ingredients = config ? applyIngredientLimits(unpriced, config, {
+    purpose: input.animal.purpose, dmIntakeKg: req.requirement.dmIntakeKg, bodyWeightKg: input.animal.bodyWeightKg,
+  }).ingredients : unpriced;
+  try {
+    const analysis = analyzeCurrentRation(amounts, ingredients, req.requirement);
+    return { ok: true as const, coefficientVersion: req.coefficientVersion, requirement: req.requirement,
+      requirementWarnings: req.warnings, analysis, prices: resolved };
+  } catch (error) {
+    return { ok: false as const, reason: 'INVALID_INPUT' as const, problems: [error instanceof Error ? error.message : 'INVALID_RATION'] };
+  }
 }
 
 /** Computes the three rations. Farmers never see draft numbers: without an ACTIVE coefficient set nothing is produced. */
@@ -583,6 +618,8 @@ async function formulateFor(
 // ---------- calves under ~3 months: milk + starter schedule ----------
 
 export interface PreWeaningRequestInput {
+  libraryOnly?: boolean | undefined;
+  limitedCodes?: string[] | undefined;
   ageDays: number;
   bodyWeightKg: number;
   /** Ingredients for the calf STARTER mix (codes). Optional: without them only the schedule is returned. */
@@ -634,10 +671,12 @@ export async function generatePreWeaningPlan(store: FeedStore, input: PreWeaning
     store,
     {
       ingredientCodes: input.ingredientCodes ?? [],
+      ...(input.libraryOnly ? { libraryOnly: true } : {}),
       ...(input.customIngredients ? { customIngredients: input.customIngredients } : {}),
       ...(input.supply ? { supply: input.supply } : {}),
       ...(input.farmerPrices ? { farmerPrices: input.farmerPrices } : {}),
       ...(input.preferredCodes ? { preferredCodes: input.preferredCodes } : {}),
+      ...(input.limitedCodes ? { limitedCodes: input.limitedCodes } : {}),
       ...(input.excludedCodes ? { excludedCodes: input.excludedCodes } : {}),
       ...(input.regionKey !== undefined ? { regionKey: input.regionKey } : {}),
       ...(input.now ? { now: input.now } : {}),

@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { jsonError, jsonOk } from '../../../legacy/web/lib/api-response.js';
 import { guardRequestBody } from '../../contact-guard/http.js';
 import { requirePartnerUser } from '../../partner-auth/partner-guard.js';
+import { PARTNER_ROLES } from '../../partner-auth/partner-roles.js';
 import {
   getAreaSetup,
   getPartnerProfile,
@@ -24,7 +25,8 @@ async function readJson(request: Request): Promise<unknown | undefined> {
   }
 }
 
-const areaSchema = z.object({ areaIds: z.array(z.string().min(1).max(64)).max(40) }).strict();
+const roleSchema = z.enum(PARTNER_ROLES);
+const areaSchema = z.object({ areaIds: z.array(z.string().min(1).max(64)).max(40), role: roleSchema.optional() }).strict();
 const profileSchema = z
   .object({
     displayName: z.string().trim().max(80).nullable().optional(),
@@ -37,7 +39,10 @@ const profileSchema = z
 export async function handleGetArea(request: Request): Promise<Response> {
   const auth = await requirePartnerUser(request);
   if (!auth.ok) return auth.response;
-  return respond(await getAreaSetup(auth.userId));
+  const role = new URL(request.url).searchParams.get('role');
+  const parsed = role ? roleSchema.safeParse(role) : null;
+  if (parsed && !parsed.success) return jsonError('VALIDATION_ERROR', 'ভূমিকা সঠিক নয়।', 422);
+  return respond(await getAreaSetup(auth.userId, parsed?.success ? parsed.data : undefined));
 }
 
 /** PUT /api/mobile/partner/area  { areaIds } */
@@ -46,7 +51,7 @@ export async function handlePutArea(request: Request): Promise<Response> {
   if (!auth.ok) return auth.response;
   const parsed = areaSchema.safeParse(await readJson(request));
   if (!parsed.success) return jsonError('VALIDATION_ERROR', 'তথ্য সঠিক নয়', 422);
-  return respond(await saveAreas(auth.userId, parsed.data.areaIds));
+  return respond(await saveAreas(auth.userId, parsed.data.areaIds, parsed.data.role));
 }
 
 /** GET /api/mobile/partner/area/children?parentId= */
