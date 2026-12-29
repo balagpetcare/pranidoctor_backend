@@ -1,0 +1,30 @@
+{
+  "speciesCode": "BUFFALO",
+  "breedFamilyCode": null,
+  "status": "PENDING_REVIEW",
+  "avgCycleLengthDays": null,
+  "symptomChecklist": null,
+  "draft": {
+    "avgCycleLengthDays": 21,
+    "cycleLengthRangeDays": [18, 24],
+    "heatDurationHours": [12, 24],
+    "bestInseminationWindow": "Similar AM/PM rule as cattle, but because heat signs are frequently weak ('silent heat'), closer and more frequent (twice-daily) observation is recommended rather than relying on a single daily check.",
+    "gestationDays": 310,
+    "postpartumReturnToHeatDays": [60, 90],
+    "symptomChecklist": [
+      { "code": "standing_to_be_mounted", "labelBn": "অন্য মহিষকে উপর উঠতে দেয় (অনেক সময় খুবই দুর্বল/অস্পষ্ট চিহ্ন)", "labelEn": "Stands to be mounted — often weak or brief in buffalo" },
+      { "code": "clear_mucus_discharge", "labelBn": "যোনি থেকে স্বচ্ছ আঠালো স্রাব (মহিষে গরুর চেয়ে কম স্পষ্ট হতে পারে)", "labelEn": "Clear mucus discharge — often less obvious than in cattle" },
+      { "code": "swollen_vulva_mild", "labelBn": "যোনিদ্বার হালকা ফোলা", "labelEn": "Mild vulval swelling (frequently subtle)" },
+      { "code": "restlessness_bellowing", "labelBn": "অস্থিরতা, মাঝেমধ্যে ডাকাডাকি", "labelEn": "Restlessness, occasional bellowing" },
+      { "code": "reduced_feed_milk_drop", "labelBn": "খাবার কম খাওয়া, দুধ সাময়িক কমে যাওয়া", "labelEn": "Reduced feed intake, temporary milk drop" },
+      { "code": "frequent_urination", "labelBn": "ঘন ঘন প্রস্রাব করা", "labelEn": "Frequent urination" },
+      { "code": "seeking_shade_water", "labelBn": "স্বাভাবিকের চেয়ে বেশি ছায়া/পানিতে যাওয়ার প্রবণতা (তাপ সহ্যক্ষমতা কম থাকায় আচরণে পরিবর্তন)", "labelEn": "Increased shade/water-seeking behaviour (indirect sign, low specificity)" }
+    ],
+    "notes": "Buffalo (Bubalus bubalis) 'silent heat' — weak or absent external signs despite normal ovarian cyclicity — is specifically and repeatedly documented in Bangladeshi buffalo herds. This is the single biggest practical difference from cattle: farmers should be told explicitly that absence of obvious signs does NOT rule out heat, and more frequent observation (or technician-assisted per-rectal/ultrasound check where available) matters more here than for cattle. Cycle length itself is reported as not significantly different from cattle. Needs Dr. Balaji's confirmation, especially on how strongly to word the silent-heat caution for farmers.",
+    "sources": [
+      "Bangladesh Journal of Animal and Veterinary Advances / BanglaJOL (JAVAR) studies on indigenous, crossbred and Murrah/Nili buffalo cows in Bangladesh — estrus cycle length not significantly different across breeds; buffalo-specific traits noted: delayed puberty, asymmetrical estrus cycle, low/silent heat signs, seasonal breeding tendency, extended calving interval.",
+      "Hafez, E.S.E. & Hafez, B. (eds.), Reproduction in Farm Animals (7th ed.) — buffalo reproduction chapter, general cycle-length and gestation reference.",
+      "FAO Animal Production and Health reports on buffalo reproduction in South Asia — silent heat prevalence and detection-frequency recommendations."
+    ]
+  }
+}

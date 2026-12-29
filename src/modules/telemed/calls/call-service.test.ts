@@ -41,6 +41,18 @@ describe('call lifecycle', () => {
     await expect(svc.start({ consultation, initiatorUserId: 'doc', mode: 'AUDIO' })).rejects.toMatchObject({ code: 'CALL_ALREADY_OPEN' });
   });
 
+  it('one live call per doctor: a second patient on a different consultation gets DOCTOR_BUSY, '
+    + 'but booking/chat on that other consultation is untouched', async () => {
+    const { svc } = makeService();
+    const first = await svc.start({ consultation, initiatorUserId: 'pat', mode: 'AUDIO' });
+    const other = { id: 'cons-other', status: 'IN_PROGRESS', patientUserId: 'pat2', doctorUserId: 'doc' };
+    await expect(svc.start({ consultation: other, initiatorUserId: 'pat2', mode: 'AUDIO' })).rejects.toMatchObject({ code: 'DOCTOR_BUSY' });
+    // Once the doctor's first call ends, the same other consultation can start a call.
+    await svc.cancel({ callId: first.id, userId: 'pat' });
+    const second = await svc.start({ consultation: other, initiatorUserId: 'pat2', mode: 'AUDIO' });
+    expect(second.status).toBe('RINGING');
+  });
+
   it('caller can cancel a ringing call; rejection by callee ends it', async () => {
     const { svc } = makeService();
     const a = await svc.start({ consultation, initiatorUserId: 'pat', mode: 'AUDIO' });
@@ -114,7 +126,10 @@ describe('ringing timeout sweep', () => {
     const svc = new CallService(store, cfg, () => `sweep${String(++n).padStart(4, '0')}xyz`, () => clock);
     const old = await svc.start({ consultation, initiatorUserId: 'pat', mode: 'AUDIO' });
     clock = new Date('2026-12-12T06:00:30Z');
-    const fresh = await svc.start({ consultation: { ...consultation, id: 'cons2' }, initiatorUserId: 'pat', mode: 'AUDIO' });
+    // A different doctor here: this test is about the per-call ring-timeout sweep, not the
+    // one-live-call-per-doctor rule (covered separately), so the two RINGING calls must not
+    // collide on DOCTOR_BUSY.
+    const fresh = await svc.start({ consultation: { ...consultation, id: 'cons2', doctorUserId: 'doc2' }, initiatorUserId: 'pat', mode: 'AUDIO' });
     clock = new Date('2026-12-12T06:00:50Z');
     expect(await svc.sweepRinging(45)).toBe(1);
     expect((await store.get(old.id))!.status).toBe('MISSED');
@@ -123,6 +138,49 @@ describe('ringing timeout sweep', () => {
 });
 
 describe('hang up, stale calls and call records', () => {
+  it('keeps a three minute call active when heartbeats and sweeps reach different instances', async () => {
+    const start = Date.parse('2026-12-12T06:00:00Z');
+    let clock = start;
+    const store = new InMemoryCallStore();
+    const api = new CallService(store, cfg, () => 'TEST-call-12345678', () => new Date(clock));
+    const sweeper = new CallService(store, cfg, () => 'TEST-unused-12345678', () => new Date(clock));
+    const call = await api.start({
+      consultation: { id: 'TEST-consult', status: 'IN_PROGRESS', patientUserId: 'TEST-patient', doctorUserId: 'TEST-doctor' },
+      initiatorUserId: 'TEST-patient', mode: 'VIDEO',
+    });
+    await api.respond({ callId: call.id, userId: 'TEST-doctor', accept: true });
+    await api.markJoined({ callId: call.id, userId: 'TEST-patient' });
+    await api.markJoined({ callId: call.id, userId: 'TEST-doctor' });
+    for (let seconds = 15; seconds <= 180; seconds += 15) {
+      clock = start + seconds * 1000;
+      await api.get({ callId: call.id, userId: 'TEST-patient' });
+      await api.get({ callId: call.id, userId: 'TEST-doctor' });
+      expect(await sweeper.sweepStale(40)).toBe(0);
+    }
+    expect((await store.get(call.id))?.status).toBe('ACTIVE');
+    clock = start + 221_000;
+    expect(await sweeper.sweepStale(40)).toBe(1);
+    expect((await store.get(call.id))?.events.at(-1)?.type).toBe('STALE_HEARTBEAT');
+  });
+
+  it('does not sweep a call that receives a heartbeat during the update', async () => {
+    let clock = Date.parse('2026-12-12T06:00:00Z');
+    class RacingStore extends InMemoryCallStore {
+      override async update(...args: Parameters<InMemoryCallStore['update']>) {
+        if (args[2]) await this.touchHeartbeat(args[0].id, new Date(clock));
+        return super.update(...args);
+      }
+    }
+    const store = new RacingStore();
+    const svc = new CallService(store, cfg, () => 'TEST-race-12345678', () => new Date(clock));
+    const call = await svc.start({ consultation, initiatorUserId: 'pat', mode: 'AUDIO' });
+    await svc.respond({ callId: call.id, userId: 'doc', accept: true });
+    await svc.markJoined({ callId: call.id, userId: 'pat' });
+    await svc.markJoined({ callId: call.id, userId: 'doc' });
+    clock += 45_000;
+    expect(await svc.sweepStale(40)).toBe(0);
+    expect((await store.get(call.id))?.status).toBe('ACTIVE');
+  });
   function withHook(start = new Date('2026-12-12T06:00:00Z')) {
     let clock = start;
     let n = 0;

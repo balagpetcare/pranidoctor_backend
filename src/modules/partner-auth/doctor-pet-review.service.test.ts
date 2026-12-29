@@ -61,6 +61,31 @@ describe('pet review persistence boundary', () => {
     expect(db.tx.doctorTrack.update).not.toHaveBeenCalled();
   });
 
+  it('does not approve a correction before the doctor resubmits', async () => {
+    const submitted = submitPetReviews({}, ['cat'], evidence, now);
+    if (!submitted.ok) throw new Error(submitted.message);
+    submitted.reviews.cat!.reviewNote = 'Verify the certificate';
+    db.tx.doctorTrack.findUnique.mockResolvedValue({ id: 't', petReviews: submitted.reviews });
+    expect(await decideTrack({ doctorProfileId: 'd', kind: 'PET', species: 'cat', action: 'approve', reviewerId: 'admin' }))
+      .toMatchObject({ ok: false, httpStatus: 409 });
+    expect(db.tx.doctorTrack.update).not.toHaveBeenCalled();
+  });
+
+  it('requires an administrator to verify shared evidence for the selected species', async () => {
+    const submitted = submitPetReviews({}, ['cat', 'dog'], evidence, now);
+    if (!submitted.ok) throw new Error(submitted.message);
+    db.tx.doctorTrack.findUnique.mockResolvedValue({ id: 't', petReviews: submitted.reviews });
+    expect(await decideTrack({ doctorProfileId: 'd', kind: 'PET', species: 'cat', action: 'approve', reviewerId: 'admin' }))
+      .toMatchObject({ ok: false, httpStatus: 422 });
+    expect(await decideTrack({ doctorProfileId: 'd', kind: 'PET', species: 'cat', action: 'approve', reviewerId: 'admin', evidenceReviewed: true }))
+      .toEqual({ ok: true });
+    expect(db.tx.doctorTrack.update).toHaveBeenCalledWith(expect.objectContaining({
+      data: expect.objectContaining({ petReviews: expect.objectContaining({ cat: expect.objectContaining({
+        history: [expect.objectContaining({ action: 'approve', evidenceReviewed: true })],
+      }) }) }),
+    }));
+  });
+
   it('rejects submissions without linked evidence', async () => {
     db.tx.partnerDocument.findMany.mockResolvedValue([]);
     expect(await applyPetTrack('u', { ...evidence, practiceLicenseNo: undefined, petSpecies: ['cat'] }))
@@ -81,6 +106,33 @@ describe('pet review persistence boundary', () => {
     expect(db.tx.doctorTrack.upsert).not.toHaveBeenCalled();
   });
 
+  it('allows explicitly confirmed, owned documents to be linked to another species', async () => {
+    const submitted = submitPetReviews({}, ['cat'], evidence, now);
+    if (!submitted.ok) throw new Error(submitted.message);
+    db.tx.doctorTrack.findUnique.mockResolvedValue({ petReviews: submitted.reviews });
+    db.tx.partnerDocument.findMany.mockResolvedValue([
+      { id: 'experience', type: 'PET_EXPERIENCE_CERTIFICATE' },
+      { id: 'practice', type: 'PET_PRACTICE_PROOF' },
+    ]);
+    expect(await applyPetTrack('u', { ...evidence, practiceLicenseNo: undefined, petSpecies: ['dog'],
+      confirmedReusableDocumentIds: ['experience', 'practice'] })).toEqual({ ok: true });
+    expect(db.tx.doctorTrack.upsert).toHaveBeenCalledWith(expect.objectContaining({
+      update: expect.objectContaining({ petReviews: expect.objectContaining({
+        dog: expect.objectContaining({ status: 'PENDING_VERIFICATION', confirmedReusableDocumentIds: ['experience', 'practice'] }),
+      }) }),
+    }));
+    expect(db.tx.partnerDocument.findMany).toHaveBeenCalledWith(expect.objectContaining({
+      where: expect.objectContaining({ userId: 'u', role: 'DOCTOR' }),
+    }));
+  });
+
+  it('rejects confirmation for a document not attached to the application', async () => {
+    db.tx.doctorTrack.findUnique.mockResolvedValue(null);
+    expect(await applyPetTrack('u', { ...evidence, practiceLicenseNo: undefined, petSpecies: ['dog'],
+      confirmedReusableDocumentIds: ['unrelated'] })).toMatchObject({ ok: false, httpStatus: 422 });
+    expect(db.tx.doctorTrack.upsert).not.toHaveBeenCalled();
+  });
+
   it('requires separate submissions for separate species', async () => {
     expect(await applyPetTrack('u', { ...evidence, practiceLicenseNo: undefined, petSpecies: ['cat', 'dog'] }))
       .toMatchObject({ ok: false, httpStatus: 422 });
@@ -90,7 +142,7 @@ describe('pet review persistence boundary', () => {
     const submitted = submitPetReviews({}, ['cat', 'dog'], evidence, now);
     if (!submitted.ok) throw new Error(submitted.message);
     db.tx.doctorTrack.findUnique.mockResolvedValue({ id: 't', petReviews: submitted.reviews });
-    expect(await decideTrack({ doctorProfileId: 'd', kind: 'PET', species: 'cat', action: 'approve', reviewerId: 'admin' }))
+    expect(await decideTrack({ doctorProfileId: 'd', kind: 'PET', species: 'cat', action: 'approve', reviewerId: 'admin', evidenceReviewed: true }))
       .toEqual({ ok: true });
     expect(db.tx.doctorTrack.update).toHaveBeenCalledWith(expect.objectContaining({
       data: expect.objectContaining({ petSpecies: ['cat'], petReviews: expect.objectContaining({

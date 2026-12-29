@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
-import { jsonOk } from '../../../legacy/web/lib/api-response.js';
+import { jsonError, jsonOk } from '../../../legacy/web/lib/api-response.js';
+import { isTrustedDevice, startLoginChallenge } from '../../partner-otp/otp.service.js';
 import { omitUndefined } from '../../../shared/types/object.utils.js';
 import { PARTNER_ROLES } from '../../partner-auth/partner-roles.js';
 import { requirePartnerUser } from '../../partner-auth/partner-guard.js';
@@ -102,22 +103,7 @@ export async function handlePartnerRegister(request: Request): Promise<Response>
     });
   }
 
-  try {
-    const creds = await issueMobileCredentials(result.userId, request, deviceHints(parsed.data));
-    const partner = await buildPartnerSummary(result.userId);
-    return jsonOk({
-      accessToken: creds.accessToken,
-      expiresInSeconds: creds.expiresInSeconds,
-      tokenType: 'Bearer' as const,
-      ...(creds.refreshToken !== undefined ? { refreshToken: creds.refreshToken } : {}),
-      ...(creds.refreshExpiresInSeconds !== undefined
-        ? { refreshExpiresInSeconds: creds.refreshExpiresInSeconds }
-        : {}),
-      partner,
-    });
-  } catch {
-    return authJsonError(request, 'SERVER_MISCONFIGURED', 500, { messageKey: 'TOKEN_ISSUE_FAILED' });
-  }
+  return issuePartnerSession(request, result.userId, deviceHints(parsed.data));
 }
 
 /** GET /api/mobile/partner/me */
@@ -174,9 +160,24 @@ export async function handlePartnerLogin(request: Request): Promise<Response> {
     metadata: { method: 'password', app: 'partner' },
   });
 
+  // A phone this partner has not used, or one they signed out of, must prove it is theirs.
+  const device = deviceHints(parsed.data);
+  if (!(await isTrustedDevice(result.userId, parsed.data.deviceKey))) {
+    const phone = (await getPrisma().user.findUnique({ where: { id: result.userId }, select: { phone: true } }))?.phone?.trim();
+    if (phone) {
+      const started = await startLoginChallenge(result.userId, phone, { ...device });
+      if (!started.ok) return jsonError(started.code, started.message, started.httpStatus);
+      return jsonOk({ otpRequired: true as const, ...started.data });
+    }
+  }
+  return issuePartnerSession(request, result.userId, device);
+}
+
+/** Tokens plus the partner summary: what a finished sign-in answers with. */
+export async function issuePartnerSession(request: Request, userId: string, device: MobileDeviceHints | undefined): Promise<Response> {
   try {
-    const creds = await issueMobileCredentials(result.userId, request, deviceHints(parsed.data));
-    const partner = await buildPartnerSummary(result.userId);
+    const creds = await issueMobileCredentials(userId, request, device);
+    const partner = await buildPartnerSummary(userId);
     return jsonOk({
       accessToken: creds.accessToken,
       expiresInSeconds: creds.expiresInSeconds,
@@ -266,8 +267,15 @@ const petSchema = z
     monthlyCases: z.number().int().min(0).max(100000).optional(),
     experienceSummary: z.string().trim().min(20).max(2000),
     evidenceDocumentIds: z.array(z.string().min(1).max(100)).min(2).max(10),
+    confirmedReusableDocumentIds: z.array(z.string().min(1).max(100)).max(10).optional(),
   })
   .strict();
+
+const petBatchSchema = z.object({
+  applications: z.array(petSchema.refine(v => v.petSpecies.length === 1, 'Choose one species per application.'))
+    .min(1).max(PET_SPECIES.length),
+}).strict().refine(v => new Set(v.applications.map(a => a.petSpecies[0])).size === v.applications.length,
+  'Each species may appear once.');
 
 /** GET /api/mobile/partner/doctor/pet-track — own species applications. */
 export async function handlePetTrackRead(request: Request): Promise<Response> {
@@ -279,8 +287,9 @@ export async function handlePetTrackRead(request: Request): Promise<Response> {
     tracksOfDoctor(doctor.id), listDoctorDiscoveryAnimals(),
   ]);
   const track = tracks.find((t) => t.kind === 'PET') ?? null;
-  return jsonOk({ track, animals: animals.filter((a) =>
-    a.group === 'PET' && (PET_SPECIES as readonly string[]).includes(a.bookingSpecies)) });
+  const pets = animals.filter((a) =>
+    a.group === 'PET' && (PET_SPECIES as readonly string[]).includes(a.bookingSpecies));
+  return jsonOk({ track, animals: pets.flatMap(a => [a, ...(a.children ?? [])]) });
 }
 
 /** POST /api/mobile/partner/doctor/pet-track — submit species applications. */
@@ -293,6 +302,20 @@ export async function handlePetTrackApply(request: Request): Promise<Response> {
     json = await request.json();
   } catch {
     return authJsonError(request, 'INVALID_JSON', 400, { messageKey: 'INVALID_JSON' });
+  }
+  if (json && typeof json === 'object' && 'applications' in json) {
+    const batch = petBatchSchema.safeParse(json);
+    if (!batch.success) return authJsonError(request, 'VALIDATION_ERROR', 422, {
+      messageKey: 'VALIDATION_ERROR', details: batch.error.flatten(),
+    });
+    const results = [];
+    for (const application of batch.data.applications) {
+      const result = await applyPetTrack(auth.userId, application);
+      results.push(result.ok ? { species: application.petSpecies[0], ok: true } : {
+        species: application.petSpecies[0], ok: false, message: result.message,
+      });
+    }
+    return jsonOk({ results });
   }
   const parsed = petSchema.safeParse(json);
   if (!parsed.success) {

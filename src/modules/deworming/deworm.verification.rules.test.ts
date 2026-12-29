@@ -60,12 +60,13 @@ describe('gates', () => {
     expect(canSubmit('DRAFT').ok).toBe(true);
     expect(canSubmit('PENDING_VET').ok).toBe(false);
   });
-  it('vet review: role, stage, no self-review', () => {
+  it('vet review: role, stage — solo-practice allows the submitter to review their own submission', () => {
     const ok = { stage: 'PENDING_VET' as const, actorId: 'v', submitterId: 's', isVetReviewer: true };
     expect(canVetReview(ok).ok).toBe(true);
     expect(canVetReview({ ...ok, isVetReviewer: false })).toMatchObject({ code: 'NOT_VET_REVIEWER' });
     expect(canVetReview({ ...ok, stage: 'DRAFT' })).toMatchObject({ code: 'WRONG_STAGE' });
-    expect(canVetReview({ ...ok, actorId: 's' })).toMatchObject({ code: 'SELF_REVIEW' });
+    // Same account submitted and is now reviewing — allowed (no SELF_REVIEW gate).
+    expect(canVetReview({ ...ok, actorId: 's' }).ok).toBe(true);
   });
   it('final approval: role, stage, unchanged content', () => {
     const ok = { stage: 'PENDING_FINAL' as const, isFinalApprover: true, hashNow: 'x', hashReviewed: 'x' };

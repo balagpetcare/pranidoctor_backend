@@ -3,8 +3,8 @@ import { randomUUID } from "node:crypto";
 import type { Farm, FarmTypeConfig, Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
 
-import { assertValidFarmSelection, loadFarmKindLabels } from "./catalog-service";
-import type { CreateFarmBody, UpdateFarmBody } from "./schemas";
+import { assertValidFarmSelection, loadFarmKindLabels } from "./catalog-service.js";
+import type { CreateFarmBody, UpdateFarmBody } from "./schemas.js";
 
 export type FarmKindDto = {
   code: string;
@@ -117,6 +117,15 @@ export async function createFarmForCustomer(
     }
   }
   await assertValidFarmSelection(body.type, body.subType);
+  // One section per farm type: dairy / fattening / calf are animal groups inside the one cattle section,
+  // and layer / broiler / sonali are flocks inside the one poultry section.
+  const sameType = await prisma.farm.findFirst({
+    where: { customerId, type: body.type, active: true },
+    orderBy: { createdAt: "asc" },
+  });
+  if (sameType) {
+    return toFarmDto(sameType, await loadFarmKindLabels([sameType.type, sameType.subType ?? ""]));
+  }
   const site = await ensureSiteForCustomer(customerId, body);
   await assertNoActiveFarmOfType(customerId, body.type, body.subType ?? null);
   const row = await prisma.farm
@@ -174,15 +183,15 @@ export async function ensureSiteForCustomer(
   customerId: string,
   seed: {
     name: string;
-    coverPhotoUrl?: string | null;
-    divisionId?: string | null;
-    districtId?: string | null;
-    upazilaId?: string | null;
-    unionId?: string | null;
-    villageId?: string | null;
-    villageName?: string | null;
-    line1?: string | null;
-    locationLabel?: string | null;
+    coverPhotoUrl?: string | null | undefined;
+    divisionId?: string | null | undefined;
+    districtId?: string | null | undefined;
+    upazilaId?: string | null | undefined;
+    unionId?: string | null | undefined;
+    villageId?: string | null | undefined;
+    villageName?: string | null | undefined;
+    line1?: string | null | undefined;
+    locationLabel?: string | null | undefined;
   },
 ) {
   const existing = await prisma.farmSite.findUnique({ where: { customerId } });

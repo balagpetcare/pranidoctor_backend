@@ -299,7 +299,7 @@ export async function handleFeedMix(request: Request): Promise<Response> {
 const makeSchema = z.object({
   farmId: z.string().min(1),
   action: z.literal('make'),
-  group: z.enum(['CALF', 'HEIFER', 'FATTENING', 'DAIRY']),
+  group: z.enum(Object.keys(MIX_GROUPS) as [MixGroup, ...MixGroup[]]),
   batchKg: z.number().min(5).max(5000),
 });
 const undoSchema = z.object({
@@ -310,7 +310,7 @@ const undoSchema = z.object({
 const planSchema = z.object({
   farmId: z.string().min(1),
   action: z.literal('plan'),
-  group: z.enum(['CALF', 'HEIFER', 'FATTENING', 'DAIRY']),
+  group: z.enum(Object.keys(MIX_GROUPS) as [MixGroup, ...MixGroup[]]),
   batchKg: z.number().min(5).max(5000),
 });
 const cancelPlanSchema = z.object({

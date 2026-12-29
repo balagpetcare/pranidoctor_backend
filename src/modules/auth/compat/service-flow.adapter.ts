@@ -60,19 +60,21 @@ const bookingSchema = z
     payWith: z.enum(['WALLET', 'GATEWAY']).optional(),
     payChoice: z.enum(['ONLINE', 'CASH']).optional(),
     parentRequestId: z.string().max(64).optional().nullable(),
+    metadata: z.record(z.string(), z.unknown()).optional(),
   })
   .strict();
 
-/** GET /api/mobile/bookings/slots?offeringId= */
+/** GET /api/mobile/bookings/slots?offeringId=&areaId= — areaId limits a home-visit plan to days the doctor is there. */
 export async function handleSlots(request: Request): Promise<Response> {
   const auth = await requireMobileCustomer(request);
   if (!auth.ok) return auth.response;
-  const id = new URL(request.url).searchParams.get('offeringId');
+  const q = new URL(request.url).searchParams;
+  const id = q.get('offeringId');
   if (!id) return bad();
-  return respond(await listSlots(id));
+  return respond(await listSlots(id, new Date(), { areaId: q.get('areaId'), villageId: q.get('villageId') }));
 }
 
-/** GET /api/mobile/bookings/quote?offeringId=&species=&choice= */
+/** GET /api/mobile/bookings/quote?offeringId=&species=&choice=&timing= */
 export async function handleQuote(request: Request): Promise<Response> {
   const auth = await requireMobileCustomer(request);
   if (!auth.ok) return auth.response;
@@ -80,7 +82,8 @@ export async function handleQuote(request: Request): Promise<Response> {
   const offeringId = q.get('offeringId');
   const species = q.get('species');
   if (!offeringId || !species) return bad();
-  return respond(await quote(offeringId, species, q.get('choice') === 'CASH' ? 'CASH' : 'ONLINE'));
+  return respond(await quote(offeringId, species, q.get('choice') === 'CASH' ? 'CASH' : 'ONLINE',
+    q.get('timing') === 'INSTANT' ? 'INSTANT' : 'SCHEDULED'));
 }
 
 export async function handleListBookings(request: Request): Promise<Response> {

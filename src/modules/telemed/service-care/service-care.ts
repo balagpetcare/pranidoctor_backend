@@ -14,6 +14,7 @@ import { resolveDisputeWindowHours } from '../config/telemed-settings.js';
 import {
   MAX_DATA_BYTES,
   clampChatWindowHours,
+  describePrescriptionIssues,
   jsonSize,
   prescriptionDraftSchema,
   prescriptionSubmitSchema,
@@ -23,6 +24,8 @@ import {
   type Question,
 } from './prescription-data.js';
 import { enrichPrescription, loadLookups, recordUnmatched, verifyTerms } from './prescription-terms.js';
+import { matchCatalogSpecies, readAnimalCatalog } from './question-bank.js';
+import { isWellFormedToken, newDoctorPublicId, newVerifyToken } from './prescription-verify.js';
 
 export class CareError extends Error {
   constructor(public readonly code: string, message: string, public readonly details?: unknown) {
@@ -74,6 +77,61 @@ export class ServiceCareService {
     const { ref, role } = await this.ref(consultationId, userId);
     if (role !== 'DOCTOR') throw new CareError('NOT_DOCTOR', 'শুধু ডাক্তার এটি করতে পারেন');
     return ref;
+  }
+
+  /**
+   * Roles that may read any prescription, in addition to its own two participants. Kept to the two
+   * administrative roles: support staff answer questions about an account, they do not read clinical
+   * records.
+   */
+  private async isPrivilegedViewer(userId: string): Promise<boolean> {
+    const user = await getPrisma().user.findUnique({ where: { id: userId }, select: { role: true } });
+    return user?.role === 'ADMIN' || user?.role === 'SUPER_ADMIN';
+  }
+
+  /**
+   * The doctor's printable identifier (R10): a short Crockford-base32 code such as `PD-D-7K3M9Q`.
+   *
+   * The internal `User.id` is a cuid and must never appear on a sheet a stranger may read, so a
+   * profile without one is given one here on first use. A collision is retried, and the unique index
+   * is the final guard.
+   */
+  private async doctorPublicId(userId: string): Promise<string | null> {
+    const prisma = getPrisma();
+    const profile = await prisma.doctorProfile.findUnique({ where: { userId }, select: { id: true, publicId: true } });
+    if (!profile) return null;
+    if (profile.publicId) return profile.publicId;
+    for (let attempt = 0; attempt < 3; attempt++) {
+      try {
+        const updated = await prisma.doctorProfile.update({
+          where: { id: profile.id },
+          data: { publicId: newDoctorPublicId() },
+          select: { publicId: true },
+        });
+        return updated.publicId;
+      } catch (err) {
+        if (!isUniqueViolation(err) || attempt === 2) throw err;
+      }
+    }
+    return null;
+  }
+
+  /**
+   * The token the printed QR carries. Issued when a prescription is submitted; a row that predates
+   * R10 is given one the first time it is read, without racing another reader into overwriting it.
+   */
+  private async ensureVerifyToken(row: { id: string; status: string; verifyToken: string | null }): Promise<string | null> {
+    if (row.verifyToken) return row.verifyToken;
+    if (row.status === 'DRAFT') return null;
+    const prisma = getPrisma();
+    const token = newVerifyToken();
+    const claimed = await prisma.telemedPrescription.updateMany({
+      where: { id: row.id, verifyToken: null },
+      data: { verifyToken: token },
+    });
+    if (claimed.count === 1) return token;
+    const current = await prisma.telemedPrescription.findUnique({ where: { id: row.id }, select: { verifyToken: true } });
+    return current?.verifyToken ?? null;
   }
 
   /**
@@ -171,7 +229,10 @@ export class ServiceCareService {
     if (ref.status !== 'IN_PROGRESS' && !(await this.canRevise(consultationId, ref))) throw new CareError('INVALID_STATE', 'এই পরামর্শে এখন প্রেসক্রিপশন লেখা যাবে না');
     if (jsonSize(body.data) > MAX_DATA_BYTES) throw new CareError('TOO_LARGE', 'প্রেসক্রিপশনের তথ্য খুব বড়');
     const parsed = prescriptionDraftSchema.safeParse(body.data);
-    if (!parsed.success) throw new CareError('INVALID_BODY', 'তথ্য সঠিক নয়', parsed.error.flatten());
+    if (!parsed.success) {
+      const described = describePrescriptionIssues(parsed.error);
+      throw new CareError('INVALID_BODY', described.message, { ...parsed.error.flatten(), fields: described.fields });
+    }
     let followUpDays: number | null = null;
     let chatWindowHours: number | null = null;
     try {
@@ -231,7 +292,10 @@ export class ServiceCareService {
     const revising = ref.status !== 'IN_PROGRESS';
     if (revising && !(await this.canRevise(consultationId, ref))) throw new CareError('INVALID_STATE', 'এই পরামর্শ এখন সক্রিয় নয়');
     const checked = prescriptionSubmitSchema.safeParse(draft.data);
-    if (!checked.success) throw new CareError('INVALID_BODY', 'প্রেসক্রিপশন অসম্পূর্ণ', checked.error.flatten());
+    if (!checked.success) {
+      const described = describePrescriptionIssues(checked.error);
+      throw new CareError('INVALID_BODY', described.message, { ...checked.error.flatten(), fields: described.fields });
+    }
     const lookups = await loadLookups(checked.data);
     const enriched = enrichPrescription(checked.data, lookups.diseaseByName, lookups.medicineByName);
     const verified = await verifyTerms(enriched);
@@ -263,6 +327,7 @@ export class ServiceCareService {
               status: 'SUBMITTED',
               version: (latest._max.version ?? 0) + 1,
               serial: newSerial(now),
+              verifyToken: newVerifyToken(),
               submittedAt: now,
               followUpDays,
               followUpAt,
@@ -394,13 +459,21 @@ export class ServiceCareService {
     };
   }
 
-  /** Full prescription for either participant. Drafts are visible to the doctor only. */
+  /** Full prescription for either participant, or an administrator. Drafts are visible to the doctor only. */
   async get(id: string, userId: string) {
-    const row = await getPrisma().telemedPrescription.findUnique({ where: { id } });
+    const prisma = getPrisma();
+    const row = await prisma.telemedPrescription.findUnique({ where: { id } });
     if (!row) throw new CareError('NOT_FOUND', 'প্রেসক্রিপশন পাওয়া যায়নি');
-    if (userId !== row.doctorUserId && userId !== row.patientUserId) throw new CareError('NOT_PARTICIPANT', 'অনুমতি নেই');
+    const participant = userId === row.doctorUserId || userId === row.patientUserId;
+    if (!participant && !(await this.isPrivilegedViewer(userId))) throw new CareError('NOT_PARTICIPANT', 'অনুমতি নেই');
     if (row.status === 'DRAFT' && userId !== row.doctorUserId) throw new CareError('NOT_FOUND', 'প্রেসক্রিপশন পাওয়া যায়নি');
-    const doctor = await getPrisma().doctorProfile.findUnique({ where: { userId: row.doctorUserId }, select: { displayName: true } });
+    const [doctor, verifyToken] = await Promise.all([
+      prisma.doctorProfile.findUnique({
+        where: { userId: row.doctorUserId },
+        select: { displayName: true, degree: true, specialization: true, licenseNumber: true, publicId: true },
+      }),
+      this.ensureVerifyToken(row),
+    ]);
     return {
       id: row.id,
       consultationId: row.consultationId,
@@ -412,6 +485,64 @@ export class ServiceCareService {
       followUpAt: row.followUpAt?.toISOString() ?? null,
       submittedAt: row.submittedAt?.toISOString() ?? null,
       doctorName: doctor?.displayName ?? null,
+      /** Printed on the prescription sheet (R6): credentials the doctor already has on their profile. */
+      doctorDegree: doctor?.degree ?? null,
+      doctorSpecialization: doctor?.specialization ?? null,
+      doctorLicense: doctor?.licenseNumber ?? null,
+      /** The printed doctor ID (R10). Never the internal user id. */
+      doctorPublicId: doctor?.publicId ?? (await this.doctorPublicId(row.doctorUserId)),
+      /** Payload input for the QR code; the app prepends the format prefix (R10). */
+      verifyToken,
+    };
+  }
+
+  /**
+   * Looks a prescription up from the QR token or the printed serial (R10).
+   *
+   * What comes back is deliberately thin: whether the sheet is genuine, when it was issued, who issued
+   * it, its version and whether a newer version exists. No patient, animal, medicine or diagnosis ever
+   * leaves this method. The row id is returned only to a caller who may already open the full record —
+   * the patient, the issuing doctor, or an administrator — so the app can offer "open" without ever
+   * being the thing that decides access.
+   */
+  async verify(requesterUserId: string, input: { token?: unknown; serial?: unknown }) {
+    const prisma = getPrisma();
+    const token = typeof input.token === 'string' ? input.token.trim() : '';
+    const serial = typeof input.serial === 'string' ? input.serial.trim().toUpperCase() : '';
+    if (!token && !serial) throw new CareError('INVALID_BODY', 'কিউআর কোড বা প্রেসক্রিপশন নম্বর দিন');
+    if (token && !isWellFormedToken(token)) {
+      // A malformed token is not a database lookup: answer "not valid" instead of walking an index.
+      return { valid: false as const, reason: 'MALFORMED' as const };
+    }
+    const row = token
+      ? await prisma.telemedPrescription.findUnique({ where: { verifyToken: token } })
+      : await prisma.telemedPrescription.findUnique({ where: { serial } });
+    if (!row || row.status === 'DRAFT') return { valid: false as const, reason: 'NOT_FOUND' as const };
+
+    const [doctor, newer] = await Promise.all([
+      prisma.doctorProfile.findUnique({
+        where: { userId: row.doctorUserId },
+        select: { displayName: true, publicId: true },
+      }),
+      prisma.telemedPrescription.findFirst({
+        where: { consultationId: row.consultationId, status: 'SUBMITTED', version: { gt: row.version } },
+        select: { version: true },
+      }),
+    ]);
+    const mayOpen = row.patientUserId === requesterUserId || row.doctorUserId === requesterUserId || (await this.isPrivilegedViewer(requesterUserId));
+    return {
+      valid: true as const,
+      serial: row.serial,
+      version: row.version,
+      status: row.status,
+      superseded: row.status === 'SUPERSEDED',
+      submittedAt: row.submittedAt?.toISOString() ?? null,
+      doctorName: doctor?.displayName ?? null,
+      doctorPublicId: doctor?.publicId ?? (await this.doctorPublicId(row.doctorUserId)),
+      newerVersionExists: newer != null,
+      newerVersion: newer?.version ?? null,
+      canOpenFull: mayOpen,
+      prescriptionId: mayOpen ? row.id : null,
     };
   }
 
@@ -427,7 +558,7 @@ export class ServiceCareService {
         take: 10,
         select: { id: true, serial: true, submittedAt: true, data: true },
       }),
-      prisma.telemedConsultation.findUnique({ where: { id: consultationId }, select: { intakeProblem: true, intakeAnimalType: true } }),
+      prisma.telemedConsultation.findUnique({ where: { id: consultationId }, select: { intakeProblem: true, intakeAnimalType: true, intakeAnimalId: true } }),
       prisma.telemedQuestionnaire.findMany({
         where: { consultationId, status: 'ANSWERED' },
         orderBy: { answeredAt: 'asc' },
@@ -435,6 +566,18 @@ export class ServiceCareService {
         select: { title: true, questions: true, answers: true, answeredAt: true },
       }),
     ]);
+    // Only return the animal attached to this consultation and owned by its patient.
+    const animal = tc?.intakeAnimalId && ['IN_PROGRESS', 'COMPLETED', 'SETTLEMENT_ELIGIBLE', 'SETTLED'].includes(ref.status) ? await prisma.animal.findFirst({
+      where: { id: tc.intakeAnimalId, owner: { userId: ref.patientUserId }, deletedAt: null },
+      select: {
+        name: true, sex: true, dateOfBirth: true, breedNote: true, tagNumber: true,
+        species: { select: { code: true, labelBn: true, labelEn: true } },
+        breed: { select: { code: true, labelBn: true, labelEn: true } },
+        weightRecords: { orderBy: { recordedAt: 'desc' }, take: 1, select: { weightKg: true, recordedAt: true } },
+        vaccineRecords: { where: { status: 'COMPLETED', administeredDate: { not: null } },
+          orderBy: { administeredDate: 'desc' }, take: 1, select: { vaccineName: true, administeredDate: true } },
+      },
+    }) : null;
     // Answers to questions that carry a stable key (animal_name, weight_kg ...); newer forms win.
     const answers: Record<string, string | number | string[]> = {};
     for (const f of forms) {
@@ -461,6 +604,15 @@ export class ServiceCareService {
       forms: forms2,
       patientUserId: ref.patientUserId,
       ownerName: customer?.displayName ?? null,
+      animal: animal ? {
+        name: animal.name, sex: animal.sex, dateOfBirth: animal.dateOfBirth?.toISOString() ?? null,
+        species: animal.species, breed: animal.breed, breedNote: animal.breedNote, tagNumber: animal.tagNumber,
+        weightKg: animal.weightRecords[0]?.weightKg.toString() ?? null,
+        lastVaccination: animal.vaccineRecords[0] ? {
+          name: animal.vaccineRecords[0].vaccineName,
+          date: animal.vaccineRecords[0].administeredDate?.toISOString() ?? null,
+        } : null,
+      } : null,
       intake: tc ? { problem: tc.intakeProblem, animalType: tc.intakeAnimalType } : null,
       previous: previous.map((r) => {
         const d = (r.data ?? {}) as { patient?: { animalName?: string }; diagnosis?: { confirmed?: string[]; tentative?: string[] } };
@@ -495,9 +647,49 @@ export class ServiceCareService {
       senderUserId: userId,
       type: 'FORM',
       clientMsgId: `form_${row.id}`,
-      text: JSON.stringify({ questionnaireId: row.id, title: row.title, count: parsed.data.questions.length }),
+      text: JSON.stringify({ questionnaireId: row.id, title: row.title, count: parsed.data.questions.length,
+        ...(parsed.data.note ? { note: parsed.data.note } : {}) }),
     });
     return { id: row.id };
+  }
+
+  /**
+   * Doctor corrects the species the patient (or an earlier guess) picked, before or while sending
+   * question forms. The consultation keeps every change in an append-only log; nothing is deleted.
+   * Already-sent questionnaires keep their own copy of the questions and are not touched.
+   */
+  async changeSpecies(consultationId: string, userId: string, body: unknown) {
+    await this.doctorRef(consultationId, userId);
+    const input = body as { species?: unknown };
+    const raw = typeof input.species === 'string' ? input.species.trim() : '';
+    const catalog = await readAnimalCatalog();
+    // Case-insensitive: the apps send lower-case codes, the catalog stores them upper case.
+    const match = matchCatalogSpecies(catalog.species, raw);
+    if (!match) throw new CareError('INVALID_BODY', 'এই প্রজাতি পাওয়া যায়নি');
+    const species = match.code;
+    const prisma = getPrisma();
+    const current = await prisma.telemedConsultation.findUnique({ where: { id: consultationId }, select: { intakeSpeciesCode: true, speciesChangeLog: true } });
+    if (!current) throw new CareError('NOT_FOUND', 'পরামর্শ পাওয়া যায়নি');
+    const fromCode = current.intakeSpeciesCode;
+    if (fromCode === species) return { species, group: match.group };
+    const log = Array.isArray(current.speciesChangeLog) ? current.speciesChangeLog : [];
+    const entry = { at: this.now().toISOString(), fromCode, toCode: species, byUserId: userId };
+    await prisma.telemedConsultation.update({
+      where: { id: consultationId },
+      data: { intakeSpeciesCode: species, speciesChangeLog: [...log, entry] as Prisma.InputJsonValue },
+    });
+    try {
+      await this.chat.postSystemMessage({
+        consultationId,
+        senderUserId: userId,
+        type: 'TEXT',
+        clientMsgId: `species_${entry.at}`,
+        text: `ডাক্তার প্রাণীর প্রজাতি ঠিক করেছেন: ${match.label}। নতুন প্রশ্ন এই অনুযায়ী আসবে।`,
+      });
+    } catch (err) {
+      logError('Could not post the species-change notice', err);
+    }
+    return { species, group: match.group };
   }
 
   async getQuestionnaire(id: string, userId: string) {

@@ -11,6 +11,11 @@ async function main() {
   await prisma.$transaction(async (tx) => {
     await tx.dataAccessGrant.deleteMany({ where: { organizationId: { in: orgIds } } });
     await tx.organizationMember.deleteMany({ where: { organizationId: { in: orgIds } } });
+    // Technician fixtures go before the batch they point at, and before the organisation the issues belong to.
+    await tx.stockIssue.deleteMany({ where: { organizationId: { in: orgIds } } });
+    await tx.technicianSemenInventory.deleteMany({ where: { id: { startsWith: 'demo-tech-lot-' } } });
+    await tx.aiTechnicianService.deleteMany({ where: { id: { startsWith: 'demo-tech-service-' } } });
+    await tx.companyTechnicianLink.deleteMany({ where: { id: { startsWith: 'demo-tech-link-' } } });
     await tx.organization.deleteMany({ where: { id: { in: orgIds } } });
     await tx.medicineQualityReport.deleteMany({ where: { id: 'demo-portal-quality-report' } });
     await tx.medicineBrand.deleteMany({ where: { brandCode: { startsWith: 'DEMO-PORTAL-' } } });
@@ -23,6 +28,7 @@ async function main() {
     await tx.semenProvider.deleteMany({ where: { slug: 'demo-portal-semen' } });
   });
   await prisma.user.deleteMany({ where: { email: 'portal-demo@pranidoctor.local' } });
+  await prisma.user.deleteMany({ where: { email: { startsWith: 'demo-tech-' } } });
   console.info('[portal:dev-reset] DEMO portal fixture removed.');
 }
 main().catch((e) => { console.error('[portal:dev-reset] failed:', e instanceof Error ? e.message : 'unknown error'); process.exitCode = 1; }).finally(() => disconnectPrisma());

@@ -1,5 +1,5 @@
 /** Daily updates from the farm floor — pure validation and day summary. No clinical values. */
-export const LOG_KINDS = ['MILK', 'FEED', 'MEDICINE', 'HEALTH', 'NOTE'] as const;
+export const LOG_KINDS = ['MILK', 'FEED', 'MEDICINE', 'HEALTH', 'NOTE', 'EGG', 'DEATH'] as const;
 export type LogKind = (typeof LOG_KINDS)[number];
 export const SESSIONS = ['MORNING', 'EVENING'] as const;
 export const UNITS = ['L', 'KG', 'COUNT'] as const;
@@ -7,6 +7,8 @@ export const UNITS = ['L', 'KG', 'COUNT'] as const;
 /** Sanity ceilings against typing mistakes (a group total can be large). Product guards, not clinical limits. */
 export const MAX_MILK_L = 5000;
 export const MAX_FEED_KG = 20000;
+/** Eggs collected or birds lost in one entry for a whole flock. */
+export const MAX_FLOCK_COUNT = 200000;
 
 export interface LogInput {
   kind: LogKind;
@@ -40,6 +42,12 @@ export function validateLog(i: LogInput): string | null {
     case 'HEALTH':
       if (!i.note?.trim() && !i.animalId) return 'সমস্যাটি লিখুন বা পশু বাছুন';
       return null;
+    case 'EGG':
+    case 'DEATH':
+      if (q === null || !Number.isInteger(q)) return 'সংখ্যাটি পূর্ণ সংখ্যায় লিখুন';
+      if (q > MAX_FLOCK_COUNT) return 'সংখ্যাটি অনেক বেশি মনে হচ্ছে';
+      if (i.unit && i.unit !== 'COUNT') return 'সংখ্যায় লিখুন';
+      return null;
     case 'NOTE':
       return i.note?.trim() ? null : 'নোট লিখুন';
   }
@@ -60,10 +68,12 @@ export interface DaySummary {
   feedAsPerRation: number;
   medicineEntries: number;
   healthReports: number;
+  eggCount: number;
+  deathCount: number;
 }
 
 export function summarizeDay(rows: readonly DayLogRow[]): DaySummary {
-  const s: DaySummary = { milkMorningL: 0, milkEveningL: 0, milkTotalL: 0, feedEntries: 0, feedAsPerRation: 0, medicineEntries: 0, healthReports: 0 };
+  const s: DaySummary = { milkMorningL: 0, milkEveningL: 0, milkTotalL: 0, feedEntries: 0, feedAsPerRation: 0, medicineEntries: 0, healthReports: 0, eggCount: 0, deathCount: 0 };
   for (const r of rows) {
     if (r.kind === 'MILK' && r.quantity !== null) {
       if (r.session === 'MORNING') s.milkMorningL += r.quantity;
@@ -74,6 +84,8 @@ export function summarizeDay(rows: readonly DayLogRow[]): DaySummary {
       if (r.asPerRation) s.feedAsPerRation += 1;
     } else if (r.kind === 'MEDICINE') s.medicineEntries += 1;
     else if (r.kind === 'HEALTH') s.healthReports += 1;
+    else if (r.kind === 'EGG') s.eggCount += r.quantity ?? 0;
+    else if (r.kind === 'DEATH') s.deathCount += r.quantity ?? 0;
   }
   const r3 = (n: number): number => Math.round(n * 1000) / 1000;
   s.milkMorningL = r3(s.milkMorningL);

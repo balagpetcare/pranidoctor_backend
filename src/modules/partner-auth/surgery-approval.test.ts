@@ -26,7 +26,12 @@ describe('surgery offering approval', () => {
     });
   });
 
-  it.each(['ONLINE_CONSULTATION', 'CLINIC_VISIT', 'EMERGENCY_HOME', 'FIELD_SERVICE'])(
+  it('approves surgery at the clinic', async () => {
+    db.providerServiceOffering.findUnique.mockResolvedValue({ id: 'o', catalogId: 'c', mode: 'CLINIC_VISIT', approval: 'PENDING', kind: 'AI_TECHNICIAN', providerId: 'provider' });
+    expect(await adminDecideOffering('o', 'approve', undefined)).toEqual({ ok: true });
+  });
+
+  it.each(['ONLINE_CONSULTATION', 'EMERGENCY_HOME', 'FIELD_SERVICE'])(
     'rejects approval for %s', async (mode) => {
       db.providerServiceOffering.findUnique.mockResolvedValue({ id: 'o', catalogId: 'c', mode });
       expect(await adminDecideOffering('o', 'approve', undefined)).toMatchObject({ ok: false, code: 'MODE_NOT_ALLOWED' });

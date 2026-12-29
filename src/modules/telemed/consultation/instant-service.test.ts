@@ -209,10 +209,25 @@ describe('instant consultation: doctor response and expiry', () => {
     await expect(svc.accept({ consultationId: 'c1', doctorUserId: 'doc2' })).rejects.toMatchObject({ code: 'FORBIDDEN' });
   });
 
-  it('accepting after the deadline fails', async () => {
+  it('accepting after the deadline fails with current status details', async () => {
     const { svc, advance } = await paid();
     advance(10 * 60_000);
-    await expect(svc.accept({ consultationId: 'c1', doctorUserId: 'doc1' })).rejects.toMatchObject({ code: 'NOT_AWAITING_DOCTOR' });
+    await expect(svc.accept({ consultationId: 'c1', doctorUserId: 'doc1' }))
+      .rejects.toMatchObject({
+        code: 'NOT_AWAITING_DOCTOR',
+        details: { currentStatus: 'EXPIRED' },
+      });
+  });
+
+  it('returns current status details when a doctor loses a response race', async () => {
+    const { svc, store } = await paid();
+    await svc.accept({ consultationId: 'c1', doctorUserId: 'doc1' });
+    await expect(svc.decline({ consultationId: 'c1', doctorUserId: 'doc1' }))
+      .rejects.toMatchObject({
+        code: 'NOT_AWAITING_DOCTOR',
+        details: { currentStatus: 'IN_PROGRESS' },
+      });
+    expect((await store.get('c1'))?.status).toBe('IN_PROGRESS');
   });
 
   it('an unanswered request expires and the full fee goes to the wallet exactly once', async () => {

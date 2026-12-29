@@ -1,3 +1,5 @@
+import { enqueueInboxPush } from '../../push/inbox-push.queue.js';
+import { storeTelemedNotice, telemedNoticeId } from '../notifications/telemed-notice.js';
 import { randomUUID } from 'node:crypto';
 import { Prisma } from '../../../generated/prisma/index.js';
 import { getPrisma } from '../../../shared/database/prisma.js';
@@ -45,7 +47,7 @@ export class WalletTopUpService {
     }
     if (result.amountPoisha !== row.amountPoisha || result.currency !== 'BDT' ||
         result.merchantTransactionId !== merchantTransactionId) throw new TopUpError('PAYMENT_AMOUNT_MISMATCH');
-    return prisma.$transaction(async tx => {
+    const applied = await prisma.$transaction(async tx => {
       const changed = await tx.walletTopUp.updateMany({
         where: { id: row.id, status: 'PENDING' },
         data: { status: 'CREDITED', gatewayTransactionId: result.gatewayTransactionId ?? null },
@@ -71,8 +73,11 @@ export class WalletTopUpService {
           creditPoisha: line.creditPoisha, memo: line.memo ?? null,
         } });
       }
+      await storeTelemedNotice(tx, 'wallet_topup', row.id, row.userId);
       return { id: row.id, status: 'CREDITED' };
     });
+    if (applied.status === 'CREDITED') await enqueueInboxPush(telemedNoticeId('wallet_topup', row.id));
+    return applied;
   }
 
   async reconcile(): Promise<void> {

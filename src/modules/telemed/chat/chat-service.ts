@@ -421,7 +421,7 @@ export class ChatService {
   async postSystemMessage(a: {
     consultationId: string;
     senderUserId: string;
-    type: 'RX' | 'FORM';
+    type: 'RX' | 'FORM' | 'TEXT';
     clientMsgId: string;
     text: string;
   }): Promise<ChatMessage> {

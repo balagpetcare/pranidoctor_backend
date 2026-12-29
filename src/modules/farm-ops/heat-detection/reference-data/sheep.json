@@ -1,0 +1,28 @@
+{
+  "speciesCode": "SHEEP",
+  "breedFamilyCode": null,
+  "status": "PENDING_REVIEW",
+  "avgCycleLengthDays": null,
+  "symptomChecklist": null,
+  "draft": {
+    "avgCycleLengthDays": 17,
+    "cycleLengthRangeDays": [14, 19],
+    "heatDurationHours": [24, 36],
+    "bestInseminationWindow": "12-24 hours after onset of standing heat.",
+    "gestationDays": 147,
+    "postpartumReturnToHeatDays": [30, 60],
+    "seasonalNote": "Temperate sheep breeds are strongly short-day (autumn) seasonal breeders. Bangladeshi/tropical hair-sheep breeds (e.g. Bangladeshi indigenous sheep) are generally reported as weaker seasonal breeders that can cycle across more of the year near the equator, but this is the thinnest-sourced value in this set — flagged LOW CONFIDENCE pending Dr. Balaji's direct input, more than the other three species.",
+    "symptomChecklist": [
+      { "code": "tail_wagging_restlessness", "labelBn": "লেজ নাড়ানো, অস্থিরতা", "labelEn": "Tail wagging, restlessness (sheep show fewer obvious signs than goats)" },
+      { "code": "standing_to_be_mounted", "labelBn": "অন্য ভেড়াকে উপর উঠতে দেয়", "labelEn": "Stands to be mounted by another sheep" },
+      { "code": "swollen_vulva_discharge", "labelBn": "যোনিদ্বার ফোলা, সামান্য স্রাব", "labelEn": "Mild vulval swelling, slight discharge" },
+      { "code": "reduced_appetite", "labelBn": "খাবারে অনীহা", "labelEn": "Reduced appetite" },
+      { "code": "seeking_ram", "labelBn": "পাঁঠা (ভেড়ার পাল্লা)-র কাছে যাওয়ার আগ্রহ", "labelEn": "Seeking out a ram" }
+    ],
+    "notes": "Sheep show visibly weaker external heat signs than goats or cattle in general (a known husbandry challenge, not specific to Bangladesh), so a teaser-ram/vasectomised-ram approach is the standard detection aid wherever precision matters. This file has the least Bangladesh-specific sourcing of the four and needs Dr. Balaji's review most, particularly the seasonal note and whether the standard 17-day figure needs local adjustment.",
+    "sources": [
+      "Hafez, E.S.E. & Hafez, B. (eds.), Reproduction in Farm Animals (7th ed.) — standard sheep estrous cycle (~17 days, range 14-19), heat duration, gestation length.",
+      "FAO Animal Production and Health Papers on small-ruminant reproduction in South/Southeast Asia — tropical-breed seasonality notes (general region, not Bangladesh-specific; used here only as a low-confidence placeholder)."
+    ]
+  }
+}

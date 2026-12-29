@@ -4,6 +4,7 @@ import {
   ProviderStatus,
 } from "@/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
+import { hiddenProviderIds } from "../../../../modules/partner-packages/partner-package.visibility.js";
 
 import type { ListMobileProvidersQuery } from "./schemas";
 
@@ -501,6 +502,8 @@ export async function listDoctorsForMobile(query: ListMobileProvidersQuery) {
 
   const { limit, offset } = paginationFromQuery(query);
   const andParts = buildDoctorAndConditions(query, area.ids);
+  const unlisted = await hiddenProviderIds("DOCTOR");
+  if (unlisted.length > 0) andParts.push({ id: { notIn: unlisted } });
 
   const where: Prisma.DoctorProfileWhereInput = {
     providerStatus: ProviderStatus.ACTIVE,
@@ -577,6 +580,8 @@ export async function listTechniciansForMobile(
     area.ids,
     metadataIds,
   );
+  const unlisted = await hiddenProviderIds("AI_TECHNICIAN");
+  if (unlisted.length > 0) andParts.push({ id: { notIn: unlisted } });
 
   const where: Prisma.AiTechnicianProfileWhereInput = {
     providerStatus: ProviderStatus.ACTIVE,

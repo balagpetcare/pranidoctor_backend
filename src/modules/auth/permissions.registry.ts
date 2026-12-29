@@ -33,7 +33,15 @@ export type ServiceInstanceAdminCapability =
   | 'support.ticket.write'
   | 'support.account.view'
   | 'support.account.lock'
-  | 'support.account.suspend';
+  | 'support.account.suspend'
+  // Public website showcase (/admin/website-showcase): what gets rendered publicly.
+  | 'showcase.view'
+  | 'showcase.publish'
+  // বইঘর book library (/admin/books).
+  | 'books.view'
+  | 'books.manage'
+  | 'books.publish'
+  | 'books.finance';
 
 const ROLE_MATRIX: Record<
   UserRole,
@@ -52,8 +60,18 @@ const ROLE_MATRIX: Record<
     'support.account.view': true,
     'support.account.lock': true,
     'support.account.suspend': true,
+    'showcase.view': true,
+    'showcase.publish': true,
+    'books.view': true,
+    'books.manage': true,
+    'books.publish': true,
+    'books.finance': true,
   },
   [UserRole.ADMIN]: {
+    'books.view': true,
+    'books.manage': true,
+    'books.publish': true,
+    'books.finance': true,
     'serviceInstance.view': true,
     'serviceInstance.review': true,
     'analytics.view': true,
@@ -63,14 +81,18 @@ const ROLE_MATRIX: Record<
     'support.account.view': true,
     'support.account.lock': true,
     'support.account.suspend': true,
+    'showcase.view': true,
+    'showcase.publish': true,
   },
   [UserRole.SUPPORT]: {
+    'books.view': true,
     'serviceInstance.view': true,
     'analytics.view': true,
     'support.ticket.view': true,
     'support.ticket.write': true,
     'support.account.view': true,
     'support.account.lock': true,
+    'showcase.view': true,
   },
   [UserRole.CUSTOMER]: undefined,
   [UserRole.DOCTOR]: undefined,

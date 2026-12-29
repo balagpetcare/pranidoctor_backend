@@ -44,7 +44,7 @@ const dateKey = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 
 const dailySchema = z
   .object({
-    kind: z.enum(['MILK', 'FEED', 'MEDICINE', 'HEALTH', 'NOTE']),
+    kind: z.enum(['MILK', 'FEED', 'MEDICINE', 'HEALTH', 'NOTE', 'EGG', 'DEATH']),
     animalId: id.nullish(),
     shedId: id.nullish(),
     stage: z.string().trim().max(16).nullish(),

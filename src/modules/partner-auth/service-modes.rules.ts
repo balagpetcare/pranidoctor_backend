@@ -1,4 +1,5 @@
 /** Pure rules for service delivery modes and pet sub-species (no I/O, unit-testable). */
+import { BIRD_SPECIES, BIRD_SPECIES_CODES } from '../service-flow/bird-species.catalog.js';
 
 export type DeliveryMode =
   | 'ONLINE_CONSULTATION'
@@ -6,18 +7,22 @@ export type DeliveryMode =
   | 'EMERGENCY_CALL'
   | 'EMERGENCY_HOME'
   | 'FIELD_SERVICE'
-  // Legacy values kept in the DB enum: never accepted for new services.
   | 'CLINIC_VISIT'
+  // Legacy value kept in the DB enum: never accepted for new services.
   | 'EMERGENCY';
 
 /** Modes an admin / partner may choose for a NEW service. */
 export const SELECTABLE_MODES: readonly DeliveryMode[] = [
   'ONLINE_CONSULTATION',
   'HOME_VISIT',
+  'CLINIC_VISIT',
   'EMERGENCY_CALL',
   'EMERGENCY_HOME',
   'FIELD_SERVICE',
 ];
+
+/** The three top-level groups of a doctor's own service catalog. */
+export const DOCTOR_CATALOG_MODES: readonly DeliveryMode[] = ['ONLINE_CONSULTATION', 'HOME_VISIT', 'CLINIC_VISIT'];
 
 export const MODE_LABEL_BN: Record<DeliveryMode, string> = {
   ONLINE_CONSULTATION: 'অনলাইন কনসালটেশন',
@@ -25,19 +30,19 @@ export const MODE_LABEL_BN: Record<DeliveryMode, string> = {
   EMERGENCY_CALL: 'জরুরি কল (এখনই কল করুন)',
   EMERGENCY_HOME: 'জরুরি হোম কল (এখনই বাসায় ডাকুন)',
   FIELD_SERVICE: 'মাঠ পর্যায়ের সেবা',
-  CLINIC_VISIT: 'ক্লিনিক ভিজিট (বন্ধ)',
+  CLINIC_VISIT: 'ক্লিনিক সার্ভিস (চেম্বারে)',
   EMERGENCY: 'জরুরি (পুরোনো)',
 };
 
 /** Catalog service types (ServiceCatalogItem.category). */
-export const CATALOG_TYPES = ['CONSULTATION', 'SURGERY', 'TREATMENT', 'VACCINATION', 'FIELD'] as const;
+export const CATALOG_TYPES = ['CONSULTATION', 'SURGERY', 'TREATMENT', 'VACCINATION', 'DEWORMING', 'FIELD'] as const;
 
 /** Legacy EMERGENCY rows behave like an emergency home call. */
 export function normalizeMode(mode: DeliveryMode): DeliveryMode {
   return mode === 'EMERGENCY' ? 'EMERGENCY_HOME' : mode;
 }
 
-/** Remote modes need no service area; the rest are on-site. */
+/** Remote modes happen by call or chat. */
 export function isRemoteMode(mode: DeliveryMode): boolean {
   const m = normalizeMode(mode);
   return m === 'ONLINE_CONSULTATION' || m === 'EMERGENCY_CALL';
@@ -48,9 +53,9 @@ export function isEmergencyMode(mode: DeliveryMode): boolean {
   return m === 'EMERGENCY_CALL' || m === 'EMERGENCY_HOME';
 }
 
-/** On-site modes are shown to a customer only inside the provider's service area. */
+/** Modes where the provider travels are shown only inside the provider's service area. */
 export function needsServiceArea(mode: DeliveryMode): boolean {
-  return !isRemoteMode(mode);
+  return !isRemoteMode(mode) && mode !== 'CLINIC_VISIT';
 }
 
 export type ModeCheck = { ok: true } | { ok: false; code: 'MODE_NOT_ALLOWED' | 'MODE_RETIRED'; message: string };
@@ -60,10 +65,10 @@ export type ModeCheck = { ok: true } | { ok: false; code: 'MODE_NOT_ALLOWED' | '
  * only a CONSULTATION-type service may be an online or emergency-call service.
  */
 export function checkModeForType(type: string, mode: DeliveryMode): ModeCheck {
-  if (type === 'SURGERY' && mode !== 'HOME_VISIT') {
-    return { ok: false, code: 'MODE_NOT_ALLOWED', message: 'অপারেশন ও স্পে/নিউটার শুধু হোম ভিজিট হিসেবে অনুমোদনের জন্য জমা দেওয়া যাবে।' };
+  if (type === 'SURGERY' && mode !== 'HOME_VISIT' && mode !== 'CLINIC_VISIT') {
+    return { ok: false, code: 'MODE_NOT_ALLOWED', message: 'অপারেশন ও স্পে/নিউটার শুধু হোম ভিজিট বা ক্লিনিক সার্ভিস হিসেবে জমা দেওয়া যাবে।' };
   }
-  if (mode === 'CLINIC_VISIT' || mode === 'EMERGENCY') {
+  if (mode === 'EMERGENCY') {
     return { ok: false, code: 'MODE_RETIRED', message: 'এই ধরনটি আর চালু নেই। হোম ভিজিট বা জরুরি হোম কল বেছে নিন।' };
   }
   if (isRemoteMode(mode) && type !== 'CONSULTATION') {
@@ -73,15 +78,15 @@ export function checkModeForType(type: string, mode: DeliveryMode): ModeCheck {
       message: 'অপারেশন, চিকিৎসা, টিকা বা মাঠের সেবা অনলাইনে হয় না। এগুলোর জন্য হোম ভিজিট বেছে নিন।',
     };
   }
-  if (mode === 'FIELD_SERVICE' && type !== 'FIELD') {
-    return { ok: false, code: 'MODE_NOT_ALLOWED', message: 'মাঠ পর্যায়ের সেবার ধরনে শুধু "মাঠ" ধরনের সেবা হতে পারে।' };
+  if (mode === 'FIELD_SERVICE' && !['FIELD', 'VACCINATION', 'DEWORMING'].includes(type)) {
+    return { ok: false, code: 'MODE_NOT_ALLOWED', message: 'মাঠ পর্যায়ের সেবার ধরনে শুধু মাঠ, টিকা বা কৃমিনাশক সেবা হতে পারে।' };
   }
   return { ok: true };
 }
 
 // ───────────── pet sub-species ─────────────
 
-export const PET_SPECIES = ['cat', 'dog', 'rabbit', 'bird', 'reptile', 'other_pet'] as const;
+export const PET_SPECIES = ['cat', 'dog', 'rabbit', 'bird', 'reptile', 'other_pet', ...BIRD_SPECIES_CODES] as const;
 export type PetSpecies = (typeof PET_SPECIES)[number];
 
 export const PET_SPECIES_LABEL_BN: Record<PetSpecies, string> = {
@@ -91,6 +96,12 @@ export const PET_SPECIES_LABEL_BN: Record<PetSpecies, string> = {
   bird: 'পাখি',
   reptile: 'সরীসৃপ',
   other_pet: 'অন্যান্য পোষা প্রাণী',
+  ...Object.fromEntries(BIRD_SPECIES.map(([code, bn]) => [code, bn])) as Record<(typeof BIRD_SPECIES_CODES)[number], string>,
+};
+
+export const PET_SPECIES_LABEL_EN: Record<PetSpecies, string> = {
+  cat: 'Cat', dog: 'Dog', rabbit: 'Rabbit', bird: 'Pet bird', reptile: 'Reptile', other_pet: 'Other pet',
+  ...Object.fromEntries(BIRD_SPECIES.map(([code, , en]) => [code, en])) as Record<(typeof BIRD_SPECIES_CODES)[number], string>,
 };
 
 export function isPetSpecies(v: unknown): v is PetSpecies {
@@ -105,8 +116,8 @@ export function normalizePetSpecies(input: readonly unknown[] | null | undefined
 
 /** Catalog category keys of the pet children (root key is `pet`). */
 export function petSpeciesFromCategoryKey(key: string): PetSpecies | null {
-  const m = /^pet_(cat|dog|rabbit|bird|reptile|other_pet)$/.exec(key);
-  return m ? (m[1] as PetSpecies) : null;
+  const value = key.startsWith('pet_') ? key.slice(4) : null;
+  return isPetSpecies(value) ? value : null;
 }
 
 /**

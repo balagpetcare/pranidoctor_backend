@@ -1,5 +1,6 @@
 import express, { type Request, type Router } from 'express';
 import { getPrisma } from '../../../shared/database/prisma.js';
+import { isFreeZoneConsultation } from '../../free-zone/live/live.telemed.js';
 
 /** A review is stored in the existing review table and enters its moderation queue. */
 export function createConsultationReviewRouter(auth: (req: Request) => Promise<string | null>): Router {
@@ -18,6 +19,8 @@ export function createConsultationReviewRouter(auth: (req: Request) => Promise<s
         select: { doctorUserId: true },
       });
       if (!consultation) { res.status(404).json({ error: 'COMPLETED_CONSULTATION_NOT_FOUND' }); return; }
+      // FREE ZONE LIVE: a Free Zone treatment is rated in the Free Zone (weighted), never twice.
+      if (await isFreeZoneConsultation(id)) { res.status(409).json({ error: 'FREE_ZONE_REVIEW_IN_FREE_ZONE' }); return; }
       const [customer, doctor] = await Promise.all([
         db.customerProfile.findUnique({ where: { userId: user }, select: { id: true } }),
         db.doctorProfile.findUnique({ where: { userId: consultation.doctorUserId }, select: { id: true } }),

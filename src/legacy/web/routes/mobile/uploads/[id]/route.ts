@@ -18,7 +18,6 @@ const PUBLIC_DOWNLOAD_PURPOSES: MobileUploadPurpose[] = [
   MobileUploadPurpose.ANIMAL_PHOTO,
   MobileUploadPurpose.AI_TECHNICIAN_PROFILE_PHOTO,
   MobileUploadPurpose.AI_TECHNICIAN_COVER_IMAGE,
-  MobileUploadPurpose.SERVICE_OFFERING_IMAGE,
   MobileUploadPurpose.PARTNER_PROFILE_PHOTO,
   MobileUploadPurpose.PARTNER_PROFILE_COVER,
   // Breed photos managed by admin: shown to every farmer in the breed picker.
@@ -29,6 +28,8 @@ const PUBLIC_DOWNLOAD_PURPOSES: MobileUploadPurpose[] = [
   MobileUploadPurpose.ADMIN_PD_PRODUCT_DOCUMENT,
   // Medicine pack photos managed by admin: shown to every farmer beside the suggested medicine.
   MobileUploadPurpose.ADMIN_DEWORM_LABEL,
+  // Shop review photo: a customer attaches it to a review and every customer sees it on the product.
+  MobileUploadPurpose.SHOP_REVIEW_PHOTO,
   MobileUploadPurpose.ADMIN_VACCINE_LABEL,
   // NID photos are identity documents: owner / admin only (see authorised branch below).
 ];
@@ -49,7 +50,26 @@ export async function GET(request: Request, context: RouteContext) {
     return jsonError("NOT_FOUND", "ফাইল পাওয়া যায়নি", 404);
   }
 
-  if (PUBLIC_DOWNLOAD_PURPOSES.includes(row.fileCategory)) {
+  // Cropping and previewing an owned service image uses an authenticated response.
+  if (new URL(request.url).searchParams.get("preview") === "1" &&
+      row.fileCategory === MobileUploadPurpose.SERVICE_OFFERING_IMAGE) {
+    const auth = await requirePartnerUser(request);
+    if (!auth.ok) return auth.response;
+    if (row.ownerUserId !== auth.userId) return jsonError("NOT_FOUND", "ফাইল পাওয়া যায়নি", 404);
+    const file = await getUploadedFileBytes(id);
+    if (file === "NOT_FOUND") return jsonError("NOT_FOUND", "ফাইল পাওয়া যায়নি", 404);
+    if (file === "NOT_CONFIGURED" || file === "READ_FAILED") return jsonError("STORAGE_READ_FAILED", "ছবি খোলা যায়নি", 503);
+    if (file.body.length > 8 * 1024 * 1024 || !["image/jpeg", "image/png", "image/webp"].includes(file.contentType))
+      return jsonError("INVALID_FILE", "ছবিটি প্রিভিউ করা যাচ্ছে না", 415);
+    return new Response(new Uint8Array(file.body), { headers: {
+      "Content-Type": file.contentType, "Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff",
+    } });
+  }
+
+  const approvedServiceImage = row.fileCategory === MobileUploadPurpose.SERVICE_OFFERING_IMAGE
+    ? await prisma.providerServiceImage.findFirst({ where: { uploadedFileId: id, approval: "APPROVED" }, select: { id: true } })
+    : null;
+  if (PUBLIC_DOWNLOAD_PURPOSES.includes(row.fileCategory) || approvedServiceImage) {
     // Stream the bytes (no redirect): a presigned link would point at the storage
     // host (LAN / 127.0.0.1 in dev), which the phone cannot reach.
     const file = await getUploadedFileBytes(id);

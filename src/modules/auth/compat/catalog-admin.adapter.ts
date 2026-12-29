@@ -114,7 +114,7 @@ const itemBase = {
   titleBn: z.string().trim().min(3).max(120),
   description: z.string().trim().max(24000).nullable().optional(),
   includes: z.array(z.string().trim().min(1).max(80)).max(10).optional(),
-  type: z.enum(['CONSULTATION', 'SURGERY', 'TREATMENT', 'VACCINATION', 'FIELD', 'BREEDING']),
+  type: z.enum(['CONSULTATION', 'SURGERY', 'TREATMENT', 'VACCINATION', 'DEWORMING', 'FIELD', 'BREEDING']),
   providerKinds: kinds,
   mode: z.nativeEnum(ProviderServiceMode),
   minPriceBdt: z.number().finite().min(0).max(1_000_000).nullable().optional(),

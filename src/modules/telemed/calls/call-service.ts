@@ -9,6 +9,8 @@ import type { LiveKitWebhookEvent } from './livekit-webhook.js';
 
 export type CallMode = 'AUDIO' | 'VIDEO';
 
+export const MAX_CALL_DURATION_SECONDS = 15 * 60;
+
 export type CallRecord = {
   id: string;
   consultationId: string;
@@ -21,6 +23,7 @@ export type CallRecord = {
   joinedUserIds: string[];
   ringStartedAt: Date;
   activeAt: Date | null;
+  lastHeartbeatAt: Date | null;
   endedAt: Date | null;
   durationSeconds: number | null;
   version: number;
@@ -31,8 +34,13 @@ export interface CallStore {
   insert(call: CallRecord): Promise<void>;
   get(id: string): Promise<CallRecord | null>;
   /** Optimistic update: fails if version changed since read. */
-  update(call: CallRecord, expectedVersion: number): Promise<void>;
+  update(call: CallRecord, expectedVersion: number, heartbeatBefore?: Date): Promise<void>;
+  /** Persist heartbeats across server instances without changing the call version. */
+  touchHeartbeat(id: string, at: Date): Promise<void>;
   findOpenForConsultation(consultationId: string): Promise<CallRecord | null>;
+  /** Any other call (any consultation) this doctor is currently ringing/accepted/active on — used to show a "busy" signal
+   *  at call time instead of blocking booking/chat. */
+  findOpenForDoctor(doctorUserId: string, excludeConsultationId: string): Promise<CallRecord | null>;
   findByRoom(roomName: string): Promise<CallRecord | null>;
   /** Calls still ringing that this user can answer (not the ones they started). */
   listRingingFor(userId: string): Promise<CallRecord[]>;
@@ -58,10 +66,6 @@ export type CallFinishedHook = (call: CallRecord) => Promise<void>;
 export type CallRingingHook = (call: CallRecord) => Promise<void>;
 
 export class CallService {
-  /** Last time each answered call was seen by either side (a client polls while the call screen is open). */
-  private readonly lastSeen = new Map<string, number>();
-  private readonly startedAtMs: number;
-
   constructor(
     private readonly store: CallStore,
     private readonly cfg: LiveKitServerConfig,
@@ -69,17 +73,14 @@ export class CallService {
     private readonly now: () => Date = () => new Date(),
     private readonly onFinished?: CallFinishedHook,
     private readonly onRinging?: CallRingingHook,
-  ) {
-    this.startedAtMs = now().getTime();
-  }
+  ) {}
 
-  private touch(callId: string) {
-    this.lastSeen.set(callId, this.now().getTime());
+  private async touch(callId: string) {
+    await this.store.touchHeartbeat(callId, this.now());
   }
 
   /** Tells the chat that the call is over. Never lets a chat problem break call handling. */
   private async emitFinished(call: CallRecord): Promise<void> {
-    this.lastSeen.delete(call.id);
     if (!this.onFinished) return;
     try {
       await this.onFinished(call);
@@ -94,12 +95,23 @@ export class CallService {
     throw new CallError('NOT_PARTICIPANT', 'Not a participant of this consultation');
   }
 
-  private async mutate(id: string, fn: (c: CallRecord) => void): Promise<CallRecord> {
+  private async enforceMaxDuration(call: CallRecord): Promise<CallRecord> {
+    if (call.status !== 'ACTIVE' || !call.activeAt || this.now().getTime() - call.activeAt.getTime() < MAX_CALL_DURATION_SECONDS * 1000) return call;
+    try {
+      const next = await this.mutate(call.id, (c) => {
+        if (c.status === 'ACTIVE' && c.activeAt && this.now().getTime() - c.activeAt.getTime() >= MAX_CALL_DURATION_SECONDS * 1000) this.finish(c, undefined, 'MAX_DURATION');
+      });
+      if (isFinal(next.status)) await this.emitFinished(next);
+      return next;
+    } catch { return (await this.store.get(call.id)) ?? call; }
+  }
+
+  private async mutate(id: string, fn: (c: CallRecord) => void, heartbeatBefore?: Date): Promise<CallRecord> {
     const current = await this.store.get(id);
     if (!current) throw new CallError('NOT_FOUND', 'Call not found');
     const next: CallRecord = { ...current, events: [...current.events], joinedUserIds: [...current.joinedUserIds], version: current.version + 1 };
     fn(next);
-    await this.store.update(next, current.version);
+    await this.store.update(next, current.version, heartbeatBefore);
     return next;
   }
 
@@ -111,6 +123,10 @@ export class CallService {
     }
     const open = await this.store.findOpenForConsultation(consultation.id);
     if (open) throw new CallError('CALL_ALREADY_OPEN', 'A call is already ringing or active');
+    // One live call at a time per doctor, across ALL of their consultations/chats. Being already engaged with
+    // another patient's booking/chat does not block this; only an actual ongoing call does.
+    const doctorBusy = await this.store.findOpenForDoctor(consultation.doctorUserId, consultation.id);
+    if (doctorBusy) throw new CallError('DOCTOR_BUSY', 'The doctor is already on another call right now');
     const id = this.newId();
     const at = this.now();
     const call: CallRecord = {
@@ -125,6 +141,7 @@ export class CallService {
       joinedUserIds: [],
       ringStartedAt: at,
       activeAt: null,
+      lastHeartbeatAt: null,
       endedAt: null,
       durationSeconds: null,
       version: 0,
@@ -153,7 +170,7 @@ export class CallService {
       if (!args.accept) c.endedAt = this.now();
       c.events.push({ type: target, actorUserId: args.userId, at: this.now() });
     });
-    if (args.accept) this.touch(next.id);
+    if (args.accept) await this.touch(next.id);
     else await this.emitFinished(next);
     return next;
   }
@@ -209,14 +226,16 @@ export class CallService {
     let closed = 0;
     const nowMs = this.now().getTime();
     for (const call of await this.store.listAllAnswered()) {
-      const acceptedAt = [...call.events].reverse().find((e) => e.type === 'ACCEPTED')?.at.getTime() ?? call.ringStartedAt.getTime();
-      const baseline = Math.max(this.lastSeen.get(call.id) ?? 0, this.startedAtMs, acceptedAt);
+      const current = await this.enforceMaxDuration(call);
+      if (current.status !== call.status) continue;
+      const acceptedAt = [...current.events].reverse().find((e) => e.type === 'ACCEPTED')?.at.getTime() ?? current.ringStartedAt.getTime();
+      const baseline = Math.max(current.lastHeartbeatAt?.getTime() ?? 0, acceptedAt);
       if (nowMs - baseline < graceSeconds * 1000) continue;
       try {
         const next = await this.mutate(call.id, (c) => {
           if (c.status === 'ACTIVE') {
             assertCallTransition(c.status, 'ENDED');
-            this.finish(c);
+            this.finish(c, undefined, 'STALE_HEARTBEAT');
           } else if (c.status === 'ACCEPTED') {
             assertCallTransition(c.status, 'FAILED');
             c.status = 'FAILED';
@@ -224,7 +243,7 @@ export class CallService {
             c.durationSeconds = 0;
             c.events.push({ type: 'FAILED', at: c.endedAt });
           }
-        });
+        }, new Date(nowMs - graceSeconds * 1000));
         if (isFinal(next.status)) {
           closed += 1;
           await this.emitFinished(next);
@@ -242,7 +261,7 @@ export class CallService {
     if (!call) throw new CallError('NOT_FOUND', 'Call not found');
     this.participant(call, args.userId);
     if (isFinal(call.status) || call.status === 'RINGING') return call;
-    this.touch(call.id);
+    await this.touch(call.id);
     if (call.joinedUserIds.includes(args.userId) && call.status === 'ACTIVE') return call;
     return this.mutate(args.callId, (c) => {
       if (!c.joinedUserIds.includes(args.userId)) {
@@ -267,8 +286,10 @@ export class CallService {
     const call = await this.store.get(args.callId);
     if (!call) throw new CallError('NOT_FOUND', 'Call not found');
     this.participant(call, args.userId);
-    if (call.status === 'ACCEPTED' || call.status === 'ACTIVE') this.touch(call.id);
-    return call;
+    const current = await this.enforceMaxDuration(call);
+    if (current.status !== call.status) return current;
+    if (current.status === 'ACCEPTED' || current.status === 'ACTIVE') await this.touch(current.id);
+    return current;
   }
 
   async issueToken(args: { callId: string; userId: string; displayName: string; ttlSeconds: number }) {
@@ -307,11 +328,11 @@ export class CallService {
     return next;
   }
 
-  private finish(c: CallRecord, actor?: string) {
+  private finish(c: CallRecord, actor?: string, reason?: string) {
     c.status = 'ENDED';
     c.endedAt = this.now();
     c.durationSeconds = callDurationSeconds(c.activeAt, c.endedAt);
-    c.events.push({ type: 'ENDED', actorUserId: actor, at: c.endedAt });
+    c.events.push({ type: reason ?? 'ENDED', actorUserId: actor, at: c.endedAt });
   }
 
   /** Applies a verified LiveKit webhook. Idempotent per event id. */
@@ -345,7 +366,7 @@ export class CallService {
         return 'APPLIED';
       case 'room_finished': {
         const next = await this.mutate(call.id, (c) => {
-          if (c.status === 'ACCEPTED' || c.status === 'ACTIVE') this.finish(c);
+          if (c.status === 'ACCEPTED' || c.status === 'ACTIVE') this.finish(c, undefined, 'ROOM_FINISHED');
         });
         if (next.status === 'ENDED' && call.status !== 'ENDED') await this.emitFinished(next);
         return 'APPLIED';
@@ -371,13 +392,27 @@ export class InMemoryCallStore implements CallStore {
   async get(id: string) {
     return this.calls.get(id) ?? null;
   }
-  async update(call: CallRecord, expectedVersion: number) {
+  async update(call: CallRecord, expectedVersion: number, heartbeatBefore?: Date) {
     const cur = this.calls.get(call.id);
-    if (!cur || cur.version !== expectedVersion) throw new CallError('CONFLICT', 'Call changed concurrently');
-    this.calls.set(call.id, call);
+    if (!cur || cur.version !== expectedVersion ||
+      (heartbeatBefore && cur.lastHeartbeatAt && cur.lastHeartbeatAt > heartbeatBefore)) {
+      throw new CallError('CONFLICT', 'Call changed concurrently');
+    }
+    this.calls.set(call.id, { ...call, lastHeartbeatAt: cur.lastHeartbeatAt });
+  }
+  async touchHeartbeat(id: string, at: Date) {
+    const call = this.calls.get(id);
+    if (call && (call.status === 'ACCEPTED' || call.status === 'ACTIVE') &&
+      (!call.lastHeartbeatAt || call.lastHeartbeatAt < at)) {
+      this.calls.set(id, { ...call, lastHeartbeatAt: at });
+    }
   }
   async findOpenForConsultation(consultationId: string) {
     return [...this.calls.values()].find((c) => c.consultationId === consultationId && ['RINGING', 'ACCEPTED', 'ACTIVE'].includes(c.status)) ?? null;
+  }
+  async findOpenForDoctor(doctorUserId: string, excludeConsultationId: string) {
+    return [...this.calls.values()].find((c) => c.doctorUserId === doctorUserId && c.consultationId !== excludeConsultationId
+      && ['RINGING', 'ACCEPTED', 'ACTIVE'].includes(c.status)) ?? null;
   }
   async listAllRinging() {
     return [...this.calls.values()].filter((c) => c.status === 'RINGING');

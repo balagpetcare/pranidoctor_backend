@@ -80,3 +80,18 @@ prisma/*.tmp
 
 # Runtime uploads may contain private user data
 /uploads/
+
+# local snapshots and generated evidence
+.backup-*/
+*.bak
+*.bak[0-9]
+*.dump
+*.sql.gz
+/backups/
+/_probe*.ts
+/tmp-*.mjs
+/check-*.js
+/prisma.local.config.ts
+/docs/audits/*-dryrun*.json
+/scripts/acceptance-nearby-fixture.ts
+/scripts/acceptance-nearby-multi-fixture.ts

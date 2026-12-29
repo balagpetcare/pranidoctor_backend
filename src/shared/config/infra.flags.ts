@@ -30,3 +30,35 @@ export function isStorageRequired(config: AppConfig): boolean {
 export function isStrictStartupMode(config: AppConfig): boolean {
   return config.nodeEnv === 'production' || config.nodeEnv === 'staging';
 }
+export function isDiscoveryNearbyEnabled(): boolean {
+  // ponytail: keep nearby discovery off until pilot approval; enable with explicit environment flag.
+  return (process.env['DISCOVERY_NEARBY_ENABLED'] ?? 'false').trim().toLowerCase() === 'true';
+}
+
+function csvEnv(name: string): string[] {
+  return (process.env[name] ?? '')
+    .split(',')
+    .map((value) => value.trim())
+    .filter(Boolean);
+}
+
+export function discoveryNearbyPilot(): { only: boolean; areaIds: string[] } {
+  return {
+    only: (process.env['DISCOVERY_NEARBY_PILOT_ONLY'] ?? 'false').trim().toLowerCase() === 'true',
+    areaIds: csvEnv('DISCOVERY_NEARBY_PILOT_AREA_IDS'),
+  };
+}
+
+export function discoveryNearbyRateLimit(): {
+  points: number;
+  duration: number;
+  blockDuration: number;
+} {
+  const points = Number(process.env['DISCOVERY_NEARBY_RATE_LIMIT_POINTS'] ?? 30);
+  const duration = Number(process.env['DISCOVERY_NEARBY_RATE_LIMIT_SECONDS'] ?? 60);
+  return {
+    points: Number.isInteger(points) && points > 0 ? points : 30,
+    duration: Number.isInteger(duration) && duration > 0 ? duration : 60,
+    blockDuration: duration,
+  };
+}

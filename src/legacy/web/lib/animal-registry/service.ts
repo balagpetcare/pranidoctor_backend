@@ -352,15 +352,38 @@ export async function animalMovementHistory(customerId: string, id: string) {
     orderBy: { createdAt: 'desc' }, select: { id: true, payload: true, createdAt: true }, take: 200 });
 }
 
-export async function archiveAnimal(customerId: string, id: string): Promise<AnimalDto> {
+/** Why an animal left the herd. Without details it is simply archived. */
+export type LeaveDetails = {
+  reason?: "SOLD" | "DECEASED" | "TRANSFERRED" | undefined;
+  date?: string | undefined;
+  buyer?: string | undefined;
+  priceTk?: number | undefined;
+  weightKg?: number | undefined;
+  note?: string | undefined;
+};
+
+export async function archiveAnimal(customerId: string, id: string, details: LeaveDetails = {}): Promise<AnimalDto> {
+  const status = details.reason === "SOLD" || details.reason === "DECEASED" ? details.reason : "ARCHIVED";
   const animal = await ownedAnimalRow(customerId, id);
   if (animal.status !== 'ACTIVE') return toAnimalDto(animal);
   await prisma.$transaction(async (tx) => {
-    const changed = await tx.animal.updateMany({ where: { id, ownerId: customerId, status: 'ACTIVE' }, data: { status: 'ARCHIVED' } });
+    const changed = await tx.animal.updateMany({ where: { id, ownerId: customerId, status: 'ACTIVE' }, data: { status } });
     if (!changed.count) return;
     await tx.fatteningBatchAnimal.updateMany({ where: { animalId: id, removedAt: null }, data: { removedAt: new Date() } });
     await tx.livestockAuditLog.create({ data: { customerId, action: 'LIVESTOCK_UPDATED', entityType: 'ANIMAL_MOVEMENT',
-      entityId: id, payload: { event: 'ARCHIVED', fromFarmId: animal.farmId, toFarmId: animal.farmId } } });
+      entityId: id, payload: { event: 'ARCHIVED', fromFarmId: animal.farmId, toFarmId: animal.farmId, ...details } } });
+    if (details.reason === "SOLD" && details.priceTk && animal.farmId) {
+      // The unique source key keeps a repeated submit from posting the sale twice.
+      await tx.farmLedgerEntry.createMany({
+        data: [{
+          farmId: animal.farmId, direction: "INCOME", category: "ANIMAL_SALE", amountTk: details.priceTk,
+          occurredOn: new Date(`${details.date ?? new Date().toISOString().slice(0, 10)}T00:00:00.000Z`),
+          animalId: id, counterparty: details.buyer ?? null, note: details.note ?? null,
+          recordedByCustomerId: customerId, sourceKey: `animal-sale:${id}`,
+        }],
+        skipDuplicates: true,
+      });
+    }
   });
   return getAnimal(customerId, id);
 }

@@ -15429,6 +15429,124 @@
         }
       }
     },
+    "/api/admin/doctor-emergency-policy": {
+      "get": {
+        "tags": [
+          "admin",
+          "Compat-Legacy"
+        ],
+        "summary": "Legacy web handler (GET)",
+        "responses": {
+          "200": {
+            "description": "Success envelope { ok, data }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccess"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "admin",
+          "Compat-Legacy"
+        ],
+        "summary": "Legacy web handler (POST)",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccess"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/doctor-review-activity": {
+      "get": {
+        "tags": [
+          "admin",
+          "Compat-Legacy"
+        ],
+        "summary": "Legacy web handler (GET)",
+        "responses": {
+          "200": {
+            "description": "Success envelope { ok, data }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccess"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "admin",
+          "Compat-Legacy"
+        ],
+        "summary": "Legacy web handler (POST)",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccess"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/admin/doctors": {
       "get": {
         "tags": [
@@ -15666,6 +15784,65 @@
       }
     },
     "/api/admin/doctors/{id}/emergency-availability": {
+      "get": {
+        "tags": [
+          "admin",
+          "Compat-Legacy"
+        ],
+        "summary": "Legacy web handler (GET)",
+        "responses": {
+          "200": {
+            "description": "Success envelope { ok, data }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccess"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "admin",
+          "Compat-Legacy"
+        ],
+        "summary": "Legacy web handler (POST)",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccess"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/doctors/{id}/emergency-review": {
       "get": {
         "tags": [
           "admin",
@@ -19500,6 +19677,183 @@
         }
       }
     },
+    "/api/admin/legacy-service-reviews": {
+      "get": {
+        "tags": [
+          "admin",
+          "Compat-Legacy"
+        ],
+        "summary": "Legacy web handler (GET)",
+        "responses": {
+          "200": {
+            "description": "Success envelope { ok, data }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccess"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "admin",
+          "Compat-Legacy"
+        ],
+        "summary": "Legacy web handler (POST)",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccess"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/legacy-service-reviews/{id}": {
+      "get": {
+        "tags": [
+          "admin",
+          "Compat-Legacy"
+        ],
+        "summary": "Legacy web handler (GET)",
+        "responses": {
+          "200": {
+            "description": "Success envelope { ok, data }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccess"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "admin",
+          "Compat-Legacy"
+        ],
+        "summary": "Legacy web handler (POST)",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccess"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/legacy-service-reviews/{id}/decision": {
+      "get": {
+        "tags": [
+          "admin",
+          "Compat-Legacy"
+        ],
+        "summary": "Legacy web handler (GET)",
+        "responses": {
+          "200": {
+            "description": "Success envelope { ok, data }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccess"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "admin",
+          "Compat-Legacy"
+        ],
+        "summary": "Legacy web handler (POST)",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccess"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/admin/legal-consent": {
       "get": {
         "tags": [
@@ -20091,6 +20445,65 @@
       }
     },
     "/api/admin/locations/stats": {
+      "get": {
+        "tags": [
+          "admin",
+          "Compat-Legacy"
+        ],
+        "summary": "Legacy web handler (GET)",
+        "responses": {
+          "200": {
+            "description": "Success envelope { ok, data }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccess"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "admin",
+          "Compat-Legacy"
+        ],
+        "summary": "Legacy web handler (POST)",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccess"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/notification-targets/{id}": {
       "get": {
         "tags": [
           "admin",
@@ -20916,7 +21329,479 @@
         }
       }
     },
+    "/api/admin/partner-verifications/{role}/{id}/coverage/{requestId}/decision": {
+      "get": {
+        "tags": [
+          "admin",
+          "Compat-Legacy"
+        ],
+        "summary": "Legacy web handler (GET)",
+        "responses": {
+          "200": {
+            "description": "Success envelope { ok, data }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccess"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "admin",
+          "Compat-Legacy"
+        ],
+        "summary": "Legacy web handler (POST)",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccess"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/admin/partner-verifications/{role}/{id}/decision": {
+      "get": {
+        "tags": [
+          "admin",
+          "Compat-Legacy"
+        ],
+        "summary": "Legacy web handler (GET)",
+        "responses": {
+          "200": {
+            "description": "Success envelope { ok, data }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccess"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "admin",
+          "Compat-Legacy"
+        ],
+        "summary": "Legacy web handler (POST)",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccess"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/partner-verifications/{role}/{id}/documents": {
+      "get": {
+        "tags": [
+          "admin",
+          "Compat-Legacy"
+        ],
+        "summary": "Legacy web handler (GET)",
+        "responses": {
+          "200": {
+            "description": "Success envelope { ok, data }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccess"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "admin",
+          "Compat-Legacy"
+        ],
+        "summary": "Legacy web handler (POST)",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccess"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/partner-verifications/{role}/{id}/practice": {
+      "get": {
+        "tags": [
+          "admin",
+          "Compat-Legacy"
+        ],
+        "summary": "Legacy web handler (GET)",
+        "responses": {
+          "200": {
+            "description": "Success envelope { ok, data }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccess"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "admin",
+          "Compat-Legacy"
+        ],
+        "summary": "Legacy web handler (POST)",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccess"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/partner-verifications/{role}/{id}/profile": {
+      "get": {
+        "tags": [
+          "admin",
+          "Compat-Legacy"
+        ],
+        "summary": "Legacy web handler (GET)",
+        "responses": {
+          "200": {
+            "description": "Success envelope { ok, data }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccess"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "admin",
+          "Compat-Legacy"
+        ],
+        "summary": "Legacy web handler (POST)",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccess"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/partner-verifications/{role}/{id}/service-bases": {
+      "get": {
+        "tags": [
+          "admin",
+          "Compat-Legacy"
+        ],
+        "summary": "Legacy web handler (GET)",
+        "responses": {
+          "200": {
+            "description": "Success envelope { ok, data }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccess"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "admin",
+          "Compat-Legacy"
+        ],
+        "summary": "Legacy web handler (POST)",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccess"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/partner-verifications/{role}/{id}/service-bases/{baseId}/decision": {
+      "get": {
+        "tags": [
+          "admin",
+          "Compat-Legacy"
+        ],
+        "summary": "Legacy web handler (GET)",
+        "responses": {
+          "200": {
+            "description": "Success envelope { ok, data }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccess"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "admin",
+          "Compat-Legacy"
+        ],
+        "summary": "Legacy web handler (POST)",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccess"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/partner-verifications/{role}/{id}/service-coverage": {
+      "get": {
+        "tags": [
+          "admin",
+          "Compat-Legacy"
+        ],
+        "summary": "Legacy web handler (GET)",
+        "responses": {
+          "200": {
+            "description": "Success envelope { ok, data }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccess"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "admin",
+          "Compat-Legacy"
+        ],
+        "summary": "Legacy web handler (POST)",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccess"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/partner-verifications/{role}/{id}/services": {
       "get": {
         "tags": [
           "admin",
@@ -22686,7 +23571,1187 @@
         }
       }
     },
+    "/api/admin/provider-presence/{kind}/{id}": {
+      "get": {
+        "tags": [
+          "admin",
+          "Compat-Legacy"
+        ],
+        "summary": "Legacy web handler (GET)",
+        "responses": {
+          "200": {
+            "description": "Success envelope { ok, data }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccess"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "admin",
+          "Compat-Legacy"
+        ],
+        "summary": "Legacy web handler (POST)",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccess"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/public-showcase/candidates": {
+      "get": {
+        "tags": [
+          "admin",
+          "Compat-Legacy"
+        ],
+        "summary": "Legacy web handler (GET)",
+        "responses": {
+          "200": {
+            "description": "Success envelope { ok, data }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccess"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "admin",
+          "Compat-Legacy"
+        ],
+        "summary": "Legacy web handler (POST)",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccess"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/public-showcase/publish": {
+      "get": {
+        "tags": [
+          "admin",
+          "Compat-Legacy"
+        ],
+        "summary": "Legacy web handler (GET)",
+        "responses": {
+          "200": {
+            "description": "Success envelope { ok, data }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccess"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "admin",
+          "Compat-Legacy"
+        ],
+        "summary": "Legacy web handler (POST)",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccess"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/public-showcase/summary": {
+      "get": {
+        "tags": [
+          "admin",
+          "Compat-Legacy"
+        ],
+        "summary": "Legacy web handler (GET)",
+        "responses": {
+          "200": {
+            "description": "Success envelope { ok, data }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccess"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "admin",
+          "Compat-Legacy"
+        ],
+        "summary": "Legacy web handler (POST)",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccess"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/admin/recommendation-rules": {
+      "get": {
+        "tags": [
+          "admin",
+          "Compat-Legacy"
+        ],
+        "summary": "Legacy web handler (GET)",
+        "responses": {
+          "200": {
+            "description": "Success envelope { ok, data }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccess"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "admin",
+          "Compat-Legacy"
+        ],
+        "summary": "Legacy web handler (POST)",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccess"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/semen-portal/bulls/{bullId}/decision": {
+      "get": {
+        "tags": [
+          "admin",
+          "Compat-Legacy"
+        ],
+        "summary": "Legacy web handler (GET)",
+        "responses": {
+          "200": {
+            "description": "Success envelope { ok, data }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccess"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "admin",
+          "Compat-Legacy"
+        ],
+        "summary": "Legacy web handler (POST)",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccess"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/semen-portal/changes/{changeId}/review": {
+      "get": {
+        "tags": [
+          "admin",
+          "Compat-Legacy"
+        ],
+        "summary": "Legacy web handler (GET)",
+        "responses": {
+          "200": {
+            "description": "Success envelope { ok, data }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccess"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "admin",
+          "Compat-Legacy"
+        ],
+        "summary": "Legacy web handler (POST)",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccess"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/semen-portal/links/{linkId}/end": {
+      "get": {
+        "tags": [
+          "admin",
+          "Compat-Legacy"
+        ],
+        "summary": "Legacy web handler (GET)",
+        "responses": {
+          "200": {
+            "description": "Success envelope { ok, data }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccess"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "admin",
+          "Compat-Legacy"
+        ],
+        "summary": "Legacy web handler (POST)",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccess"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/semen-portal/organizations": {
+      "get": {
+        "tags": [
+          "admin",
+          "Compat-Legacy"
+        ],
+        "summary": "Legacy web handler (GET)",
+        "responses": {
+          "200": {
+            "description": "Success envelope { ok, data }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccess"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "admin",
+          "Compat-Legacy"
+        ],
+        "summary": "Legacy web handler (POST)",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccess"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/semen-portal/organizations/{organizationId}": {
+      "get": {
+        "tags": [
+          "admin",
+          "Compat-Legacy"
+        ],
+        "summary": "Legacy web handler (GET)",
+        "responses": {
+          "200": {
+            "description": "Success envelope { ok, data }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccess"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "admin",
+          "Compat-Legacy"
+        ],
+        "summary": "Legacy web handler (POST)",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccess"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/semen-portal/organizations/{organizationId}/aggregates": {
+      "get": {
+        "tags": [
+          "admin",
+          "Compat-Legacy"
+        ],
+        "summary": "Legacy web handler (GET)",
+        "responses": {
+          "200": {
+            "description": "Success envelope { ok, data }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccess"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "admin",
+          "Compat-Legacy"
+        ],
+        "summary": "Legacy web handler (POST)",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccess"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/semen-portal/organizations/{organizationId}/alerts": {
+      "get": {
+        "tags": [
+          "admin",
+          "Compat-Legacy"
+        ],
+        "summary": "Legacy web handler (GET)",
+        "responses": {
+          "200": {
+            "description": "Success envelope { ok, data }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccess"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "admin",
+          "Compat-Legacy"
+        ],
+        "summary": "Legacy web handler (POST)",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccess"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/semen-portal/organizations/{organizationId}/audit": {
+      "get": {
+        "tags": [
+          "admin",
+          "Compat-Legacy"
+        ],
+        "summary": "Legacy web handler (GET)",
+        "responses": {
+          "200": {
+            "description": "Success envelope { ok, data }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccess"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "admin",
+          "Compat-Legacy"
+        ],
+        "summary": "Legacy web handler (POST)",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccess"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/semen-portal/organizations/{organizationId}/config": {
+      "get": {
+        "tags": [
+          "admin",
+          "Compat-Legacy"
+        ],
+        "summary": "Legacy web handler (GET)",
+        "responses": {
+          "200": {
+            "description": "Success envelope { ok, data }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccess"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "admin",
+          "Compat-Legacy"
+        ],
+        "summary": "Legacy web handler (POST)",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccess"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/semen-portal/organizations/{organizationId}/ledger": {
+      "get": {
+        "tags": [
+          "admin",
+          "Compat-Legacy"
+        ],
+        "summary": "Legacy web handler (GET)",
+        "responses": {
+          "200": {
+            "description": "Success envelope { ok, data }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccess"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "admin",
+          "Compat-Legacy"
+        ],
+        "summary": "Legacy web handler (POST)",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccess"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/semen-portal/organizations/{organizationId}/links": {
+      "get": {
+        "tags": [
+          "admin",
+          "Compat-Legacy"
+        ],
+        "summary": "Legacy web handler (GET)",
+        "responses": {
+          "200": {
+            "description": "Success envelope { ok, data }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccess"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "admin",
+          "Compat-Legacy"
+        ],
+        "summary": "Legacy web handler (POST)",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccess"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/semen-portal/organizations/{organizationId}/members": {
+      "get": {
+        "tags": [
+          "admin",
+          "Compat-Legacy"
+        ],
+        "summary": "Legacy web handler (GET)",
+        "responses": {
+          "200": {
+            "description": "Success envelope { ok, data }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccess"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "admin",
+          "Compat-Legacy"
+        ],
+        "summary": "Legacy web handler (POST)",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccess"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/semen-portal/organizations/{organizationId}/stock": {
+      "get": {
+        "tags": [
+          "admin",
+          "Compat-Legacy"
+        ],
+        "summary": "Legacy web handler (GET)",
+        "responses": {
+          "200": {
+            "description": "Success envelope { ok, data }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccess"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "admin",
+          "Compat-Legacy"
+        ],
+        "summary": "Legacy web handler (POST)",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccess"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/semen-portal/organizations/{organizationId}/stock/correction": {
+      "get": {
+        "tags": [
+          "admin",
+          "Compat-Legacy"
+        ],
+        "summary": "Legacy web handler (GET)",
+        "responses": {
+          "200": {
+            "description": "Success envelope { ok, data }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccess"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "admin",
+          "Compat-Legacy"
+        ],
+        "summary": "Legacy web handler (POST)",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccess"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/semen-portal/organizations/{organizationId}/usage": {
+      "get": {
+        "tags": [
+          "admin",
+          "Compat-Legacy"
+        ],
+        "summary": "Legacy web handler (GET)",
+        "responses": {
+          "200": {
+            "description": "Success envelope { ok, data }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccess"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "admin",
+          "Compat-Legacy"
+        ],
+        "summary": "Legacy web handler (POST)",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccess"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/semen-portal/queue": {
       "get": {
         "tags": [
           "admin",
@@ -25106,6 +27171,65 @@
       }
     },
     "/api/admin/settings/emergency-limitation": {
+      "get": {
+        "tags": [
+          "admin",
+          "Compat-Legacy"
+        ],
+        "summary": "Legacy web handler (GET)",
+        "responses": {
+          "200": {
+            "description": "Success envelope { ok, data }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccess"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "admin",
+          "Compat-Legacy"
+        ],
+        "summary": "Legacy web handler (POST)",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccess"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/settings/heat-cycle": {
       "get": {
         "tags": [
           "admin",
@@ -31005,6 +33129,419 @@
         }
       }
     },
+    "/api/mobile/ai-technician/company-issues": {
+      "get": {
+        "tags": [
+          "mobile",
+          "Compat-Legacy"
+        ],
+        "summary": "Legacy web handler (GET)",
+        "responses": {
+          "200": {
+            "description": "Success envelope { ok, data }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccess"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "mobile",
+          "Compat-Legacy"
+        ],
+        "summary": "Legacy web handler (POST)",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccess"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/mobile/ai-technician/company-issues/{issueId}/confirm": {
+      "get": {
+        "tags": [
+          "mobile",
+          "Compat-Legacy"
+        ],
+        "summary": "Legacy web handler (GET)",
+        "responses": {
+          "200": {
+            "description": "Success envelope { ok, data }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccess"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "mobile",
+          "Compat-Legacy"
+        ],
+        "summary": "Legacy web handler (POST)",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccess"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/mobile/ai-technician/company-links": {
+      "get": {
+        "tags": [
+          "mobile",
+          "Compat-Legacy"
+        ],
+        "summary": "Legacy web handler (GET)",
+        "responses": {
+          "200": {
+            "description": "Success envelope { ok, data }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccess"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "mobile",
+          "Compat-Legacy"
+        ],
+        "summary": "Legacy web handler (POST)",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccess"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/mobile/ai-technician/company-links/{linkId}/end": {
+      "get": {
+        "tags": [
+          "mobile",
+          "Compat-Legacy"
+        ],
+        "summary": "Legacy web handler (GET)",
+        "responses": {
+          "200": {
+            "description": "Success envelope { ok, data }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccess"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "mobile",
+          "Compat-Legacy"
+        ],
+        "summary": "Legacy web handler (POST)",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccess"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/mobile/ai-technician/company-links/{linkId}/respond": {
+      "get": {
+        "tags": [
+          "mobile",
+          "Compat-Legacy"
+        ],
+        "summary": "Legacy web handler (GET)",
+        "responses": {
+          "200": {
+            "description": "Success envelope { ok, data }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccess"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "mobile",
+          "Compat-Legacy"
+        ],
+        "summary": "Legacy web handler (POST)",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccess"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/mobile/ai-technician/company-stock": {
+      "get": {
+        "tags": [
+          "mobile",
+          "Compat-Legacy"
+        ],
+        "summary": "Legacy web handler (GET)",
+        "responses": {
+          "200": {
+            "description": "Success envelope { ok, data }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccess"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "mobile",
+          "Compat-Legacy"
+        ],
+        "summary": "Legacy web handler (POST)",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccess"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/mobile/ai-technician/company-stock/{lotId}/use": {
+      "get": {
+        "tags": [
+          "mobile",
+          "Compat-Legacy"
+        ],
+        "summary": "Legacy web handler (GET)",
+        "responses": {
+          "200": {
+            "description": "Success envelope { ok, data }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccess"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "mobile",
+          "Compat-Legacy"
+        ],
+        "summary": "Legacy web handler (POST)",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccess"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/mobile/ai-technician/dashboard": {
       "get": {
         "tags": [
@@ -32834,6 +35371,65 @@
         }
       }
     },
+    "/api/mobile/animal-identifiers/search": {
+      "get": {
+        "tags": [
+          "mobile",
+          "Compat-Legacy"
+        ],
+        "summary": "Legacy web handler (GET)",
+        "responses": {
+          "200": {
+            "description": "Success envelope { ok, data }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccess"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "mobile",
+          "Compat-Legacy"
+        ],
+        "summary": "Legacy web handler (POST)",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccess"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/mobile/animals": {
       "get": {
         "tags": [
@@ -33070,6 +35666,124 @@
         }
       }
     },
+    "/api/mobile/animals/{id}/identifiers": {
+      "get": {
+        "tags": [
+          "mobile",
+          "Compat-Legacy"
+        ],
+        "summary": "Legacy web handler (GET)",
+        "responses": {
+          "200": {
+            "description": "Success envelope { ok, data }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccess"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "mobile",
+          "Compat-Legacy"
+        ],
+        "summary": "Legacy web handler (POST)",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccess"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/mobile/animals/{id}/identifiers/{identifierId}": {
+      "get": {
+        "tags": [
+          "mobile",
+          "Compat-Legacy"
+        ],
+        "summary": "Legacy web handler (GET)",
+        "responses": {
+          "200": {
+            "description": "Success envelope { ok, data }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccess"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "mobile",
+          "Compat-Legacy"
+        ],
+        "summary": "Legacy web handler (POST)",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccess"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/mobile/animals/{id}/measurements": {
       "get": {
         "tags": [
@@ -33129,7 +35843,125 @@
         }
       }
     },
+    "/api/mobile/animals/{id}/movement-history": {
+      "get": {
+        "tags": [
+          "mobile",
+          "Compat-Legacy"
+        ],
+        "summary": "Legacy web handler (GET)",
+        "responses": {
+          "200": {
+            "description": "Success envelope { ok, data }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccess"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "mobile",
+          "Compat-Legacy"
+        ],
+        "summary": "Legacy web handler (POST)",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccess"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/mobile/animals/{id}/photos": {
+      "get": {
+        "tags": [
+          "mobile",
+          "Compat-Legacy"
+        ],
+        "summary": "Legacy web handler (GET)",
+        "responses": {
+          "200": {
+            "description": "Success envelope { ok, data }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccess"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "mobile",
+          "Compat-Legacy"
+        ],
+        "summary": "Legacy web handler (POST)",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccess"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/mobile/animals/{id}/profile": {
       "get": {
         "tags": [
           "mobile",
@@ -35489,6 +38321,301 @@
         }
       }
     },
+    "/api/mobile/doctor-discovery": {
+      "get": {
+        "tags": [
+          "mobile",
+          "Compat-Legacy"
+        ],
+        "summary": "Legacy web handler (GET)",
+        "responses": {
+          "200": {
+            "description": "Success envelope { ok, data }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccess"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "mobile",
+          "Compat-Legacy"
+        ],
+        "summary": "Legacy web handler (POST)",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccess"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/mobile/doctor-discovery/area-preview": {
+      "get": {
+        "tags": [
+          "mobile",
+          "Compat-Legacy"
+        ],
+        "summary": "Legacy web handler (GET)",
+        "responses": {
+          "200": {
+            "description": "Success envelope { ok, data }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccess"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "mobile",
+          "Compat-Legacy"
+        ],
+        "summary": "Legacy web handler (POST)",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccess"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/mobile/doctor-discovery/areas": {
+      "get": {
+        "tags": [
+          "mobile",
+          "Compat-Legacy"
+        ],
+        "summary": "Legacy web handler (GET)",
+        "responses": {
+          "200": {
+            "description": "Success envelope { ok, data }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccess"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "mobile",
+          "Compat-Legacy"
+        ],
+        "summary": "Legacy web handler (POST)",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccess"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/mobile/doctor-discovery/catalog": {
+      "get": {
+        "tags": [
+          "mobile",
+          "Compat-Legacy"
+        ],
+        "summary": "Legacy web handler (GET)",
+        "responses": {
+          "200": {
+            "description": "Success envelope { ok, data }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccess"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "mobile",
+          "Compat-Legacy"
+        ],
+        "summary": "Legacy web handler (POST)",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccess"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/mobile/doctor-discovery/locations": {
+      "get": {
+        "tags": [
+          "mobile",
+          "Compat-Legacy"
+        ],
+        "summary": "Legacy web handler (GET)",
+        "responses": {
+          "200": {
+            "description": "Success envelope { ok, data }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccess"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "mobile",
+          "Compat-Legacy"
+        ],
+        "summary": "Legacy web handler (POST)",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccess"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/mobile/emergency/providers": {
       "get": {
         "tags": [
@@ -35608,6 +38735,124 @@
       }
     },
     "/api/mobile/farm-ops/farms/{id}/animals": {
+      "get": {
+        "tags": [
+          "mobile",
+          "Compat-Legacy"
+        ],
+        "summary": "Legacy web handler (GET)",
+        "responses": {
+          "200": {
+            "description": "Success envelope { ok, data }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccess"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "mobile",
+          "Compat-Legacy"
+        ],
+        "summary": "Legacy web handler (POST)",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccess"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/mobile/farm-ops/farms/{id}/animals/{animalId}/profile": {
+      "get": {
+        "tags": [
+          "mobile",
+          "Compat-Legacy"
+        ],
+        "summary": "Legacy web handler (GET)",
+        "responses": {
+          "200": {
+            "description": "Success envelope { ok, data }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccess"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "mobile",
+          "Compat-Legacy"
+        ],
+        "summary": "Legacy web handler (POST)",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccess"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/mobile/farm-ops/farms/{id}/animals/{animalId}/reproduction": {
       "get": {
         "tags": [
           "mobile",
@@ -35844,6 +39089,65 @@
       }
     },
     "/api/mobile/farm-ops/farms/{id}/animals/{animalId}/stage-history/{eventId}": {
+      "get": {
+        "tags": [
+          "mobile",
+          "Compat-Legacy"
+        ],
+        "summary": "Legacy web handler (GET)",
+        "responses": {
+          "200": {
+            "description": "Success envelope { ok, data }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccess"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "mobile",
+          "Compat-Legacy"
+        ],
+        "summary": "Legacy web handler (POST)",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccess"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/mobile/farm-ops/farms/{id}/care-schedule": {
       "get": {
         "tags": [
           "mobile",
@@ -38853,6 +42157,65 @@
       }
     },
     "/api/mobile/feed-items/{id}": {
+      "get": {
+        "tags": [
+          "mobile",
+          "Compat-Legacy"
+        ],
+        "summary": "Legacy web handler (GET)",
+        "responses": {
+          "200": {
+            "description": "Success envelope { ok, data }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccess"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "mobile",
+          "Compat-Legacy"
+        ],
+        "summary": "Legacy web handler (POST)",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccess"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/mobile/feed/analyze": {
       "get": {
         "tags": [
           "mobile",
@@ -46168,6 +49531,65 @@
         }
       }
     },
+    "/api/mobile/partner/doctor/emergency-review": {
+      "get": {
+        "tags": [
+          "mobile",
+          "Compat-Legacy"
+        ],
+        "summary": "Legacy web handler (GET)",
+        "responses": {
+          "200": {
+            "description": "Success envelope { ok, data }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccess"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "mobile",
+          "Compat-Legacy"
+        ],
+        "summary": "Legacy web handler (POST)",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccess"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/mobile/partner/doctor/fees": {
       "get": {
         "tags": [
@@ -46227,7 +49649,125 @@
         }
       }
     },
+    "/api/mobile/partner/doctor/location-sync": {
+      "get": {
+        "tags": [
+          "mobile",
+          "Compat-Legacy"
+        ],
+        "summary": "Legacy web handler (GET)",
+        "responses": {
+          "200": {
+            "description": "Success envelope { ok, data }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccess"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "mobile",
+          "Compat-Legacy"
+        ],
+        "summary": "Legacy web handler (POST)",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccess"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/mobile/partner/doctor/pet-track": {
+      "get": {
+        "tags": [
+          "mobile",
+          "Compat-Legacy"
+        ],
+        "summary": "Legacy web handler (GET)",
+        "responses": {
+          "200": {
+            "description": "Success envelope { ok, data }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccess"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "mobile",
+          "Compat-Legacy"
+        ],
+        "summary": "Legacy web handler (POST)",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccess"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/mobile/partner/doctor/service-bases": {
       "get": {
         "tags": [
           "mobile",
@@ -47702,6 +51242,242 @@
         }
       }
     },
+    "/api/mobile/partner/notifications": {
+      "get": {
+        "tags": [
+          "mobile",
+          "Compat-Legacy"
+        ],
+        "summary": "Legacy web handler (GET)",
+        "responses": {
+          "200": {
+            "description": "Success envelope { ok, data }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccess"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "mobile",
+          "Compat-Legacy"
+        ],
+        "summary": "Legacy web handler (POST)",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccess"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/mobile/partner/notifications/read-all": {
+      "get": {
+        "tags": [
+          "mobile",
+          "Compat-Legacy"
+        ],
+        "summary": "Legacy web handler (GET)",
+        "responses": {
+          "200": {
+            "description": "Success envelope { ok, data }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccess"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "mobile",
+          "Compat-Legacy"
+        ],
+        "summary": "Legacy web handler (POST)",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccess"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/mobile/partner/notifications/{id}": {
+      "get": {
+        "tags": [
+          "mobile",
+          "Compat-Legacy"
+        ],
+        "summary": "Legacy web handler (GET)",
+        "responses": {
+          "200": {
+            "description": "Success envelope { ok, data }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccess"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "mobile",
+          "Compat-Legacy"
+        ],
+        "summary": "Legacy web handler (POST)",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccess"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/mobile/partner/notifications/{id}/read": {
+      "get": {
+        "tags": [
+          "mobile",
+          "Compat-Legacy"
+        ],
+        "summary": "Legacy web handler (GET)",
+        "responses": {
+          "200": {
+            "description": "Success envelope { ok, data }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccess"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "mobile",
+          "Compat-Legacy"
+        ],
+        "summary": "Legacy web handler (POST)",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccess"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/mobile/partner/profile": {
       "get": {
         "tags": [
@@ -48352,6 +52128,65 @@
       }
     },
     "/api/mobile/partner/services/{id}/video": {
+      "get": {
+        "tags": [
+          "mobile",
+          "Compat-Legacy"
+        ],
+        "summary": "Legacy web handler (GET)",
+        "responses": {
+          "200": {
+            "description": "Success envelope { ok, data }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccess"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "mobile",
+          "Compat-Legacy"
+        ],
+        "summary": "Legacy web handler (POST)",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccess"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/mobile/partner/services/{id}/video/preview": {
       "get": {
         "tags": [
           "mobile",
@@ -53788,7 +57623,302 @@
         }
       }
     },
+    "/api/portal/semen/alerts": {
+      "get": {
+        "tags": [
+          "portal",
+          "Compat-Legacy"
+        ],
+        "summary": "Legacy web handler (GET)",
+        "responses": {
+          "200": {
+            "description": "Success envelope { ok, data }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccess"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "portal",
+          "Compat-Legacy"
+        ],
+        "summary": "Legacy web handler (POST)",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccess"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/portal/semen/alerts/{alertId}/ack": {
+      "get": {
+        "tags": [
+          "portal",
+          "Compat-Legacy"
+        ],
+        "summary": "Legacy web handler (GET)",
+        "responses": {
+          "200": {
+            "description": "Success envelope { ok, data }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccess"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "portal",
+          "Compat-Legacy"
+        ],
+        "summary": "Legacy web handler (POST)",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccess"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/portal/semen/batches": {
+      "get": {
+        "tags": [
+          "portal",
+          "Compat-Legacy"
+        ],
+        "summary": "Legacy web handler (GET)",
+        "responses": {
+          "200": {
+            "description": "Success envelope { ok, data }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccess"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "portal",
+          "Compat-Legacy"
+        ],
+        "summary": "Legacy web handler (POST)",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccess"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/portal/semen/batches/{batchId}": {
+      "get": {
+        "tags": [
+          "portal",
+          "Compat-Legacy"
+        ],
+        "summary": "Legacy web handler (GET)",
+        "responses": {
+          "200": {
+            "description": "Success envelope { ok, data }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccess"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "portal",
+          "Compat-Legacy"
+        ],
+        "summary": "Legacy web handler (POST)",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccess"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/portal/semen/bulls": {
+      "get": {
+        "tags": [
+          "portal",
+          "Compat-Legacy"
+        ],
+        "summary": "Legacy web handler (GET)",
+        "responses": {
+          "200": {
+            "description": "Success envelope { ok, data }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccess"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "portal",
+          "Compat-Legacy"
+        ],
+        "summary": "Legacy web handler (POST)",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccess"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/portal/semen/bulls/{bullId}": {
       "get": {
         "tags": [
           "portal",
@@ -53906,6 +58036,124 @@
         }
       }
     },
+    "/api/portal/semen/changes": {
+      "get": {
+        "tags": [
+          "portal",
+          "Compat-Legacy"
+        ],
+        "summary": "Legacy web handler (GET)",
+        "responses": {
+          "200": {
+            "description": "Success envelope { ok, data }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccess"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "portal",
+          "Compat-Legacy"
+        ],
+        "summary": "Legacy web handler (POST)",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccess"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/portal/semen/dashboard": {
+      "get": {
+        "tags": [
+          "portal",
+          "Compat-Legacy"
+        ],
+        "summary": "Legacy web handler (GET)",
+        "responses": {
+          "200": {
+            "description": "Success envelope { ok, data }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccess"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "portal",
+          "Compat-Legacy"
+        ],
+        "summary": "Legacy web handler (POST)",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccess"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/portal/semen/export": {
       "get": {
         "tags": [
@@ -53965,7 +58213,951 @@
         }
       }
     },
+    "/api/portal/semen/members": {
+      "get": {
+        "tags": [
+          "portal",
+          "Compat-Legacy"
+        ],
+        "summary": "Legacy web handler (GET)",
+        "responses": {
+          "200": {
+            "description": "Success envelope { ok, data }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccess"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "portal",
+          "Compat-Legacy"
+        ],
+        "summary": "Legacy web handler (POST)",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccess"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/portal/semen/members/{memberId}": {
+      "get": {
+        "tags": [
+          "portal",
+          "Compat-Legacy"
+        ],
+        "summary": "Legacy web handler (GET)",
+        "responses": {
+          "200": {
+            "description": "Success envelope { ok, data }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccess"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "portal",
+          "Compat-Legacy"
+        ],
+        "summary": "Legacy web handler (POST)",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccess"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/portal/semen/members/{memberId}/activate": {
+      "get": {
+        "tags": [
+          "portal",
+          "Compat-Legacy"
+        ],
+        "summary": "Legacy web handler (GET)",
+        "responses": {
+          "200": {
+            "description": "Success envelope { ok, data }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccess"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "portal",
+          "Compat-Legacy"
+        ],
+        "summary": "Legacy web handler (POST)",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccess"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/portal/semen/members/{memberId}/deactivate": {
+      "get": {
+        "tags": [
+          "portal",
+          "Compat-Legacy"
+        ],
+        "summary": "Legacy web handler (GET)",
+        "responses": {
+          "200": {
+            "description": "Success envelope { ok, data }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccess"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "portal",
+          "Compat-Legacy"
+        ],
+        "summary": "Legacy web handler (POST)",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccess"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/portal/semen/members/{memberId}/revoke-sessions": {
+      "get": {
+        "tags": [
+          "portal",
+          "Compat-Legacy"
+        ],
+        "summary": "Legacy web handler (GET)",
+        "responses": {
+          "200": {
+            "description": "Success envelope { ok, data }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccess"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "portal",
+          "Compat-Legacy"
+        ],
+        "summary": "Legacy web handler (POST)",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccess"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/portal/semen/production": {
+      "get": {
+        "tags": [
+          "portal",
+          "Compat-Legacy"
+        ],
+        "summary": "Legacy web handler (GET)",
+        "responses": {
+          "200": {
+            "description": "Success envelope { ok, data }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccess"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "portal",
+          "Compat-Legacy"
+        ],
+        "summary": "Legacy web handler (POST)",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccess"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/portal/semen/profile": {
+      "get": {
+        "tags": [
+          "portal",
+          "Compat-Legacy"
+        ],
+        "summary": "Legacy web handler (GET)",
+        "responses": {
+          "200": {
+            "description": "Success envelope { ok, data }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccess"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "portal",
+          "Compat-Legacy"
+        ],
+        "summary": "Legacy web handler (POST)",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccess"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/portal/semen/stock": {
+      "get": {
+        "tags": [
+          "portal",
+          "Compat-Legacy"
+        ],
+        "summary": "Legacy web handler (GET)",
+        "responses": {
+          "200": {
+            "description": "Success envelope { ok, data }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccess"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "portal",
+          "Compat-Legacy"
+        ],
+        "summary": "Legacy web handler (POST)",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccess"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/portal/semen/stock/correction": {
+      "get": {
+        "tags": [
+          "portal",
+          "Compat-Legacy"
+        ],
+        "summary": "Legacy web handler (GET)",
+        "responses": {
+          "200": {
+            "description": "Success envelope { ok, data }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccess"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "portal",
+          "Compat-Legacy"
+        ],
+        "summary": "Legacy web handler (POST)",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccess"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/portal/semen/stock/ledger": {
+      "get": {
+        "tags": [
+          "portal",
+          "Compat-Legacy"
+        ],
+        "summary": "Legacy web handler (GET)",
+        "responses": {
+          "200": {
+            "description": "Success envelope { ok, data }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccess"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "portal",
+          "Compat-Legacy"
+        ],
+        "summary": "Legacy web handler (POST)",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccess"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/portal/semen/stock/production": {
+      "get": {
+        "tags": [
+          "portal",
+          "Compat-Legacy"
+        ],
+        "summary": "Legacy web handler (GET)",
+        "responses": {
+          "200": {
+            "description": "Success envelope { ok, data }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccess"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "portal",
+          "Compat-Legacy"
+        ],
+        "summary": "Legacy web handler (POST)",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccess"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/portal/semen/stock/write-off": {
+      "get": {
+        "tags": [
+          "portal",
+          "Compat-Legacy"
+        ],
+        "summary": "Legacy web handler (GET)",
+        "responses": {
+          "200": {
+            "description": "Success envelope { ok, data }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccess"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "portal",
+          "Compat-Legacy"
+        ],
+        "summary": "Legacy web handler (POST)",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccess"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/portal/semen/technicians": {
+      "get": {
+        "tags": [
+          "portal",
+          "Compat-Legacy"
+        ],
+        "summary": "Legacy web handler (GET)",
+        "responses": {
+          "200": {
+            "description": "Success envelope { ok, data }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccess"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "portal",
+          "Compat-Legacy"
+        ],
+        "summary": "Legacy web handler (POST)",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccess"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/portal/semen/technicians/issues": {
+      "get": {
+        "tags": [
+          "portal",
+          "Compat-Legacy"
+        ],
+        "summary": "Legacy web handler (GET)",
+        "responses": {
+          "200": {
+            "description": "Success envelope { ok, data }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccess"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "portal",
+          "Compat-Legacy"
+        ],
+        "summary": "Legacy web handler (POST)",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccess"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/portal/semen/technicians/issues/{issueId}": {
+      "get": {
+        "tags": [
+          "portal",
+          "Compat-Legacy"
+        ],
+        "summary": "Legacy web handler (GET)",
+        "responses": {
+          "200": {
+            "description": "Success envelope { ok, data }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccess"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "portal",
+          "Compat-Legacy"
+        ],
+        "summary": "Legacy web handler (POST)",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccess"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/portal/semen/technicians/issues/{issueId}/cancel": {
+      "get": {
+        "tags": [
+          "portal",
+          "Compat-Legacy"
+        ],
+        "summary": "Legacy web handler (GET)",
+        "responses": {
+          "200": {
+            "description": "Success envelope { ok, data }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccess"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "portal",
+          "Compat-Legacy"
+        ],
+        "summary": "Legacy web handler (POST)",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccess"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/portal/semen/technicians/{linkId}/end": {
       "get": {
         "tags": [
           "portal",
@@ -54143,6 +59335,124 @@
       }
     },
     "/api/portal/semen/usage": {
+      "get": {
+        "tags": [
+          "portal",
+          "Compat-Legacy"
+        ],
+        "summary": "Legacy web handler (GET)",
+        "responses": {
+          "200": {
+            "description": "Success envelope { ok, data }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccess"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "portal",
+          "Compat-Legacy"
+        ],
+        "summary": "Legacy web handler (POST)",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccess"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/portal/semen/usage/aggregate": {
+      "get": {
+        "tags": [
+          "portal",
+          "Compat-Legacy"
+        ],
+        "summary": "Legacy web handler (GET)",
+        "responses": {
+          "200": {
+            "description": "Success envelope { ok, data }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccess"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "portal",
+          "Compat-Legacy"
+        ],
+        "summary": "Legacy web handler (POST)",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccess"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/portal/semen/usage/live": {
       "get": {
         "tags": [
           "portal",

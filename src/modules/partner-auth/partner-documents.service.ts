@@ -27,6 +27,7 @@ export type DocumentView = {
   title: string | null;
   reviewStatus: 'PENDING_REVIEW' | 'APPROVED' | 'REJECTED';
   reviewNote: string | null;
+  awaitingReupload?: boolean;
   createdAt: string;
   fileId: string;
   mimeType: string;
@@ -71,6 +72,7 @@ export async function documentsForUserRole(userId: string, role: PartnerRole): P
     title: r.title,
     reviewStatus: r.reviewStatus,
     reviewNote: r.reviewNote,
+    awaitingReupload: r.reviewStatus === 'PENDING_REVIEW' && r.reviewedAt !== null,
     createdAt: r.createdAt.toISOString(),
     fileId: r.uploadedFile.id,
     mimeType: r.uploadedFile.mimeType,
@@ -154,6 +156,17 @@ export async function uploadMyDocument(input: {
       uploadedFileId: up.data.fileId,
       ...(input.title?.trim() ? { title: input.title.trim().slice(0, 120) } : {}),
     } });
+    // A partner upload fulfills the oldest outstanding request of this type.
+    if (!input.adminActor && input.role === 'DOCTOR') {
+      const previous = await tx.partnerDocument.findFirst({
+        where: { userId: input.userId, role: 'DOCTOR', type: input.type, reviewStatus: 'PENDING_REVIEW', reviewedAt: { not: null }, id: { not: document.id } },
+        orderBy: { reviewedAt: 'asc' }, select: { id: true },
+      });
+      if (previous) await tx.partnerDocument.updateMany({
+        where: { id: previous.id, reviewStatus: 'PENDING_REVIEW', reviewedAt: { not: null } },
+        data: { reviewStatus: 'REJECTED' },
+      });
+    }
     if (input.adminActor) await tx.adminAuditEvent.create({ data: {
       actorUserId: input.adminActor.id, actorRole: input.adminActor.role,
       action: 'PARTNER_DOCUMENT_UPLOAD', targetType: 'partner_document', targetId: document.id,
@@ -188,28 +201,39 @@ export async function deleteMyDocument(userId: string, docId: string): Promise<U
 
 export async function decideDocument(input: {
   docId: string;
-  action: 'approve' | 'reject';
+  action: 'approve' | 'reject' | 'request_changes';
   note?: string | undefined;
   reviewerId?: string | undefined;
 }): Promise<UploadDocResult> {
   const prisma = getPrisma();
-  const doc = await prisma.partnerDocument.findUnique({ where: { id: input.docId }, select: { id: true, userId: true, role: true, type: true, reviewStatus: true } });
+  const doc = await prisma.partnerDocument.findUnique({ where: { id: input.docId }, select: { id: true, userId: true, role: true, type: true, reviewStatus: true, reviewedAt: true } });
   if (!doc) return { ok: false, httpStatus: 404, code: 'NOT_FOUND', message: 'ডকুমেন্ট পাওয়া যায়নি।' };
   const approved = input.action === 'approve';
-  if (doc.reviewStatus !== 'PENDING_REVIEW') return { ok: false, httpStatus: 409, code: 'REVIEW_CONFLICT', message: 'নথিটি আগেই যাচাই করা হয়েছে।' };
-  await prisma.$transaction(async (tx) => {
-    await tx.partnerDocument.update({
-      where: { id: input.docId },
+  const requestChanges = input.action === 'request_changes';
+  if (requestChanges && (doc.role !== 'DOCTOR' || !input.note?.trim())) {
+    return { ok: false, httpStatus: 422, code: 'INVALID_REQUEST', message: 'পুনরায় জমার কারণ লিখুন।' };
+  }
+  if ((!requestChanges && (doc.reviewStatus !== 'PENDING_REVIEW' || doc.reviewedAt)) ||
+      (requestChanges && doc.reviewStatus === 'PENDING_REVIEW' && doc.reviewedAt)) {
+    return { ok: false, httpStatus: 409, code: 'REVIEW_CONFLICT', message: 'নথির বর্তমান অবস্থা পরিবর্তিত হয়েছে। আবার লোড করুন।' };
+  }
+  const changed = await prisma.$transaction(async (tx) => {
+    const update = await tx.partnerDocument.updateMany({
+      where: { id: input.docId, reviewStatus: doc.reviewStatus, reviewedAt: doc.reviewedAt },
       data: {
-        reviewStatus: approved ? PartnerDocumentReviewStatus.APPROVED : PartnerDocumentReviewStatus.REJECTED,
+        reviewStatus: requestChanges ? PartnerDocumentReviewStatus.PENDING_REVIEW
+          : approved ? PartnerDocumentReviewStatus.APPROVED : PartnerDocumentReviewStatus.REJECTED,
         reviewNote: approved ? null : input.note?.trim() || null,
         reviewedAt: new Date(),
       },
     });
+    if (!update.count) return false;
     if (doc.role === 'DOCTOR') {
-      if (input.reviewerId) await recordDoctorReview(tx, input.reviewerId, 'document', doc.id, input.action);
+      if (input.reviewerId) await recordDoctorReview(tx, input.reviewerId, 'document', doc.id, input.action, input.note);
       await notifyDoctorDecision(tx, doc.userId, 'document', input.action, input.note, { documentType: doc.type, targetId: doc.id });
     }
+    return true;
   });
+  if (!changed) return { ok: false, httpStatus: 409, code: 'REVIEW_CONFLICT', message: 'নথির অবস্থা পরিবর্তিত হয়েছে। আবার লোড করুন।' };
   return { ok: true };
 }

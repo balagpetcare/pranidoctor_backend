@@ -1,0 +1,32 @@
+{
+  "speciesCode": "GOAT",
+  "breedFamilyCode": null,
+  "status": "PENDING_REVIEW",
+  "avgCycleLengthDays": null,
+  "symptomChecklist": null,
+  "draft": {
+    "avgCycleLengthDays": 21,
+    "cycleLengthRangeDays": [18, 24],
+    "heatDurationHours": [24, 36],
+    "bestInseminationWindow": "12-24 hours after onset of standing heat (goats are typically inseminated later in the heat window than cattle, since heat duration is longer).",
+    "gestationDays": 145,
+    "postpartumReturnToHeatDays": [30, 60],
+    "seasonalNote": "A Bangladeshi field study on Black Bengal does found cycle length varies modestly by season: summer ~23.5 days, winter ~21.3 days, rainy season ~20.8 days — all within the general 18-24 day range, so a single species-level default is reasonable, with season noted as a minor adjuster rather than a separate value.",
+    "symptomChecklist": [
+      { "code": "tail_wagging", "labelBn": "লেজ ঘনঘন নাড়ানো (ছাগলের সবচেয়ে বৈশিষ্ট্যপূর্ণ লক্ষণ)", "labelEn": "Frequent tail wagging/flagging — the most characteristic sign in goats" },
+      { "code": "bleating_restlessness", "labelBn": "ঘন ঘন ডাকাডাকি, অস্থিরতা", "labelEn": "Frequent bleating, restlessness" },
+      { "code": "standing_to_be_mounted", "labelBn": "অন্য ছাগলকে উপর উঠতে দেয়", "labelEn": "Stands to be mounted by another goat" },
+      { "code": "swollen_red_vulva_discharge", "labelBn": "যোনিদ্বার ফোলা, লালচে, স্বচ্ছ স্রাব", "labelEn": "Swollen, reddened vulva with clear discharge" },
+      { "code": "reduced_appetite", "labelBn": "খাবারে অনীহা", "labelEn": "Reduced appetite" },
+      { "code": "mounting_others_seeking_buck", "labelBn": "অন্য ছাগলের উপর উঠার চেষ্টা, পাঁঠার কাছে যাওয়ার আগ্রহ", "labelEn": "Mounting other goats, seeking out a buck" },
+      { "code": "milk_drop", "labelBn": "দুধ উৎপাদন সাময়িক কমে যাওয়া (দুগ্ধবতী ছাগলে)", "labelEn": "Temporary milk-yield drop (in milking does)" }
+    ],
+    "notes": "Over 90% of goats in Bangladesh are Black Bengal, so this file is effectively the Black Bengal profile; Jamunapari/crossbred goats are a small minority and could get a breed-level override later if Dr. Balaji wants one (puberty/first-conception age differs more than cycle length does). Tail-wagging is specifically called out because it is the easiest sign for a farmer to notice at a glance.",
+    "sources": [
+      "Hasan, S., Miah, M.A. & Bhuiyan, M.E.R. — survey on reproductive performance of Black Bengal goats in industrial/non-industrial areas of Bangladesh (Veterinary Research Notes, 2022).",
+      "BLRI (Bangladesh Livestock Research Institute) nucleus-breeding-flock genetic-parameter study of Black Bengal goat — gestation length ~143-145 days, puberty/first-heat age.",
+      "Faruque, S., Chowdhury, S.A., Siddiquee, N.U. & Afroz, M.A. — Performance and genetic parameters of economically important traits of Black Bengal goat, J. Bangladesh Agril. Univ. 8(1), 2010.",
+      "Seasonal estrous-cycle study on Black Bengal does (summer/winter/rainy-season cycle-length comparison) — source for the seasonal note above."
+    ]
+  }
+}

@@ -11,12 +11,11 @@ function mockRequest(options: {
 }): Request {
   const headers = options.headers ?? {};
   const chunks = options.body ? [options.body] : [];
-  let index = 0;
-
   const req = {
     method: options.method ?? 'POST',
     originalUrl: options.url ?? '/api/mobile/me/avatar',
     protocol: 'http',
+    readable: true,
     get(name: string) {
       if (name.toLowerCase() === 'host') return 'localhost:3000';
       return undefined;
@@ -35,7 +34,7 @@ function mockRequest(options: {
   return req;
 }
 
-describe('expressToWebRequest multipart', () => {
+describe('expressToWebRequest request bodies', () => {
   it('preserves multipart raw body for formData parsing', async () => {
     const boundary = '----test';
     const payload = Buffer.from(
@@ -60,4 +59,19 @@ describe('expressToWebRequest multipart', () => {
     expect(file).toBeInstanceOf(File);
     expect((file as File).size).toBeGreaterThan(0);
   });
+
+  it.each([
+    ['no content type', undefined],
+    ['application/octet-stream', 'application/octet-stream'],
+  ])('preserves 8 MB binary body with %s', async (_label, contentType) => {
+    const payload = Buffer.alloc(8 * 1024 * 1024, 0x5a);
+    const webReq = await expressToWebRequest(mockRequest({
+      method: 'PUT',
+      headers: contentType ? { 'content-type': contentType } : {},
+      body: payload,
+    }));
+
+    expect(Buffer.from(await webReq.arrayBuffer())).toEqual(payload);
+  }, 30000);
 });
+

@@ -1,6 +1,6 @@
 /**
  * Daily check-in service — the owner's one-tap condition report for an animal.
- * One row per animal per Asia/Dhaka calendar day; saving again the same day replaces it.
+ * One current row per animal per Asia/Dhaka day, with each revision preserved in the audit log.
  */
 import { getPrisma } from '../../shared/database/prisma.js';
 import { fail, ok, type FlowResult } from '../service-flow/result.js';
@@ -27,11 +27,31 @@ export async function saveCheckin(customerId: string, animalId: string, raw: { s
   const animal = await prisma.animal.findFirst({ where: { id: animalId, ownerId: customerId, deletedAt: null }, select: { id: true } });
   if (!animal) return fail(404, 'ANIMAL_NOT_FOUND', 'প্রাণী পাওয়া যায়নি।');
   const dayKey = todayKey(now);
-  const row = await prisma.animalDailyCheckin.upsert({
-    where: { animalId_dayKey: { animalId, dayKey } },
-    create: { animalId, ownerId: customerId, dayKey, status: input.status, signs: input.signs, note: input.note },
-    update: { status: input.status, signs: input.signs, note: input.note },
-    select: { dayKey: true, status: true, signs: true },
+  const row = await prisma.$transaction(async (tx) => {
+    const previous = await tx.animalDailyCheckin.findUnique({ where: { animalId_dayKey: { animalId, dayKey } } });
+    const current = await tx.animalDailyCheckin.upsert({
+      where: { animalId_dayKey: { animalId, dayKey } },
+      create: { animalId, ownerId: customerId, dayKey, status: input.status, signs: input.signs, note: input.note },
+      update: { status: input.status, signs: input.signs, note: input.note },
+      select: { id: true, dayKey: true, status: true, signs: true, note: true },
+    });
+    // Preserve an older projection when logging is first enabled. The upsert above
+    // serializes concurrent writes to the same daily row before this audit check.
+    if (previous) {
+      const logged = await tx.livestockAuditLog.findFirst({
+        where: { customerId, entityType: 'ANIMAL_CHECKIN', entityId: animalId, payload: { path: ['dayKey'], equals: dayKey } },
+        select: { id: true },
+      });
+      if (!logged) {
+        await tx.livestockAuditLog.create({ data: { customerId, action: 'LIVESTOCK_UPDATED',
+          entityType: 'ANIMAL_CHECKIN', entityId: animalId,
+          payload: { dayKey: previous.dayKey, status: previous.status, signs: previous.signs, note: previous.note } } });
+      }
+    }
+    await tx.livestockAuditLog.create({ data: { customerId, action: 'LIVESTOCK_UPDATED',
+      entityType: 'ANIMAL_CHECKIN', entityId: animalId,
+      payload: { dayKey, status: input.status, signs: input.signs, note: input.note } } });
+    return current;
   });
   return ok(toCheckinView(row));
 }

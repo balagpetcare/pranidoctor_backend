@@ -1,7 +1,10 @@
 import type { Prisma } from '../../generated/prisma/index.js';
 import { getPrisma } from '../../shared/database/prisma.js';
 import { areaLimitsFor, checkAreaSelection } from './partner-area.rules.js';
+import { getUnionLimits } from './partner-coverage-settings.service.js';
+import { syncTechnicianCoverageIndex } from './partner-coverage-index.js';
 import type { PartnerRole } from './partner-roles.js';
+import { doctorDistrictLimit } from '../partner-packages/partner-package.service.js';
 import { enqueueInboxPush } from '../push/inbox-push.queue.js';
 
 type Db = ReturnType<typeof getPrisma>;
@@ -25,21 +28,14 @@ async function selectedIds(db: Db | Tx, role: PartnerRole, id: string) {
   return (await db.healthWorkerProfileArea.findMany({ where: { healthWorkerId: id }, orderBy: { priority: 'asc' } })).map(a => a.areaId);
 }
 
-async function validate(db: Db | Tx, role: PartnerRole, ids: string[]) {
-  const select = { id: true, type: true, parentId: true, isActive: true } as const;
-  const found = await db.area.findMany({ where: { id: { in: ids } }, select });
-  const ancestors = [];
-  let parents = found.flatMap(a => a.parentId ? [a.parentId] : []);
-  const seen = new Set(found.map(a => a.id));
-  for (let depth = 0; depth < 8 && parents.length; depth++) {
-    const batch = [...new Set(parents)].filter(id => !seen.has(id));
-    if (!batch.length) break;
-    const rows = await db.area.findMany({ where: { id: { in: batch } }, select });
-    ancestors.push(...rows);
-    rows.forEach(a => seen.add(a.id));
-    parents = rows.flatMap(a => a.parentId ? [a.parentId] : []);
-  }
-  return checkAreaSelection(ids, found, areaLimitsFor(role), role, ancestors);
+async function validate(db: Db | Tx, role: PartnerRole, ids: string[], doctorId?: string) {
+  const [found, limits] = await Promise.all([
+    db.area.findMany({ where: { id: { in: ids } }, select: { id: true, type: true, parentId: true, isActive: true } }),
+    getUnionLimits(db),
+  ]);
+  const general = areaLimitsFor(role, limits);
+  const districts = doctorId ? await doctorDistrictLimit(doctorId, general.districts) : general.districts;
+  return checkAreaSelection(ids, found, { ...general, districts }, role);
 }
 
 export async function validateNewCoverage(role: PartnerRole, ids: string[]) {
@@ -53,6 +49,8 @@ async function replace(tx: Tx, role: PartnerRole, id: string, ids: string[]) {
   } else if (role === 'AI_TECHNICIAN') {
     await tx.aiTechnicianProfileArea.deleteMany({ where: { aiTechnicianId: id } });
     if (ids.length) await tx.aiTechnicianProfileArea.createMany({ data: ids.map((areaId, priority) => ({ aiTechnicianId: id, areaId, priority })) });
+    // Request matching reads `AiTechnicianDivisionServiceArea`; keep it in this transaction so the table never lags.
+    await syncTechnicianCoverageIndex(tx, id);
   } else {
     await tx.healthWorkerProfileArea.deleteMany({ where: { healthWorkerId: id } });
     if (ids.length) await tx.healthWorkerProfileArea.createMany({ data: ids.map((areaId, priority) => ({ healthWorkerId: id, areaId, priority })) });
@@ -83,7 +81,7 @@ export async function submitCoverage(userId: string, role: PartnerRole, ids: str
     await tx.$queryRaw`SELECT id FROM "User" WHERE id = ${userId} FOR UPDATE`;
     const profile = await coverageProfile(tx, userId, role);
     if (!profile) return fail('NO_PROFILE', 'এই ভূমিকার প্রোফাইল পাওয়া যায়নি।', 403);
-    const checked = await validate(tx, role, ids);
+    const checked = await validate(tx, role, ids, role === 'DOCTOR' ? profile.id : undefined);
     if (!checked.ok) return fail('INVALID_AREA', checked.message);
     const old = await selectedIds(tx, role, profile.id);
     const same = old.length === checked.ids.length && old.every(id => checked.ids.includes(id));
@@ -144,7 +142,7 @@ export async function coverageReview(role: PartnerRole, profileId: string) {
   const pending = await pendingCoverage(db, role, profileId);
   const ids = await selectedIds(db, role, profileId);
   const areas = await db.area.findMany({ where: { id: { in: [...new Set([...ids, ...(pending?.areaIds ?? [])])] } },
-    select: { id: true, name: true, nameBn: true, type: true } });
+    select: { id: true, name: true, nameBn: true, type: true, parentId: true } });
   return { pending, selectedIds: ids, areas };
 }
 

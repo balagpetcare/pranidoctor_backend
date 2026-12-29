@@ -2,9 +2,11 @@ import { Prisma } from '../../generated/prisma/index.js';
 import { getPrisma } from '../../shared/database/prisma.js';
 
 import type { AreaContext } from './discovery.areas.js';
-import { HOME_VISIT_CATEGORY_SLUGS, PRESENCE_STALE_SECONDS } from './discovery.constants.js';
+import { HOME_VISIT_CATEGORY_SLUGS } from './discovery.constants.js';
 import type { ProviderRow } from './discovery.mapper.js';
 import type { ProviderFilters, ProviderKindName, ProviderSort } from './discovery.types.js';
+import { listingGate } from '../partner-packages/partner-package.visibility.js';
+import { getPolicy } from '../service-flow/settings.service.js';
 
 /**
  * Every identifier below is a compile-time constant. User input only ever reaches the database
@@ -20,7 +22,7 @@ interface KindSpec {
 
 const homeSlugs = [...HOME_VISIT_CATEGORY_SLUGS];
 
-function specFor(kind: ProviderKindName): KindSpec {
+export function specFor(kind: ProviderKindName): KindSpec {
   switch (kind) {
     case 'DOCTOR':
       return {
@@ -37,9 +39,19 @@ function specFor(kind: ProviderKindName): KindSpec {
           d."experienceYears" AS exp,
           d."ratingAvg"::float8 AS rating_avg,
           d."ratingCount"::int AS rating_count,
-          d."visitFeeBdt"::float8 AS fee_visit,
-          d."emergencyFeeBdt"::float8 AS fee_emergency,
-          d."onlineFeeBdt"::float8 AS fee_online,
+          -- Fees come only from active, approved, visible per-animal offerings (never the generic profile fee).
+          (SELECT MIN(o."priceBdt")::float8 FROM "ProviderServiceOffering" o
+            WHERE o.kind = 'DOCTOR' AND o."providerId" = d.id AND o.mode = 'HOME_VISIT'
+              AND o."isActive" = TRUE AND o."adminHidden" = FALSE AND o.approval = 'APPROVED'
+              AND o."priceBdt" > 0) AS fee_visit,
+          (SELECT MIN(o."priceBdt")::float8 FROM "ProviderServiceOffering" o
+            WHERE o.kind = 'DOCTOR' AND o."providerId" = d.id AND o.mode = 'EMERGENCY_CALL'
+              AND o."isActive" = TRUE AND o."adminHidden" = FALSE AND o.approval = 'APPROVED'
+              AND o."priceBdt" > 0) AS fee_emergency,
+          (SELECT MIN(o."priceBdt")::float8 FROM "ProviderServiceOffering" o
+            WHERE o.kind = 'DOCTOR' AND o."providerId" = d.id AND o.mode = 'ONLINE_CONSULTATION'
+              AND o."isActive" = TRUE AND o."adminHidden" = FALSE AND o.approval = 'APPROVED'
+              AND o."priceBdt" > 0) AS fee_online,
           NULL::float8 AS fee_service,
           d."acceptsEmergency" AS accepts_emergency,
           d."acceptsOnlineConsultation" AS accepts_online,
@@ -129,7 +141,8 @@ interface BaseOptions {
   idFilter?: string;
 }
 
-function baseQuery(opts: BaseOptions): Prisma.Sql {
+/** `gate` is the package rule from `listingGate`; every list passes it, a direct profile link does not. */
+export function baseQuery(opts: BaseOptions, staleSec: number, gate: Prisma.Sql = Prisma.empty): Prisma.Sql {
   const spec = specFor(opts.kind);
   const kindLiteral = opts.kind; // one of three constants (validated by zod enum upstream)
 
@@ -156,15 +169,18 @@ function baseQuery(opts: BaseOptions): Prisma.Sql {
       d.id AS id,
       ${spec.columns},
       COALESCE((
-        SELECT p."adminOnlineAllowed" AND p."isOnline" AND p."lastSeenAt" > now() - make_interval(secs => ${PRESENCE_STALE_SECONDS})
+        SELECT p."adminOnlineAllowed" AND p."isOnline" AND p."lastSeenAt" > now() - make_interval(secs => ${staleSec})
         FROM "ProviderPresence" p
         WHERE p.kind = ${kindLiteral}::"ProviderKind" AND p."providerId" = d.id
       ), false) AS is_online,
-      ${rank}::int AS match_rank
+      ${rank}::int AS match_rank,
+      NULL::float8 AS map_lat,
+      NULL::float8 AS map_lng
     FROM ${spec.table} d
     WHERE d."providerStatus" = 'ACTIVE'
       AND ${spec.extraWhere}
       ${areaFilter}
+      ${gate}
       ${idFilter}`;
 }
 
@@ -189,7 +205,9 @@ export class DiscoveryRepository {
   async listProviders(args: ListArgs): Promise<{ rows: ProviderRow[]; total: number }> {
     const prisma = getPrisma();
     const offset = (args.page - 1) * args.limit;
-    const base = baseQuery({ kind: args.filters.kind, area: args.area, restrictToArea: true });
+    const policy = await getPolicy();
+    const staleSec = policy.heartbeatStaleSec;
+    const base = baseQuery({ kind: args.filters.kind, area: args.area, restrictToArea: true }, staleSec, await listingGate(args.filters.kind));
 
     const rows = await prisma.$queryRaw<ProviderRow[]>(Prisma.sql`
       SELECT t.*, (COUNT(*) OVER())::int AS total
@@ -202,13 +220,49 @@ export class DiscoveryRepository {
     return { rows, total: first?.total !== undefined && first.total !== null ? Number(first.total) : 0 };
   }
 
-  /** total = matching providers; online = those currently online (ignores the online filter itself). */
+  async listNearbyProviders(args: ListArgs & { lat: number; lng: number; radiusKm: number; north?: number | undefined; south?: number | undefined; east?: number | undefined; west?: number | undefined }): Promise<{ rows: ProviderRow[]; total: number }> {
+    const prisma = getPrisma();
+    const offset = (args.page - 1) * args.limit;
+    const policy = await getPolicy();
+    const staleSec = policy.heartbeatStaleSec;
+    const base = baseQuery({ kind: args.filters.kind, area: args.area, restrictToArea: true }, staleSec, await listingGate(args.filters.kind));
+    const latDelta = args.radiusKm / 111;
+    const lngDelta = args.radiusKm / Math.max(111 * Math.cos((args.lat * Math.PI) / 180), 1);
+    const viewport = args.north !== undefined && args.south !== undefined && args.east !== undefined && args.west !== undefined;
+    const bounds = viewport
+      ? Prisma.sql`AND pp.lat BETWEEN ${args.south} AND ${args.north} AND pp.lng BETWEEN ${args.west} AND ${args.east}`
+      : Prisma.sql`AND pp.lat BETWEEN ${args.lat - latDelta} AND ${args.lat + latDelta}
+        AND pp.lng BETWEEN ${args.lng - lngDelta} AND ${args.lng + lngDelta}`;
+    const rows = await prisma.$queryRaw<ProviderRow[]>(Prisma.sql`
+      SELECT t.*, pp.lat AS map_lat, pp.lng AS map_lng, (COUNT(*) OVER())::int AS total
+      FROM (${base}) t
+      JOIN "ProviderPresence" pp ON pp.kind = ${args.filters.kind}::"ProviderKind" AND pp."providerId" = t.id
+      WHERE ${filterConditions(args.filters, true)}
+        AND pp.lat IS NOT NULL AND pp.lng IS NOT NULL
+        AND pp."locationSharingConsentAt" IS NOT NULL
+        ${bounds}
+        AND (6371 * 2 * asin(least(1, sqrt(
+          power(sin(radians(pp.lat - ${args.lat}) / 2), 2) +
+          cos(radians(${args.lat})) * cos(radians(pp.lat)) * power(sin(radians(pp.lng - ${args.lng}) / 2), 2)
+        )))) <= ${args.radiusKm}
+      ORDER BY (6371 * 2 * asin(least(1, sqrt(
+        power(sin(radians(pp.lat - ${args.lat}) / 2), 2) +
+        cos(radians(${args.lat})) * cos(radians(pp.lat)) * power(sin(radians(pp.lng - ${args.lng}) / 2), 2)
+      )))), t.id ASC
+      LIMIT ${args.limit} OFFSET ${offset}`);
+    const first = rows[0];
+    return { rows, total: first?.total != null ? Number(first.total) : 0 };
+  }
+
+
   async countProviders(
     filters: ProviderFilters,
     area: AreaContext | null,
   ): Promise<{ total: number; online: number }> {
     const prisma = getPrisma();
-    const base = baseQuery({ kind: filters.kind, area, restrictToArea: true });
+    const policy = await getPolicy();
+    const staleSec = policy.heartbeatStaleSec;
+    const base = baseQuery({ kind: filters.kind, area, restrictToArea: true }, staleSec, await listingGate(filters.kind));
     const result = await prisma.$queryRaw<Array<{ total: number; online: number }>>(Prisma.sql`
       SELECT COUNT(*)::int AS total, (COUNT(*) FILTER (WHERE t.is_online))::int AS online
       FROM (${base}) t
@@ -222,7 +276,8 @@ export class DiscoveryRepository {
     area: AreaContext | null,
   ): Promise<ProviderRow | null> {
     const prisma = getPrisma();
-    const base = baseQuery({ kind, area, restrictToArea: false, idFilter: id });
+    const policy = await getPolicy();
+    const base = baseQuery({ kind, area, restrictToArea: false, idFilter: id }, policy.heartbeatStaleSec);
     const rows = await prisma.$queryRaw<ProviderRow[]>(Prisma.sql`SELECT t.* FROM (${base}) t LIMIT 1`);
     return rows[0] ?? null;
   }

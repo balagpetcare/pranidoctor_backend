@@ -5,6 +5,7 @@ const mocks = vi.hoisted(() => ({
   transaction: vi.fn(), accountUpsert: vi.fn(), accountUpdate: vi.fn(), walletEntry: vi.fn(), ledgerEntry: vi.fn(),
   initialize: vi.fn(), verify: vi.fn(),
 }));
+vi.mock('../../push/inbox-push.queue.js', () => ({ enqueueInboxPush: vi.fn() }));
 vi.mock('../../../shared/database/prisma.js', () => ({
   getPrisma: () => ({
     walletTopUp: { create: mocks.create, findUnique: mocks.findUnique, findFirst: mocks.findFirst, updateMany: mocks.updateMany },
@@ -34,6 +35,7 @@ describe('wallet top ups', () => {
       walletAccount: { upsert: mocks.accountUpsert, update: mocks.accountUpdate },
       walletTransaction: { create: mocks.walletEntry },
       telemedLedgerEntry: { create: mocks.ledgerEntry },
+      notification: { createMany: vi.fn() },
     }));
   });
   it('rejects invalid amounts before initializing payment', async () => {

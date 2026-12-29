@@ -31,6 +31,7 @@ export const QueueNames = {
   KNOWLEDGE_VALIDATE: 'knowledge:validate',
   KNOWLEDGE_EMBEDDING: 'ai:knowledge:embed',
   MEDIA_VIDEO: 'media:video',
+  BOOKS: 'books',
   PORTAL_AGGREGATES: 'portal:aggregates',
   SUPPORT_LOCKS: 'support:locks',
 } as const;

@@ -11,6 +11,12 @@ const adminSemenPurposeSchema = z.enum([
   MobileUploadPurpose.ADMIN_SEMEN_TEMPLATE_COVER,
   MobileUploadPurpose.ADMIN_SEMEN_TEMPLATE_GALLERY,
   MobileUploadPurpose.ADMIN_SEMEN_TEMPLATE_VIDEO,
+  /* The bull dossier is the same document on both surfaces, so the admin editor uploads it under the bull
+     purposes rather than a parallel admin set: the dossier's file gate matches a media row's kind to one of these
+     three categories, and a second set would mean a second gate. */
+  MobileUploadPurpose.SEMEN_BULL_PHOTO,
+  MobileUploadPurpose.SEMEN_BULL_VIDEO,
+  MobileUploadPurpose.SEMEN_BULL_DOCUMENT,
   MobileUploadPurpose.ADMIN_VACCINE_LABEL,
   MobileUploadPurpose.ADMIN_DEWORM_LABEL,
   MobileUploadPurpose.ADMIN_ANIMAL_BREED_IMAGE,

@@ -50,12 +50,14 @@ export async function adminSaveDoctorPractice(
         type: { in: ['PET_EXPERIENCE_CERTIFICATE', 'PET_PRACTICE_PROOF', 'PET_CLINIC_PHOTO'] },
         reviewStatus: { in: ['PENDING_REVIEW', 'APPROVED'] },
       }, select: { id: true } });
-      if (docs.length !== ids.length || Object.entries(reviews).some(([species, review]) =>
-        species !== input.species && review.evidenceDocumentIds?.some(id => ids.includes(id)))) {
+      const linkedElsewhere = ids.filter(id => Object.entries(reviews).some(([species, review]) =>
+        species !== input.species && review.evidenceDocumentIds?.includes(id)));
+      if (docs.length !== ids.length || linkedElsewhere.some(id => !old?.evidenceDocumentIds?.includes(id))) {
         return { ok: false as const, status: 422, message: 'প্রমাণপত্রের মালিকানা বা প্রজাতির সংযোগ সঠিক নয়।' };
       }
       const updated = { ...reviews, [input.species]: {
         ...fields, experienceSummary: input.experienceSummary ?? '', evidenceDocumentIds: ids,
+        confirmedReusableDocumentIds: ids.filter(id => old?.confirmedReusableDocumentIds?.includes(id) || linkedElsewhere.includes(id)),
         status: old?.status === 'SUSPENDED' ? 'SUSPENDED' as const : 'PENDING_VERIFICATION' as const,
         reviewNote: null, reviewedAt: null, submittedAt: new Date().toISOString(),
         legacy: false, history: old?.history ?? [],

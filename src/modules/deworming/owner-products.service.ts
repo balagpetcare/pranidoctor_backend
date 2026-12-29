@@ -15,6 +15,7 @@ import { computeDose, pickDoseSpec } from './deworm.dose.rules.js';
 import { speciesFamilyOf } from './deworm.sponsor.rules.js';
 import { pregnancyWindow } from './pregnancy.window.js';
 import { suggestProducts, type AnimalRepro } from './product.service.js';
+import { applyRotation } from './rotation.service.js';
 
 export interface OwnerBrandView {
   id: string;
@@ -33,8 +34,10 @@ export interface OwnerBrandView {
   meatDays: number | 'PROHIBITED' | null;
   milkHours: number | 'PROHIBITED' | null;
   eggDays: number | 'PROHIBITED' | null;
-  /** Approximate market price of the first priced pack (markets vary). */
+  /** MRP of the first priced pack. */
   priceBdt: number | null;
+  /** Effective date of the MRP row used for priceBdt. */
+  priceAsOfKey: string | null;
   packLabel: string | null;
   /** Pack / label photo (relative `/api/mobile/uploads/<id>`); null = no photo on file. */
   imageUrl: string | null;
@@ -81,7 +84,8 @@ export async function ownerBrandsForItem(customerId: string, kind: SubjectKind, 
     getPrisma().vaccinationGroup.findUnique({ where: { code: groupCode }, select: { speciesCode: true } }),
   ]);
   const family = speciesFamilyOf(grp?.speciesCode);
-  const brands: OwnerBrandView[] = list.map((p) => {
+  const rotatedList = await applyRotation(item.target.code, family, kind, subjectId, list);
+  const brands: OwnerBrandView[] = rotatedList.map((p) => {
     const spec = pickDoseSpec(p.doseSpec, family, item.target.code);
     const d = spec ? computeDose(spec, weightKg) : null;
     const pack = p.packs.find((x) => x.currentPriceBdt !== null) ?? null;
@@ -90,7 +94,7 @@ export async function ownerBrandsForItem(customerId: string, kind: SubjectKind, 
       dose: d ? (d.ok ? { ok: true as const, amountBn: d.amountBn, basisBn: d.basisBn } : { ok: false as const, reason: d.reason, messageBn: d.messageBn }) : null,
       meatDays: p.meatDays, milkHours: p.milkHours, eggDays: p.eggDays,
       imageUrl: p.labelImageFileIds[0] ? `/api/mobile/uploads/${p.labelImageFileIds[0]}` : null,
-      priceBdt: pack?.currentPriceBdt ?? null, packLabel: pack ? (pack.packLabel ?? `${pack.quantity} ${pack.unit}`) : null,
+      priceBdt: pack?.currentPriceBdt ?? null, priceAsOfKey: pack?.priceAsOfKey ?? null, packLabel: pack ? (pack.packLabel ?? `${pack.quantity} ${pack.unit}`) : null,
     };
   });
   const stateUnknown = animal.reproductiveState === 'UNKNOWN' || animal.lactationState === 'UNKNOWN';

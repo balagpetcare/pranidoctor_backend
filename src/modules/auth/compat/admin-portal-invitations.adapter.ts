@@ -1,20 +1,94 @@
-import { createHash, randomBytes } from 'node:crypto';
+/**
+ * Admin console: pending portal invitations across every organisation.
+ *
+ * Resend and withdraw both go through `organization.service.ts` (`resendInvite` / `revokeInvite`) rather than writing
+ * the invite rows here. That is the whole point: a resend has to *withdraw* the previous token in the same write that
+ * creates the new one, otherwise pressing the button twice leaves two working links in two inboxes. The earlier
+ * version of this file created a second row and left the first one valid.
+ */
 import { z } from 'zod';
-import { OrgMemberRole } from '../../../generated/prisma/index.js';
+
 import { requireAdminApiActor } from '../../../legacy/web/lib/admin-auth/api-guard.js';
 import { jsonError, jsonOk } from '../../../legacy/web/lib/api-response.js';
 import { getPrisma } from '../../../shared/database/prisma.js';
-import { recordAdminAudit } from '../../portal/portal-audit.js';
-import { sendPartnerMail } from '../../partner-auth/partner-mailer.js';
+import { resendInvite, revokeInvite, type AdminActor } from '../../portal/organization.service.js';
 
 type Ctx = { params?: Promise<Record<string, string>> | Record<string, string> };
-const sha = (v: string) => createHash('sha256').update(v).digest('hex');
-async function p(ctx: Ctx | undefined, key: string) { const x = await ctx?.params; return typeof x?.[key] === 'string' ? x[key] : ''; }
-async function body(r: Request) { try { return await r.json(); } catch { return null; } }
-async function guard(r: Request) { const a = await requireAdminApiActor(r); if (!a.ok) return a; if (a.actor.role !== 'ADMIN' && a.actor.role !== 'SUPER_ADMIN') return { ok: false as const, response: jsonError('FORBIDDEN', 'এই কাজের অনুমতি নেই।', 403) }; return { ok: true as const, actor: a.actor }; }
-const reason = z.object({ reason: z.string().trim().min(3).max(500) });
 
-export async function handleInvitationList(request: Request) { const g = await guard(request); if (!g.ok) return g.response; const orgId = new URL(request.url).searchParams.get('organizationId') ?? undefined; return jsonOk({ items: await getPrisma().organizationInvite.findMany({ where: { ...(orgId ? { organizationId: orgId } : {}), usedAt: null }, orderBy: { createdAt: 'desc' }, take: 500, include: { organization: { select: { id: true, nameBn: true, nameEn: true } } } }) }); }
-export async function handleInvitationAction(request: Request, ctx?: Ctx) { const g = await guard(request); if (!g.ok) return g.response; const inviteId = await p(ctx, 'inviteId'); const parsed = reason.safeParse(await body(request)); if (!parsed.success) return jsonError('REASON_REQUIRED', 'কারণ লিখুন', 422); const prisma = getPrisma(); const inv = await prisma.organizationInvite.findUnique({ where: { id: inviteId }, include: { organization: true } }); if (!inv || inv.usedAt) return jsonError('NOT_FOUND', 'Invitation not found', 404); const action = new URL(request.url).pathname.endsWith('/cancel') ? 'cancel' : 'resend'; if (action === 'cancel') { await prisma.organizationInvite.update({ where: { id: inviteId }, data: { usedAt: new Date() } }); await recordAdminAudit({ actorUserId: g.actor.id, actorRole: g.actor.role, action: 'INVITE_CANCEL', targetType: 'OrganizationInvite', targetId: inviteId, organizationId: inv.organizationId, reason: parsed.data.reason, request }); return jsonOk({ cancelled: true }); }
-  const token = randomBytes(24).toString('base64url'); const next = await prisma.organizationInvite.create({ data: { organizationId: inv.organizationId, email: inv.email, orgRole: inv.orgRole as OrgMemberRole, tokenHash: sha(token), expiresAt: new Date(Date.now() + 72 * 3600 * 1000), invitedById: g.actor.id } }); const base = process.env.PORTAL_BASE_URL?.trim() || 'http://localhost:3000'; await sendPartnerMail({ to: inv.email, subject: `Prani Doctor Portal - invitation (${inv.organization.nameEn})`, text: `Accept: ${base.replace(/\/$/, '')}/portal/accept-invite?token=${token}`, html: `<p>Accept your invitation.</p>` }); await recordAdminAudit({ actorUserId: g.actor.id, actorRole: g.actor.role, action: 'INVITE_RESEND', targetType: 'OrganizationInvite', targetId: next.id, organizationId: inv.organizationId, reason: parsed.data.reason, request }); return jsonOk({ inviteId: next.id });
+async function p(ctx: Ctx | undefined, key: string): Promise<string> {
+  const x = await ctx?.params;
+  return typeof x?.[key] === 'string' ? (x[key] as string) : '';
+}
+
+async function body(r: Request): Promise<unknown> {
+  try {
+    return await r.json();
+  } catch {
+    return null;
+  }
+}
+
+async function guard(
+  r: Request,
+): Promise<{ ok: true; actor: AdminActor } | { ok: false; response: Response }> {
+  const a = await requireAdminApiActor(r);
+  if (!a.ok) return a;
+  if (a.actor.role !== 'ADMIN' && a.actor.role !== 'SUPER_ADMIN') {
+    return { ok: false as const, response: jsonError('FORBIDDEN', 'এই কাজের অনুমতি নেই।', 403) };
+  }
+  return { ok: true as const, actor: { id: a.actor.id, role: a.actor.role } };
+}
+
+const reasonSchema = z.object({ reason: z.string().trim().min(3).max(500) });
+
+export async function handleInvitationList(request: Request): Promise<Response> {
+  const g = await guard(request);
+  if (!g.ok) return g.response;
+  const orgId = new URL(request.url).searchParams.get('organizationId') ?? undefined;
+  const items = await getPrisma().organizationInvite.findMany({
+    where: { ...(orgId ? { organizationId: orgId } : {}), usedAt: null, revokedAt: null },
+    orderBy: { createdAt: 'desc' },
+    take: 500,
+    include: { organization: { select: { id: true, nameBn: true, nameEn: true, type: true } } },
+  });
+  const now = Date.now();
+  return jsonOk({
+    items: items.map((i) => ({
+      id: i.id,
+      email: i.email,
+      orgRole: i.orgRole,
+      preset: i.preset,
+      expiresAt: i.expiresAt.toISOString(),
+      createdAt: i.createdAt.toISOString(),
+      sendCount: i.sendCount,
+      lastSentAt: i.lastSentAt?.toISOString() ?? null,
+      expired: i.expiresAt.getTime() <= now,
+      organization: i.organization,
+    })),
+  });
+}
+
+/**
+ * `POST /api/admin/portal-invitations/:inviteId/resend`
+ * `POST /api/admin/portal-invitations/:inviteId/cancel`
+ *
+ * The action is taken from the path, and both demand a reason because both change what a third party can do with a
+ * link that is already in their inbox.
+ */
+export async function handleInvitationAction(request: Request, ctx?: Ctx): Promise<Response> {
+  const g = await guard(request);
+  if (!g.ok) return g.response;
+  const parsed = reasonSchema.safeParse(await body(request));
+  if (!parsed.success) return jsonError('REASON_REQUIRED', 'কারণ লিখুন', 422);
+  const inviteId = await p(ctx, 'inviteId');
+  const action = new URL(request.url).pathname.endsWith('/cancel') ? 'cancel' : 'resend';
+
+  if (action === 'cancel') {
+    const r = await revokeInvite(g.actor, inviteId, parsed.data.reason, {}, request);
+    return r.ok ? jsonOk({ cancelled: true, inviteId: r.value.inviteId }) : jsonError(r.code, r.message, r.status);
+  }
+  const r = await resendInvite(g.actor, inviteId, { reason: parsed.data.reason }, request);
+  return r.ok
+    ? jsonOk({ inviteId: r.value.inviteId, supersededInviteId: r.value.supersededInviteId })
+    : jsonError(r.code, r.message, r.status);
 }

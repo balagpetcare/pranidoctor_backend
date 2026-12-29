@@ -1,3 +1,4 @@
+import { getPrisma } from '../../../shared/database/prisma.js';
 /**
  * Instant (emergency) consultation HTTP API, mounted under /api/telemed.
  *   POST /instant/requests                       customer: create request + start payment
@@ -15,8 +16,9 @@ import express, { type NextFunction, type Request, type Response, type Router } 
 import { GatewayNotConfiguredError } from '../payments/gateway.js';
 import { EpsGatewayError } from '../payments/eps-gateway.js';
 import { poishaToBdt } from '../ledger/journal.js';
-import { getWallet } from '../../service-flow/wallet.service.js';
+import { getWallet, getWalletPage } from '../../service-flow/wallet.service.js';
 import { TopUpError, type WalletTopUpService } from '../payments/wallet-topup.js';
+import { applyPackagePayment, PACKAGE_PAYMENT_PREFIX } from '../../partner-packages/partner-package.payments.js';
 import { InstantError, type InstantConsultation, type InstantConsultationService, type InstantErrorCode } from './instant-service.js';
 
 const STATUS_BY_CODE: Record<InstantErrorCode, number> = {
@@ -38,9 +40,11 @@ export function instantView(c: InstantConsultation) {
     doctorUserId: c.doctorUserId,
     feeBdt: poishaToBdt(c.feePoisha),
     responseWindowSeconds: c.responseWindowSeconds,
+    serverNow: new Date().toISOString(),
     respondBy: c.respondBy?.toISOString() ?? null,
     intakeAnimalId: c.intakeAnimalId,
     intakeAnimalType: c.intakeAnimalType,
+    intakeSpeciesCode: c.intakeSpeciesCode ?? null,
     intakeProblem: c.intakeProblem,
     createdAt: c.createdAt?.toISOString() ?? null,
   };
@@ -52,7 +56,11 @@ function handleError(err: unknown, res: Response): void {
     return;
   }
   if (err instanceof InstantError) {
-    res.status(STATUS_BY_CODE[err.code]).json({ error: err.code });
+    res.status(STATUS_BY_CODE[err.code]).json({
+      error: err.code,
+      message: err.message,
+      ...(err.details ? { details: err.details } : {}),
+    });
     return;
   }
   if (err instanceof GatewayNotConfiguredError) {
@@ -75,6 +83,13 @@ export type InstantRouterDeps = {
   /** The apps know a doctor by profile id; the service works with the doctor's user id. Optional for tests. */
   resolveDoctorUserId?: (doctorProfileId: string) => Promise<string | null>;
   peerNames?: (userIds: string[]) => Promise<Record<string, string>>;
+  /** Photo for each peer, so the appointments card can show a face instead of initials. */
+  peerAvatars?: (userIds: string[]) => Promise<Record<string, string>>;
+  /**
+   * Unread message count per consultation. Injected so this router stays free of database access — its
+   * tests run against the in-memory store.
+   */
+  unread?: (userId: string, consultationIds: string[]) => Promise<Map<string, number>>;
   doctorProfileIds?: (userIds: string[]) => Promise<Record<string, string>>;
   authUserId: (req: Request) => string | null | Promise<string | null>;
   /** Development aid: how many paid requests are waiting for ANY doctor. Used only to explain an empty inbox in logs. */
@@ -136,13 +151,59 @@ export function createInstantRouter(deps: InstantRouterDeps): Router {
     }),
   );
 
-  router.get('/instant/species', requireUser, wrap(async (_req, res) => {
+  // Public on purpose: the animal catalogue is shown to visitors who have not signed in.
+  router.get('/instant/species', wrap(async (_req, res) => {
     res.json({ species: await service.species() });
   }));
   router.get('/instant/wallet', requireUser, wrap(async (req, res) => {
     const wallet = await getWallet(uid(req), 1);
     res.json({ balanceBdt: wallet.balanceBdt });
   }));
+  router.get('/earnings', requireUser, wrap(async (req, res) => {
+    const db = getPrisma();
+    const userId = uid(req);
+    const doctor = await db.doctorProfile.findUnique({ where: { userId }, select: { id: true } });
+    if (!doctor) { res.status(403).json({ error: 'FORBIDDEN' }); return; }
+    const cursor = req.query.cursor;
+    if (cursor !== undefined && (typeof cursor !== 'string' || !/^[a-zA-Z0-9_-]{1,100}$/.test(cursor))) {
+      res.status(422).json({ error: 'INVALID_QUERY' }); return;
+    }
+    if (cursor && !await db.telemedDoctorEarning.findFirst({ where: { id: cursor as string, doctorUserId: userId }, select: { id: true } })) {
+      res.status(422).json({ error: 'INVALID_CURSOR' }); return;
+    }
+    const [totals, rows, payouts] = await Promise.all([
+      db.telemedDoctorEarning.groupBy({ by: ['status'], where: { doctorUserId: userId }, _sum: { amountPoisha: true } }),
+      db.telemedDoctorEarning.findMany({ where: { doctorUserId: userId }, orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+        take: 31, ...(cursor ? { cursor: { id: cursor as string }, skip: 1 } : {}) }),
+      db.telemedDoctorPayout.findMany({ where: { doctorUserId: userId }, orderBy: { createdAt: 'desc' }, take: 30 }),
+    ]);
+    const amounts = Object.fromEntries(totals.map(t => [t.status, poishaToBdt(t._sum.amountPoisha ?? 0n)]));
+    res.json({ amounts, payouts: payouts.map(p => ({
+      id: p.id, amountBdt: poishaToBdt(p.amountPoisha), status: p.status,
+      paidAt: p.paidAt?.toISOString() ?? null, year: p.periodYear, month: p.periodMonth,
+    })), earnings: rows.slice(0, 30).map(r => ({
+      id: r.id, consultationId: r.consultationId, amountBdt: poishaToBdt(r.amountPoisha), status: r.status,
+      completedAt: r.completedAt.toISOString(), disputeWindowEndsAt: r.disputeWindowEndsAt.toISOString(),
+    })), nextCursor: rows.length > 30 ? rows[29]!.id : null });
+  }));
+
+  router.get('/wallet/transactions', requireUser, wrap(async (req, res) => {
+    const cursor = req.query.cursor;
+    const rawLimit = req.query.limit;
+    if ((cursor !== undefined && (typeof cursor !== 'string' || !/^[a-zA-Z0-9_-]{1,100}$/.test(cursor))) ||
+        (rawLimit !== undefined && (typeof rawLimit !== 'string' || !/^\d{1,2}$/.test(rawLimit) || Number(rawLimit) < 1 || Number(rawLimit) > 100))) {
+      res.status(422).json({ error: 'INVALID_QUERY' }); return;
+    }
+    try {
+      res.json(await getWalletPage(uid(req), cursor as string | undefined, rawLimit ? Number(rawLimit) : 30));
+    } catch (error) {
+      if (error instanceof Error && error.message === 'INVALID_WALLET_CURSOR') {
+        res.status(422).json({ error: 'INVALID_CURSOR' }); return;
+      }
+      throw error;
+    }
+  }));
+
   router.post('/wallet/topups', requireUser, express.json(), wrap(async (req, res) => {
     if (!deps.topUps) { res.status(503).json({ error: 'PAYMENT_NOT_AVAILABLE' }); return; }
     res.status(201).json(await deps.topUps.start(uid(req), req.body?.amountBdt));
@@ -162,12 +223,15 @@ export function createInstantRouter(deps: InstantRouterDeps): Router {
         res.status(400).json({ error: 'INVALID_QUERY' });
         return;
       }
-      const o = await service.offer(doctorUserId);
+      // The fee and the INSTANT permission belong to one gig, so without it nothing can be offered.
+      const param = (v: unknown) => typeof v === 'string' && v.length > 0 && v.length <= 100 ? v : undefined;
+      const o = await service.offer(doctorUserId, param(req.query.offeringId), param(req.query.animalSpeciesCode));
       if (!o) {
-        res.json({ available: false, feeBdt: null, responseWindowMinutes: null });
+        res.json({ available: false, feeBdt: null, responseWindowMinutes: null, reason: 'NO_OFFERING' });
         return;
       }
-      res.json({ available: o.available, feeBdt: poishaToBdt(o.feePoisha), responseWindowMinutes: Math.round(o.responseWindowSeconds / 60) });
+      res.json({ available: o.available, feeBdt: poishaToBdt(o.feePoisha), responseWindowMinutes: Math.round(o.responseWindowSeconds / 60),
+        ...(o.reason ? { reason: o.reason } : {}) });
     }),
   );
 
@@ -182,6 +246,10 @@ export function createInstantRouter(deps: InstantRouterDeps): Router {
       }
       if (id.startsWith('WU') && deps.topUps) {
         res.json(await deps.topUps.apply(id));
+        return;
+      }
+      if (id.startsWith(PACKAGE_PAYMENT_PREFIX)) {
+        res.json({ status: await applyPackagePayment(id) });
         return;
       }
       const c = await service.applyPayment(id);
@@ -204,10 +272,16 @@ export function createInstantRouter(deps: InstantRouterDeps): Router {
       const asDoctor = req.query.role === 'doctor';
       const list = asDoctor ? await service.listForDoctor(uid(req)) : await service.listMine(uid(req));
       const peerIds = list.map(c => asDoctor ? c.patientUserId : c.doctorUserId);
-      const names = deps.peerNames ? await deps.peerNames([...new Set(peerIds)]) : {};
-      const profiles = !asDoctor && deps.doctorProfileIds ? await deps.doctorProfileIds([...new Set(peerIds)]) : {};
+      const unique = [...new Set(peerIds)];
+      const [names, avatars, unread] = await Promise.all([
+        deps.peerNames ? deps.peerNames(unique) : Promise.resolve<Record<string, string>>({}),
+        deps.peerAvatars ? deps.peerAvatars(unique) : Promise.resolve<Record<string, string>>({}),
+        deps.unread ? deps.unread(uid(req), list.map(c => c.id)) : Promise.resolve(new Map<string, number>()),
+      ]);
+      const profiles = !asDoctor && deps.doctorProfileIds ? await deps.doctorProfileIds(unique) : {};
       res.json({ consultations: list.map((c, i) => ({ ...instantView(c), peerName: names[peerIds[i]!] ?? null,
-        peerDoctorProfileId: profiles[peerIds[i]!] ?? null })) });
+        peerDoctorProfileId: profiles[peerIds[i]!] ?? null, peerAvatarUrl: avatars[peerIds[i]!] ?? null,
+        unread: unread.get(c.id) ?? 0 })) });
     }),
   );
 
@@ -235,7 +309,9 @@ export function createInstantRouter(deps: InstantRouterDeps): Router {
     '/instant/consultations/:id',
     requireUser,
     wrap(async (req, res) => {
-      const c = await service.view(String(req.params.id), uid(req));
+      const id = String(req.params.id);
+      const userId = uid(req);
+      const c = await service.view(id, userId);
       res.json(instantView(c));
     }),
   );

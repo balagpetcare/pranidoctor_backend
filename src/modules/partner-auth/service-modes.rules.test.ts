@@ -20,14 +20,20 @@ describe('checkModeForType', () => {
       expect(checkModeForType(t, 'EMERGENCY_CALL')).toMatchObject({ ok: false, code: 'MODE_NOT_ALLOWED' });
     }
   });
-  it('allows home visits and reserves surgery for scheduled home visits', () => {
+  it('allows home visits and never makes surgery an emergency home call', () => {
     for (const t of ['CONSULTATION', 'SURGERY', 'TREATMENT', 'VACCINATION']) {
       expect(checkModeForType(t, 'HOME_VISIT').ok).toBe(true);
       expect(checkModeForType(t, 'EMERGENCY_HOME').ok).toBe(t !== 'SURGERY');
     }
   });
+  it('lets every on-site service happen at the clinic', () => {
+    for (const t of ['CONSULTATION', 'SURGERY', 'TREATMENT', 'VACCINATION', 'DEWORMING']) {
+      expect(checkModeForType(t, 'CLINIC_VISIT').ok).toBe(true);
+    }
+    expect(needsServiceArea('CLINIC_VISIT')).toBe(false);
+    expect(isRemoteMode('CLINIC_VISIT')).toBe(false);
+  });
   it('rejects retired modes for new services', () => {
-    expect(checkModeForType('CONSULTATION', 'CLINIC_VISIT')).toMatchObject({ ok: false, code: 'MODE_RETIRED' });
     expect(checkModeForType('CONSULTATION', 'EMERGENCY')).toMatchObject({ ok: false, code: 'MODE_RETIRED' });
   });
   it('keeps field service for field-type services', () => {

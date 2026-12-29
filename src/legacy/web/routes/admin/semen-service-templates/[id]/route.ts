@@ -73,6 +73,9 @@ export async function PATCH(request: Request, context: Ctx) {
     if (msg === "PROVIDER_NOT_FOUND") {
       return jsonError("PROVIDER_NOT_FOUND", "Provider not found", 422);
     }
+    if (msg === "BULL_NOT_FOUND") {
+      return jsonError("BULL_NOT_FOUND", "Bull not found for this provider", 422);
+    }
     if (msg === "INVALID_DECIMAL") {
       return jsonError("INVALID_DECIMAL", "Invalid numeric value", 422);
     }

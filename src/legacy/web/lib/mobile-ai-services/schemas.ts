@@ -39,6 +39,7 @@ export const createAiServiceRequestBodySchema = z
     preferredTime: z.string().trim().max(400).optional().nullable(),
     isEmergency: z.boolean().optional(),
     note: z.string().trim().max(4000).optional().nullable(),
+    animalId: z.string().trim().min(1).max(64).optional().nullable(),
   })
   .strict();
 

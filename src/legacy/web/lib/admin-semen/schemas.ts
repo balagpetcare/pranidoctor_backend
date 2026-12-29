@@ -145,6 +145,8 @@ const semenServiceTemplateBodyBaseSchema = z
     internalName: z.string().trim().min(1).max(200),
     animalType: z.nativeEnum(AnimalType),
     semenProviderId: z.string().trim().min(1),
+    /** Which bull these straws come from. Empty clears the link; a bull of another provider is refused. */
+    bullId: optionalTrim(64),
     semenProductKind: z.nativeEnum(SemenProductKind),
     otherSemenLabel: optionalTrim(120),
     shortDescription: optionalTrim(8000),

@@ -65,9 +65,6 @@ export const HUB_CATEGORY_BY_KEY: ReadonlyMap<HubCategoryKey, HubCategoryDef> = 
 /** Doctor service-category slugs that mean "comes to you". */
 export const HOME_VISIT_CATEGORY_SLUGS = ['doctor-visit', 'livestock-health-check'] as const;
 
-/** A provider that has not sent a heartbeat for this long is shown offline. */
-export const PRESENCE_STALE_SECONDS = 300;
-
 /** Redis TTLs (seconds). Short on purpose: availability changes quickly. */
 export const DISCOVERY_CACHE_TTL = {
   hub: 60,

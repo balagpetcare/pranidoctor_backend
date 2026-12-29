@@ -40,6 +40,19 @@ export async function PATCH(request: Request, context: Ctx) {
     if (result.ok === "INVALID_STOCK") {
       return jsonError("INVALID_STOCK", "স্টক পরিমাণ সঠিক নয়", 422);
     }
+    if (result.ok === "USE_LEDGER") {
+      return jsonError(
+        "USE_LEDGER",
+        "স্টকের সংখ্যা সরাসরি বদলানো যায় না — স্টক ব্যবহার বা গ্রহণের এন্ট্রি দিন",
+        409,
+      );
+    }
+    if (result.ok === "BATCH_IMMUTABLE") {
+      return jsonError("BATCH_IMMUTABLE", "লট তৈরির পর ব্যাচ বদলানো যায় না", 409);
+    }
+    if (result.ok === "STOCK_REFUSED") {
+      return jsonError(result.code, result.message, 409);
+    }
     return jsonOk({ lot: result.lot });
   } catch {
     return jsonError("DATABASE_ERROR", "আপডেট করা যায়নি", 500);

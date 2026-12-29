@@ -1,4 +1,5 @@
 import { getPrisma } from '../../shared/database/prisma.js';
+import { hiddenProviderIds } from '../partner-packages/partner-package.visibility.js';
 
 import { quote } from './booking.service.js';
 import { rankEmergency, type Candidate } from './emergency.rules.js';
@@ -53,7 +54,8 @@ export async function listEmergencyProviders(input: EmergencyListInput, now = ne
     where: { kind: 'DOCTOR', mode: { in: modes as ('EMERGENCY_CALL' | 'EMERGENCY_HOME' | 'EMERGENCY')[] }, isActive: true, adminHidden: false, approval: 'APPROVED' },
     take: 200,
   });
-  const usable = offerings.filter((o) => offeringCoversSpecies(o.species, input.species));
+  const unlisted = new Set(await hiddenProviderIds('DOCTOR'));
+  const usable = offerings.filter((o) => !unlisted.has(o.providerId) && offeringCoversSpecies(o.species, input.species));
   if (usable.length === 0) return ok({ providers: [], scheduleHint: true });
 
   const doctors = await prisma.doctorProfile.findMany({

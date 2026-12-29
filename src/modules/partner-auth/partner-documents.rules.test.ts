@@ -29,4 +29,10 @@ describe('partner documents', () => {
     expect(isTypeAllowedFor('HEALTH_WORKER', 'BVC_CERTIFICATE')).toBe(false);
     expect(isTypeAllowedFor('AI_TECHNICIAN', 'AI_CERTIFICATE')).toBe(true);
   });
+  it('keeps a requested replacement pending even when another document was approved', () => {
+    expect(stateOf([
+      { type: 'NID_FRONT', reviewStatus: 'APPROVED' },
+      { type: 'NID_FRONT', reviewStatus: 'PENDING_REVIEW', awaitingReupload: true },
+    ])).toBe('PENDING_REVIEW');
+  });
 });

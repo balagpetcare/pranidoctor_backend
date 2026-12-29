@@ -11,6 +11,8 @@ import {
 } from "@/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
 import { aggregateStockForService } from "@/lib/mobile-ai-technician/semen-inventory-service";
+import { loadTechnicianCoverage } from "../../../../modules/partner-auth/partner-coverage-index.js";
+import { notifyNewAiRequest } from "../../../../modules/service-flow/ai-notify.js";
 
 import type {
   CreateAiServiceRequestBody,
@@ -21,6 +23,7 @@ import {
   mergeLegacyAndModuleRating,
   moduleReviewStatsForTechnicians,
 } from "./ai-quality-service";
+import { hiddenProviderIds } from "../../../../modules/partner-packages/partner-package.visibility.js";
 
 function parseEmergencyFlag(raw: string | undefined): boolean | undefined {
   if (raw == null || raw.trim() === "") return undefined;
@@ -30,6 +33,17 @@ function parseEmergencyFlag(raw: string | undefined): boolean | undefined {
   return undefined;
 }
 
+export async function technicianCoversRequestLocation(
+  technicianProfileId: string,
+  district: string,
+  upazila: string,
+  unionOrArea?: string | null,
+): Promise<boolean> {
+  const covers = await loadTechnicianCoverage(technicianProfileId);
+  return covers(district, upazila, unionOrArea);
+}
+
+/** Text matching for the customer-side technician search, which passes the area name straight through. */
 function divisionAreaMatchWhere(
   district: string,
   upazila: string,
@@ -41,17 +55,15 @@ function divisionAreaMatchWhere(
     district: { equals: district.trim(), mode: "insensitive" },
     upazila: { equals: upazila.trim(), mode: "insensitive" },
   };
-  if (u) {
-    return {
-      ...base,
-      OR: [
-        { unionOrArea: null },
-        { unionOrArea: { equals: u, mode: "insensitive" } },
-        { unionOrArea: { contains: u, mode: "insensitive" } },
-      ],
-    };
-  }
-  return base;
+  if (!u) return base;
+  return {
+    ...base,
+    OR: [
+      { unionOrArea: null },
+      { unionOrArea: { equals: u, mode: "insensitive" } },
+      { unionOrArea: { contains: u, mode: "insensitive" } },
+    ],
+  };
 }
 
 function publishedTechnicianBaseWhere(): Prisma.AiTechnicianProfileWhereInput {
@@ -186,9 +198,11 @@ export async function listAiServiceTechniciansPublic(
     query.unionOrArea,
   );
 
+  const unlisted = await hiddenProviderIds("AI_TECHNICIAN");
   const where: Prisma.AiTechnicianProfileWhereInput = {
     AND: [
       publishedTechnicianBaseWhere(),
+      ...(unlisted.length > 0 ? [{ id: { notIn: unlisted } }] : []),
       {
         divisionCoverageAreas: { some: divisionSome },
       },
@@ -405,22 +419,6 @@ export async function getAiServiceTechnicianPublic(id: string) {
   };
 }
 
-export async function technicianCoversRequestLocation(
-  technicianProfileId: string,
-  district: string,
-  upazila: string,
-  unionOrArea?: string | null,
-): Promise<boolean> {
-  const n = await prisma.aiTechnicianDivisionServiceArea.count({
-    where: {
-      aiTechnicianId: technicianProfileId,
-      isActive: true,
-      ...divisionAreaMatchWhere(district, upazila, unionOrArea ?? undefined),
-    },
-  });
-  return n > 0;
-}
-
 function parseLastHeatDate(raw: string | null | undefined): Date | null {
   if (raw == null || raw.trim() === "") return null;
   const d = new Date(raw);
@@ -440,8 +438,34 @@ function mergeHealthNote(
 type AiRequestRow = Prisma.AiServiceRequestGetPayload<{
   include: {
     technicianProfile: { select: { id: true; displayName: true } };
+    service: {
+      select: {
+        id: true;
+        title: true;
+        animalType: true;
+        breedOrSemenType: true;
+        basePrice: true;
+        semenPrice: true;
+        aiServiceCharge: true;
+        visitFee: true;
+        emergencyFee: true;
+      };
+    };
   };
 }>;
+
+/** The service select shared by every reader of a request, so the summary below never drifts from the source. */
+export const aiRequestServiceSelect = {
+  id: true,
+  title: true,
+  animalType: true,
+  breedOrSemenType: true,
+  basePrice: true,
+  semenPrice: true,
+  aiServiceCharge: true,
+  visitFee: true,
+  emergencyFee: true,
+} as const;
 
 type AiServiceRecordRow = AiServiceRecord;
 
@@ -451,6 +475,7 @@ export function serializeAiServiceRecord(row: AiServiceRecordRow) {
     aiServiceRequestId: row.aiServiceRequestId,
     technicianProfileId: row.technicianProfileId,
     customerUserId: row.customerUserId,
+    animalId: row.animalId,
     serviceDate: row.serviceDate.toISOString(),
     animalType: row.animalType,
     breedOrSemenType: row.breedOrSemenType,
@@ -484,8 +509,8 @@ export function serializeAiServiceRequest(row: AiRequestRow) {
     addressDetail: row.addressDetail,
     preferredTime: row.preferredTime,
     isEmergency: row.isEmergency,
+    animalId: row.animalId,
     technicianProfileId: row.technicianProfileId,
-    serviceId: row.serviceId,
     estimatedFee: row.estimatedFee?.toString() ?? null,
     finalFee: row.finalFee?.toString() ?? null,
     paymentStatus: row.paymentStatus,
@@ -493,6 +518,20 @@ export function serializeAiServiceRequest(row: AiRequestRow) {
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
     technicianDisplayName: row.technicianProfile?.displayName ?? null,
+    serviceId: row.serviceId,
+    service: row.service
+      ? {
+          id: row.service.id,
+          title: row.service.title,
+          animalType: row.service.animalType,
+          breedOrSemenType: row.service.breedOrSemenType,
+          basePrice: row.service.basePrice.toString(),
+          semenPrice: row.service.semenPrice?.toString() ?? null,
+          aiServiceCharge: row.service.aiServiceCharge?.toString() ?? null,
+          visitFee: row.service.visitFee?.toString() ?? null,
+          emergencyFee: row.service.emergencyFee?.toString() ?? null,
+        }
+      : null,
   };
 }
 
@@ -564,11 +603,20 @@ export async function createAiServiceRequestForCustomer(
     }
   }
 
+  const animalId = body.animalId?.trim() || null;
+  if (animalId) {
+    const animal = await prisma.animal.findFirst({
+      where: { id: animalId, owner: { userId: customerUserId }, deletedAt: null, status: "ACTIVE" },
+      select: { id: true },
+    });
+    if (!animal) return { ok: "ANIMAL_NOT_FOUND" as const };
+  }
+
   const created = await prisma.aiServiceRequest.create({
     data: {
       customerUserId,
+      animalId,
       technicianProfileId,
-      serviceId,
       animalType: body.animalType,
       breed: body.breed?.trim() || null,
       animalAge: body.animalAge?.trim() || null,
@@ -583,11 +631,22 @@ export async function createAiServiceRequestForCustomer(
       preferredTime: body.preferredTime?.trim() || null,
       isEmergency: body.isEmergency ?? false,
       status: AiServiceRequestStatus.PENDING,
+      ...(serviceId != null ? { serviceId } : {}),
       ...(estimatedFee != null ? { estimatedFee } : {}),
     },
     include: {
       technicianProfile: { select: { id: true, displayName: true } },
+      service: { select: aiRequestServiceSelect },
     },
+  });
+
+  // The technician has to hear about the booking, and a failed notification must never undo it.
+  await notifyNewAiRequest({
+    requestId: created.id,
+    assignedTechnicianProfileId: created.technicianProfileId,
+    district: created.district,
+    upazila: created.upazila,
+    unionOrArea: created.unionOrArea,
   });
 
   return { ok: true as const, request: serializeAiServiceRequest(created) };
@@ -597,6 +656,7 @@ const requestListInclude = {
   technicianProfile: {
     select: { id: true, displayName: true },
   },
+  service: { select: aiRequestServiceSelect },
 } satisfies Prisma.AiServiceRequestInclude;
 
 export async function listMyAiServiceRequests(

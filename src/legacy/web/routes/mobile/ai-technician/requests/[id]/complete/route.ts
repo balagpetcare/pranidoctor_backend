@@ -63,6 +63,16 @@ export async function POST(request: Request, ctx: RouteContext) {
       if (result.code === "BATCH_EXPIRED") {
         return jsonError("BATCH_EXPIRED", "ব্যাচের মেয়াদ শেষ", 422);
       }
+      if (result.code === "INSUFFICIENT_STOCK") {
+        return jsonError(
+          "INSUFFICIENT_STOCK",
+          "এই ব্যাচের যে স্ট্র দিয়ে সেবা হয়েছে তা আপনার স্টকে নেই — স্টক বুঝে নিন",
+          409,
+        );
+      }
+      if (result.code === "STOCK_EXPIRED") {
+        return jsonError("STOCK_EXPIRED", "আপনার স্টকে থাকা ব্যাচটির মেয়াদ শেষ", 409);
+      }
       return jsonError(result.code, "এই ব্যাচটি ব্যবহার করা যাবে না", 409);
     }
     return jsonOk({ request: result.request, record: result.record });

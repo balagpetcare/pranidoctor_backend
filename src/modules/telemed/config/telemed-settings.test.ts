@@ -10,7 +10,7 @@ import {
 describe('telemed settings bounds', () => {
   it('uses defaults when unset', () => {
     expect(resolveResponseWindowSeconds(undefined)).toBe(600);
-    expect(resolveCallTokenTtlSeconds(null)).toBe(600);
+    expect(resolveCallTokenTtlSeconds(null)).toBe(900);
     expect(resolveMinPayoutPoisha(undefined)).toBe(50000n);
   });
 

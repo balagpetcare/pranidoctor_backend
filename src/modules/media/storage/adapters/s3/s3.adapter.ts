@@ -211,8 +211,21 @@ export class S3StorageAdapter implements IStorageProvider, IMultipartStorage {
     );
   }
 
-  async listParts(input: { key: string; uploadId: string }): Promise<StoredPart[]> {
-    const parts: StoredPart[] = [];
+  async uploadPart(input: { key: string; uploadId: string; partNumber: number; body: Buffer }): Promise<StoredPart> {
+    const res = await this.getClient().send(
+      new UploadPartCommand({
+        Bucket: this.config.bucket,
+        Key: input.key,
+        UploadId: input.uploadId,
+        PartNumber: input.partNumber,
+        Body: input.body,
+        ContentLength: input.body.length,
+      })
+    );
+    return { partNumber: input.partNumber, etag: (res.ETag ?? '').replace(/"/g, ''), sizeBytes: input.body.length };
+  }
+
+  async listParts(input: { key: string; uploadId: string }): Promise<StoredPart[]> {    const parts: StoredPart[] = [];
     let marker: string | undefined;
     for (;;) {
       const res = await this.getClient().send(

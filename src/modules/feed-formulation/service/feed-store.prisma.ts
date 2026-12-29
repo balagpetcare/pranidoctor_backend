@@ -78,6 +78,41 @@ const fail = (httpStatus: number, code: string, message: string): RepoResult<nev
 const num = (v: Prisma.Decimal | number | null | undefined): number =>
   v === null || v === undefined ? Number.NaN : Number(v);
 
+/** A catalogue row as the engine (and the app's feed list) reads it. */
+const toRecord = (r: {
+  ingredientCode: string;
+  localNamesBn: string[] | null;
+  localNamesEn: string[] | null;
+  dmPercent: Prisma.Decimal | number;
+  cpPercent: Prisma.Decimal | number | null;
+  tdnPercent: Prisma.Decimal | number | null;
+  ndfPercent: Prisma.Decimal | number | null;
+  caPercent: Prisma.Decimal | number | null;
+  pPercent: Prisma.Decimal | number | null;
+  meValueMjPerKg: Prisma.Decimal | number | null;
+  sourceAttributionsJson: Prisma.JsonValue | null;
+  speciesRestrictions: string[] | null;
+  maxInclusionJson: Prisma.JsonValue | null;
+}): FeedIngredientRecord => ({
+  ingredientCode: r.ingredientCode,
+  localNamesBn: r.localNamesBn,
+  localNamesEn: r.localNamesEn,
+  nameBn: r.localNamesBn?.[0] ?? r.ingredientCode,
+  nameEn: r.localNamesEn?.[0] ?? null,
+  dmPercent: Number(r.dmPercent),
+  cpPercent: r.cpPercent === null ? null : Number(r.cpPercent),
+  tdnPercent: r.tdnPercent === null ? null : Number(r.tdnPercent),
+  ndfPercent: r.ndfPercent === null ? null : Number(r.ndfPercent),
+  caPercent: r.caPercent === null ? null : Number(r.caPercent),
+  pPercent: r.pPercent === null ? null : Number(r.pPercent),
+  meValueMjPerKg: r.meValueMjPerKg === null ? null : Number(r.meValueMjPerKg),
+  // The catalogue average is deliberately NOT passed: only approved main / farmer prices are used.
+  avgPriceBdtPerKg: null,
+  speciesRestrictions: r.speciesRestrictions,
+  maxInclusionJson: r.maxInclusionJson,
+  verified: isEngineUsableIngredient(r.sourceAttributionsJson),
+});
+
 // ---------- engine store ----------
 
 export function createPrismaFeedStore(): FeedStore {
@@ -115,25 +150,16 @@ export function createPrismaFeedStore(): FeedStore {
             (config.items[r.ingredientCode]?.composition !== undefined &&
               config.items[r.ingredientCode]?.evidence !== undefined)
         )
-        .map((r) => ({
-          ingredientCode: r.ingredientCode,
-          localNamesBn: r.localNamesBn,
-          localNamesEn: r.localNamesEn,
-          nameBn: r.localNamesBn[0] ?? r.ingredientCode,
-          nameEn: r.localNamesEn[0] ?? null,
-          dmPercent: Number(r.dmPercent),
-          cpPercent: r.cpPercent === null ? null : Number(r.cpPercent),
-          tdnPercent: r.tdnPercent === null ? null : Number(r.tdnPercent),
-          ndfPercent: r.ndfPercent === null ? null : Number(r.ndfPercent),
-          caPercent: r.caPercent === null ? null : Number(r.caPercent),
-          pPercent: r.pPercent === null ? null : Number(r.pPercent),
-          meValueMjPerKg: r.meValueMjPerKg === null ? null : Number(r.meValueMjPerKg),
-          // The catalogue average is deliberately NOT passed: only approved main / farmer prices are used.
-          avgPriceBdtPerKg: null,
-          speciesRestrictions: r.speciesRestrictions,
-          maxInclusionJson: r.maxInclusionJson,
-        }));
+        .map(toRecord);
       return mergeCatalogue(base, config);
+    },
+    /** Every published row, evidence or not: the farmer may already be feeding it, so it can be written down even when the optimiser will not pick it. */
+    async listCatalogueRecords(): Promise<FeedIngredientRecord[]> {
+      const config = await getIngredientConfig();
+      const rows = await prisma.vkFeedIngredient.findMany({
+        where: { version: { status: 'PUBLISHED' } },
+      });
+      return mergeCatalogue(rows.map(toRecord), config);
     },
     async listMainPrices(regionKey = ''): Promise<MainPrice[]> {
       const rows = await prisma.feedPriceMain.findMany({

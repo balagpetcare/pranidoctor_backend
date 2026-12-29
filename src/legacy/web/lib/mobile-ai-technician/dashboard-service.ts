@@ -10,15 +10,14 @@ import {
   ReviewStatus,
 } from "@/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
+import { dhakaDayStart } from "../../../../modules/partner-auth/partner-ai-earnings.js";
+import { aiEarningsFor } from "../../../../modules/partner-auth/partner-ai-earnings.js";
+import { getAiFeeSettings } from "../../../../modules/partner-auth/partner-fee-settings.service.js";
 
 import {
   getTechnicianProfileForUser,
   serializeTechnicianProfile,
 } from "./application-service";
-
-function utcStartOfDay(d: Date): Date {
-  return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()));
-}
 
 export async function getMobileTechnicianDashboard(userId: string) {
   const profile = await getTechnicianProfileForUser(userId);
@@ -39,14 +38,16 @@ export async function getMobileTechnicianDashboard(userId: string) {
       activeServices: [] as ReturnType<typeof serializeTechnicianServiceSummary>[],
       adminNote: null as string | null,
       correctionNote: null as string | null,
+      aiEarnings: null as null,
     };
   }
 
   const now = new Date();
-  const dayStart = utcStartOfDay(now);
-  const dayEnd = new Date(dayStart.getTime() + 86400_000);
+  const dayStart = dhakaDayStart(now);
+  const dayEnd = new Date(dayStart.getTime() + 86_400_000);
 
   const technicianProfileId = profile.id;
+  const aiLatest = await aiEarningsFor(technicianProfileId, await getAiFeeSettings(), now);
 
   const [
     todayRequestsCount,
@@ -151,6 +152,20 @@ export async function getMobileTechnicianDashboard(userId: string) {
     activeServices: activeServicesRows.map(serializeTechnicianServiceSummary),
     adminNote: profile.adminNote,
     correctionNote: profile.correctionNote,
+    aiEarnings: {
+      perServiceFeeBdt: aiLatest.perServiceFeeBdt,
+      perServiceFeePercent: aiLatest.perServiceFeePercent,
+      monthlyFeeBdt: aiLatest.monthlyFeeBdt,
+      monthlyFeeDueBdt: aiLatest.monthlyFeeDueBdt,
+      waiverTarget: aiLatest.waiverTarget,
+      waiverRemaining: aiLatest.waiverRemaining,
+      waiverReached: aiLatest.waiverReached,
+      todayCompleted: aiLatest.today.completedCount,
+      monthCompleted: aiLatest.month.completedCount,
+      todayCashReceivedBdt: aiLatest.today.collectedBdt,
+      monthCashReceivedBdt: aiLatest.month.collectedBdt,
+      monthDueBdt: aiLatest.month.dueBdt,
+    },
   };
 }
 

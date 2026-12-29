@@ -3,6 +3,8 @@ import type { NextResponse } from "next/server";
 import { Prisma } from "@/generated/prisma/client";
 import { jsonError } from "@/lib/api-response";
 
+import { CoverageRuleError } from "./technician-admin-service";
+
 export function technicianMutationErrorResponse(
   e: unknown,
 ): NextResponse | null {
@@ -16,6 +18,8 @@ export function technicianMutationErrorResponse(
       );
     }
   }
+
+  if (e instanceof CoverageRuleError) return jsonError("INVALID_AREA", e.message, 422);
 
   if (e instanceof Error) {
     switch (e.message) {

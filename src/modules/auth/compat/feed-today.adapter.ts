@@ -5,6 +5,7 @@ import { jsonError, jsonOk } from '../../../legacy/web/lib/api-response.js';
 import { requireMobileCustomer } from '../../../legacy/web/lib/mobile-auth/guard.js';
 import type { Prisma } from '../../../generated/prisma/index.js';
 import { getPrisma } from '../../../shared/database/prisma.js';
+import { createPrismaWeightStore, requireCurrentWeight } from '../../animal-weight/index.js';
 import { eligibleFormulaAnimals } from '../../farm-ops/formula-eligibility.js';
 import {
   dailyNeeds,
@@ -167,6 +168,7 @@ export async function handleFeedToday(request: Request): Promise<Response> {
     },
   });
   const milk = await loadMilkCalves(cid, farm.id);
+  const weightStore = createPrismaWeightStore();
 
   const groups = [];
   for (const g of Object.keys(MIX_GROUPS) as MixGroup[]) {
@@ -208,13 +210,21 @@ export async function handleFeedToday(request: Request): Promise<Response> {
         };
       });
     const covered = new Set(rows.map((a) => a.animalId));
-    const uncovered = inGroup
-      .filter((a) => !covered.has(a.id))
-      .map((a) => ({
+    const uncovered: { animalId: string; label: string; messageBn: string }[] = [];
+    for (const a of inGroup) {
+      if (covered.has(a.id)) continue;
+      // Say what is really missing: a weight, or only the group mix itself.
+      const weight = await requireCurrentWeight(weightStore, a.id, g === 'FATTENING' ? 'FATTENING' : 'FEED', new Date());
+      uncovered.push({
         animalId: a.id,
         label: a.tagNumber ?? a.name ?? a.id.slice(-6),
-        messageBn: 'ওজন যোগ করে খাবারের হিসাব ঠিক করুন',
-      }));
+        messageBn: !weight.ok
+          ? weight.messageBn
+          : f === null
+            ? 'ওজন ঠিক আছে। এই দলের মিশ্রণ এখনো তৈরি হয়নি।'
+            : 'প্রাণী বা খাবারের তথ্য বদলেছে। দলের মিশ্রণ নতুন করে হিসাব করুন।',
+      });
+    }
     groups.push({
       group: g,
       labelBn: MIX_GROUPS[g].labelBn,

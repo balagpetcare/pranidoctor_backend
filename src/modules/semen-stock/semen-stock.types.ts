@@ -26,7 +26,7 @@ export interface SemenStockResult {
   availableQuantity: number;
 }
 export const movementBodySchema = z.object({
-  type: z.enum(['RECEIVED','RESERVED','RELEASED','USED','CORRECTION','EXPIRED_WRITEOFF','TRANSFER']),
+  type: z.enum(['RECEIVED','RESERVED','RELEASED','USED','CORRECTION','EXPIRED_WRITEOFF','TRANSFER','DAMAGED']),
   quantity: z.number().int().positive(), direction: z.enum(['IN','OUT']).optional().or(z.undefined()), reason: z.string().trim().min(1).max(500),
   referenceType: z.string().max(48).optional().or(z.undefined()), referenceId: z.string().max(96).optional().or(z.undefined()),
 });

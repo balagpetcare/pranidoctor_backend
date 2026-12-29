@@ -4,6 +4,13 @@ import { jsonError, jsonOk } from '../../../legacy/web/lib/api-response.js';
 import { getPrisma } from '../../../shared/database/prisma.js';
 import { requirePartnerUser } from '../../partner-auth/partner-guard.js';
 import { validLatLng } from '../../service-flow/geo.rules.js';
+import { postLocation } from '../../service-flow/location.service.js';
+import type { FlowResult } from '../../service-flow/result.js';
+
+function respond<T>(result: FlowResult<T>): Response {
+  return result.ok ? jsonOk(result.data) : jsonError(result.code, result.message, result.httpStatus);
+}
+
 
 async function doctor(request: Request) {
   const auth = await requirePartnerUser(request);
@@ -11,7 +18,7 @@ async function doctor(request: Request) {
   const profile = await getPrisma().doctorProfile.findUnique({
     where: { userId: auth.userId }, select: { id: true, providerStatus: true, locationSyncConsentAt: true },
   });
-  return profile ? { ok: true as const, profile } :
+  return profile ? { ok: true as const, profile, userId: auth.userId } :
     { ok: false as const, response: jsonError('FORBIDDEN', 'ডাক্তারের প্রোফাইল প্রয়োজন।', 403) };
 }
 
@@ -35,8 +42,15 @@ export async function setDoctorLocationSync(request: Request) {
     if (!enabled) {
       await tx.providerPresence.updateMany({
         where: { kind: 'DOCTOR', providerId: auth.profile.id },
-        data: { lat: null, lng: null, locationUpdatedAt: null },
+        data: { lat: null, lng: null, locationUpdatedAt: null, locationSharingConsentAt: null, lastGpsAt: null },
       });
+    } else {
+      await tx.providerPresence.upsert({
+        where: { kind_providerId: { kind: 'DOCTOR', providerId: auth.profile.id } },
+        create: { kind: 'DOCTOR', providerId: auth.profile.id, isOnline: false, locationSharingConsentAt: new Date() },
+        update: { locationSharingConsentAt: new Date() },
+      });
+
     }
   });
   return jsonOk({ enabled });
@@ -47,25 +61,10 @@ export async function syncDoctorLocation(request: Request) {
   if (!auth.ok) return auth.response;
   const parsed = z.object({
     lat: z.number().finite(), lng: z.number().finite(),
+    serviceRequestId: z.string().min(1).max(64).optional().nullable(),
   }).strict().safeParse(await request.json().catch(() => null));
   if (!parsed.success || !validLatLng(parsed.data.lat, parsed.data.lng)) {
     return jsonError('VALIDATION_ERROR', 'অবস্থান সঠিক নয়।', 422);
   }
-  const { lat, lng } = parsed.data;
-  const result = await getPrisma().$transaction(async (tx) => {
-    await tx.$queryRaw`SELECT id FROM "DoctorProfile" WHERE id = ${auth.profile.id} FOR UPDATE`;
-    const profile = await tx.doctorProfile.findUnique({
-      where: { id: auth.profile.id }, select: { providerStatus: true, locationSyncConsentAt: true },
-    });
-    if (!profile?.locationSyncConsentAt || profile.providerStatus !== 'ACTIVE') return false;
-    const now = new Date();
-    await tx.providerPresence.upsert({
-      where: { kind_providerId: { kind: 'DOCTOR', providerId: auth.profile.id } },
-      create: { kind: 'DOCTOR', providerId: auth.profile.id, isOnline: false, lat, lng, locationUpdatedAt: now },
-      update: { lat, lng, locationUpdatedAt: now },
-    });
-    return true;
-  });
-  return result ? jsonOk({ synced: true }) :
-    jsonError('LOCATION_NOT_ENABLED', 'অনুমোদন ও অবস্থান শেয়ারের সম্মতি প্রয়োজন।', 409);
+  return respond(await postLocation(auth.userId, parsed.data));
 }

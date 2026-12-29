@@ -45,7 +45,7 @@ export async function addDailyLog(customerId: string, farmId: string, input: Add
     if (!an) return fail(422, 'ANIMAL_NOT_FOUND', 'এই খামারে পশুটি নেই।');
     stage = isStage(an.stage) ? an.stage : stage;
   }
-  const unit = input.kind === 'MILK' ? 'L' : input.unit && ['KG', 'COUNT', 'L'].includes(input.unit) ? input.unit : input.quantity != null ? 'KG' : null;
+  const unit = input.kind === 'MILK' ? 'L' : input.kind === 'EGG' || input.kind === 'DEATH' ? 'COUNT' : input.unit && ['KG', 'COUNT', 'L'].includes(input.unit) ? input.unit : input.quantity != null ? 'KG' : null;
   const row = await prisma.farmDailyLog.create({
     data: {
       farmId,

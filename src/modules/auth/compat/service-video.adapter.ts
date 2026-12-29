@@ -6,6 +6,7 @@ import { MediaError, mediaErrorStatus } from '../../media/core/media.errors.js';
 import { requirePartnerUser } from '../../partner-auth/partner-guard.js';
 import {
   attachOfferingVideo,
+  ownerVideoPreview,
   deleteOfferingVideo,
   issuePlaybackUrls,
   playbackChildFor,
@@ -59,6 +60,14 @@ export async function handlePartnerVideoDelete(request: Request, ctx: IdCtx): Pr
   const { id } = await ctx.params;
   const r = await deleteOfferingVideo(auth.userId, id);
   return r.ok ? jsonOk({ done: true }) : jsonError(r.code, r.message, r.httpStatus);
+}
+
+export async function handleOwnerVideoPreview(request: Request, ctx: IdCtx): Promise<Response> {
+  const auth = await requirePartnerUser(request);
+  if (!auth.ok) return auth.response;
+  const { id } = await ctx.params;
+  const r = await ownerVideoPreview(auth.userId, id);
+  return r.ok ? jsonOk(r.data) : jsonError(r.code, r.message, r.httpStatus);
 }
 
 /** GET /api/mobile/service-videos/:assetId/playback — bearer-authenticated; returns token-bearing URLs. */

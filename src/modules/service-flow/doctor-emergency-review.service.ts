@@ -1,7 +1,7 @@
 import type { Prisma } from '../../generated/prisma/index.js';
 import { getPrisma } from '../../shared/database/prisma.js';
 import { approvedDoctorScopes } from './doctor-offering-permission.js';
-import { DEFAULT_EMERGENCY_MINIMUM, EMERGENCY_SCOPES, emergencyCoverage,
+import { DEFAULT_EMERGENCY_MINIMUM, EMERGENCY_SCOPES, emergencyCoverage, emergencyScopeCount,
   emergencyScopeOptions, validEmergencyScopes } from './doctor-emergency-review.rules.js';
 import { notifyDoctorDecision, notifyDoctorSubmission, recordDoctorReview } from '../partner-auth/doctor-review-notifications.js';
 
@@ -39,7 +39,7 @@ export async function submitEmergencyReview(doctorId: string, requested: string[
     const scopes = validEmergencyScopes(requested);
     if (!doctor || doctor.providerStatus !== 'ACTIVE') throw new EmergencyReviewError(409, 'ডাক্তারের মূল অনুমোদন সক্রিয় নেই।');
     if (old?.status === 'APPROVED' || old?.status === 'PENDING') throw new EmergencyReviewError(409, 'আবেদন ইতিমধ্যে আছে।');
-    if (scopes.length !== requested.length || scopes.some(s => !practice.includes(s)) || scopes.length < minimum)
+    if (scopes.length !== requested.length || scopes.some(s => !practice.includes(s)) || emergencyScopeCount(scopes) < minimum)
       throw new EmergencyReviewError(422, 'অনুমোদিত ক্ষেত্র থেকে প্রয়োজনীয় সংখ্যক ক্ষেত্র বাছুন।');
     if (note.trim().length < 20 || note.length > 2000) throw new EmergencyReviewError(422, 'অভিজ্ঞতার বিবরণ ২০ থেকে ২০০০ অক্ষরে লিখুন।');
     const data = { requestedScopes: scopes, approvedScopes: [], status: 'PENDING', applicationNote: note.trim(),
@@ -64,7 +64,7 @@ export async function decideEmergencyReview(doctorId: string, actorId: string,
     if (note.trim().length < 8 || note.length > 2000) throw new EmergencyReviewError(422, 'সিদ্ধান্তের কারণ লিখুন।');
     const scopes = validEmergencyScopes(approved);
     if (action === 'APPROVE' && (doctor.providerStatus !== 'ACTIVE' || scopes.length !== approved.length ||
-      scopes.length < minimum || scopes.some(s => !review.requestedScopes.includes(s) || !practice.includes(s))))
+      emergencyScopeCount(scopes) < minimum || scopes.some(s => !review.requestedScopes.includes(s) || !practice.includes(s))))
       throw new EmergencyReviewError(422, 'আবেদন ও অনুমোদিত প্র্যাকটিসের মধ্যে পর্যাপ্ত ক্ষেত্র বাছুন।');
     await recordDoctorReview(tx, actorId, 'qualification', `emergency:${doctorId}`, action);
     await notifyDoctorDecision(tx, doctor.userId, 'qualification',

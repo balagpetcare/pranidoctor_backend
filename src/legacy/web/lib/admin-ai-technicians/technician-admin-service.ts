@@ -9,6 +9,7 @@ import {
 } from "@/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
 import { verificationSummary } from "@/lib/admin-doctors/doctor-admin-service";
+import { syncTechnicianCoverageIndex } from "@modules/partner-auth/partner-coverage-index.js";
 import { validateNewCoverage } from "@modules/partner-auth/partner-coverage.service.js";
 
 import {
@@ -18,6 +19,9 @@ import {
 } from "./schemas";
 
 const BCRYPT_COST = 12;
+
+/** The picked areas break a coverage rule; the message is written for the admin. */
+export class CoverageRuleError extends Error {}
 
 /** Shared include for admin technician profile API + application review detail. */
 export const technicianDetailInclude = {
@@ -42,6 +46,7 @@ export const technicianDetailInclude = {
           slug: true,
           type: true,
           isActive: true,
+          parentId: true,
         },
       },
     },
@@ -330,7 +335,8 @@ export async function adminCreateTechnician(body: CreateBody) {
   const initialCategoryIds = body.initialServiceCategoryIds ?? [];
 
   await validateAreaIds(initialAreaIds);
-  if (!(await validateNewCoverage('AI_TECHNICIAN', initialAreaIds)).ok) throw new Error('INVALID_AREA_IDS');
+  const coverage = await validateNewCoverage('AI_TECHNICIAN', initialAreaIds);
+  if (!coverage.ok) throw new CoverageRuleError(coverage.message);
   await validateVillageIds(initialVillageIds);
   await validateCategoryIds(initialCategoryIds);
 
@@ -370,6 +376,8 @@ export async function adminCreateTechnician(body: CreateBody) {
           priority: index + 1,
         })),
       });
+      // Request matching reads the index, not the picks: without this a new technician matches no request.
+      await syncTechnicianCoverageIndex(tx, profile.id);
     }
 
     const uniqueVillages = [...new Set(initialVillageIds)];

@@ -1,4 +1,5 @@
 import { jsonError } from '../../legacy/web/lib/api-response.js';
+import type { OrganizationModule } from '../../generated/prisma/index.js';
 
 import { getPortalAuthService, type PortalActor } from './portal-auth.service.js';
 import { lookupPortalSession } from './portal-session-lookup.js';
@@ -42,4 +43,38 @@ export async function requirePortalActor(request: Request, permission?: PortalPe
     }
   }
   return { ok: true, actor, session };
+}
+
+/**
+ * Portal guard for the semen company surface: permission first, then the super admin's module switch.
+ * A module with no row is enabled — only an explicit `enabled: false` row disables it.
+ */
+export async function requireSemenActor(
+  request: Request,
+  permission: PortalPermission,
+  module?: OrganizationModule,
+): Promise<PortalGuardResult> {
+  const g = await requirePortalActor(request, permission);
+  if (!g.ok) return g;
+  if (module && g.actor.organization.disabledModules.includes(module)) {
+    await recordPortalAccess({
+      userId: g.actor.userId,
+      organizationId: g.actor.organization.id,
+      kind: 'DENIED',
+      dataset: `module:${module}`,
+      request,
+    });
+    return { ok: false, response: jsonError('MODULE_DISABLED', 'এই মডিউলটি আপনার প্রতিষ্ঠানের জন্য বন্ধ আছে।', 403) };
+  }
+  return g;
+}
+
+/**
+ * Action-level step-up. A handful of actions are too destructive to wave through on a permission alone
+ * (stock correction, stock write-off, force-ending a technician link) but must not turn every ordinary
+ * use of `semen.stock.manage` into an OTP prompt, so they ask for a fresh code themselves.
+ */
+export function requireFreshStepUp(session: PortalJwtPayload): Response | null {
+  if (isStepUpFresh(session.stepUpAt)) return null;
+  return jsonError('STEP_UP_REQUIRED', 'নিরাপত্তার জন্য ইমেইল কোড দিয়ে যাচাই করুন।', 401);
 }

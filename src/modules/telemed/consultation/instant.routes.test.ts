@@ -91,6 +91,13 @@ describe('instant consultation HTTP API', () => {
     const accepted = await call(`/instant/consultations/${id}/accept`, 'POST', 'doc1');
     expect(accepted.status).toBe(200);
     expect((await accepted.json()).status).toBe('IN_PROGRESS');
+    const repeated = await call(`/instant/consultations/${id}/accept`, 'POST', 'doc1');
+    expect(repeated.status).toBe(409);
+    expect(await repeated.json()).toMatchObject({
+      error: 'NOT_AWAITING_DOCTOR',
+      message: 'NOT_AWAITING_DOCTOR',
+      details: { currentStatus: 'IN_PROGRESS' },
+    });
     expect((await call(`/instant/consultations/${id}`, 'GET', 'pat')).status).toBe(200);
   });
 

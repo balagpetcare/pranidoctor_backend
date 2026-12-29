@@ -44,6 +44,10 @@ describe('permissions.registry', () => {
       [
         'analytics.export',
         'analytics.view',
+        'books.finance',
+        'books.manage',
+        'books.publish',
+        'books.view',
         'serviceInstance.publish',
         'serviceInstance.review',
         'serviceInstance.view',

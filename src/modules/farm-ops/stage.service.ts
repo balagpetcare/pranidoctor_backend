@@ -97,6 +97,7 @@ export interface FarmAnimalRow {
   name: string;
   tagNumber: string | null;
   sex: string;
+  breedBn: string | null;
   ageMonths: number | null;
   shedId: string | null;
   stage: Stage | null;
@@ -123,6 +124,7 @@ export async function listFarmAnimals(customerId: string, farmId: string, now: D
       dateOfBirth: true,
       shedId: true,
       stage: true,
+      breed: { select: { labelBn: true } },
       photos: { orderBy: { sortOrder: 'asc' }, take: 1, select: { url: true, mediaAssetId: true } },
     },
     orderBy: { createdAt: 'asc' },
@@ -178,6 +180,7 @@ export async function listFarmAnimals(customerId: string, farmId: string, now: D
       name: x.name ?? 'নামহীন',
       tagNumber: x.tagNumber,
       sex: x.sex,
+      breedBn: x.breed?.labelBn ?? null,
       ageMonths: am,
       shedId: x.shedId,
       stage,
@@ -234,17 +237,17 @@ export async function setAnimalStage(
   });
   if (animal) {
     const sx = animal.sex === 'MALE' || animal.sex === 'FEMALE' ? animal.sex : 'UNKNOWN';
-    if (sx === 'UNKNOWN') return fail(422, 'SEX_REQUIRED', 'আগে পশুটি ষাঁড় না গাভী তা ঠিক করুন।');
+    if (sx === 'UNKNOWN') return fail(422, 'SEX_REQUIRED', 'আগে প্রাণীটি ষাঁড় না গাই তা ঠিক করুন।');
     if (!allowedStages(sx, ageMonths(animal.dateOfBirth, now)).includes(input.stage))
       return fail(
         422,
         'STAGE_NOT_ALLOWED',
         sx === 'MALE'
-          ? 'ষাঁড়ের জন্য এই শ্রেণি দেওয়া যায় না।'
-          : 'এই পশুর জন্য এই শ্রেণি দেওয়া যায় না।'
+          ? 'ষাঁড়ের জন্য এই দল দেওয়া যায় না।'
+          : 'এই প্রাণীর জন্য এই দল দেওয়া যায় না।'
       );
   }
-  if (!animal) return fail(404, 'ANIMAL_NOT_FOUND', 'এই খামারে পশুটি নেই।');
+  if (!animal) return fail(404, 'ANIMAL_NOT_FOUND', 'এই বিভাগে প্রাণীটি নেই।');
   if (expectedStage !== undefined && animal.stage !== expectedStage)
     return fail(409, 'STAGE_CHANGED', 'শ্রেণি ইতিমধ্যে বদলেছে। আবার যাচাই করুন।');
   if (animal.stage === input.stage) return ok({ changed: false });
@@ -287,7 +290,7 @@ export async function applyStageEvent(
     where: { id: animalId, farmId, deletedAt: null, status: 'ACTIVE' },
     select: { stage: true },
   });
-  if (!animal) return fail(404, 'ANIMAL_NOT_FOUND', 'এই খামারে পশুটি নেই।');
+  if (!animal) return fail(404, 'ANIMAL_NOT_FOUND', 'এই বিভাগে প্রাণীটি নেই।');
   const previous = animal.stage === 'SICK_ISOLATED'
     ? await prisma.animalStageEvent.findFirst({
         where: { animalId, stage: 'SICK_ISOLATED', deletedAt: null },
@@ -317,11 +320,15 @@ export async function setStageMany(
   if (!isStage(stage)) return fail(422, 'VALIDATION_ERROR', 'শ্রেণি সঠিক নয়');
   const ids = [...new Set(animalIds)].slice(0, 300);
   let applied = 0;
+  // Why an animal could not be moved, per animal, so the app can name the ones left behind instead of only counting them.
+  const refused: { animalId: string; code: string; message: string }[] = [];
   for (const id of ids) {
     const res = await setAnimalStage(customerId, farmId, id, { stage, source: 'OWNER' }, now);
-    if (res.ok && res.data.changed) applied += 1;
+    // `changed: false` only comes back when the animal is already in this stage — that is "in the group", not a refusal.
+    if (res.ok) applied += 1;
+    else refused.push({ animalId: id, code: res.code, message: res.message });
   }
-  return ok({ applied, requested: ids.length });
+  return ok({ applied, requested: ids.length, refused });
 }
 
 /** Apply the system's suggestion to animals that have no stage yet. Animals without a suggestion are skipped. */
@@ -406,7 +413,7 @@ export async function setAnimalSex(
     where: { id: animalId, farmId, deletedAt: null },
     select: { id: true, stage: true, dateOfBirth: true },
   });
-  if (!animal) return fail(404, 'ANIMAL_NOT_FOUND', 'এই খামারে পশুটি নেই।');
+  if (!animal) return fail(404, 'ANIMAL_NOT_FOUND', 'এই বিভাগে প্রাণীটি নেই।');
   const stageFits =
     isStage(animal.stage) &&
     allowedStages(sex, ageMonths(animal.dateOfBirth, new Date())).includes(animal.stage);

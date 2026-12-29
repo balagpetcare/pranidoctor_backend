@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 const mocks = vi.hoisted(() => {
   const db = { animal: { findFirst: vi.fn(), updateMany: vi.fn(), update: vi.fn() },
-    animalStageEvent: { create: vi.fn() }, livestockAuditLog: { findUnique: vi.fn(), findMany: vi.fn(), create: vi.fn() },
+    animalStageEvent: { create: vi.fn() }, livestockAuditLog: { findUnique: vi.fn(), findFirst: vi.fn(), findMany: vi.fn(), create: vi.fn() },
     $transaction: vi.fn() };
   return { db, access: vi.fn() };
 });
@@ -17,6 +17,7 @@ beforeEach(() => {
   mocks.db.animal.findFirst.mockResolvedValue({ ownerId: 'owner', sex: 'FEMALE', stage: 'DAIRY_MILKING', stageSince: null, dateOfBirth: new Date('2020-01-01') });
   mocks.db.animal.updateMany.mockResolvedValue({ count: 1 });
   mocks.db.livestockAuditLog.findUnique.mockResolvedValue(null);
+  mocks.db.livestockAuditLog.findFirst.mockResolvedValue(null);
   mocks.db.livestockAuditLog.findMany.mockResolvedValue([]);
 });
 describe('reproductive event recording', () => {
@@ -35,6 +36,29 @@ describe('reproductive event recording', () => {
     expect((await recordReproduction('vet', 'farm', 'a', input, now)).ok).toBe(false);
     mocks.db.livestockAuditLog.findMany.mockResolvedValue([{ payload: { event: 'CALVED', date: '2025-05-20', sequence: 1 } }]);
     expect((await recordReproduction('owner', 'farm', 'a', input, now)).ok).toBe(false);
+    expect(mocks.db.livestockAuditLog.create).not.toHaveBeenCalled();
+  });
+});
+
+describe('calf links', () => {
+  it('links a registered calf in the same section to a confirmed birth', async () => {
+    mocks.db.animal.findFirst.mockResolvedValueOnce({ ownerId: 'owner', sex: 'FEMALE', stage: 'HEIFER',
+      stageSince: null, dateOfBirth: new Date('2020-01-01') })
+      .mockResolvedValueOnce({ stage: 'CALF', dateOfBirth: new Date('2025-05-01'), dobIsApproximate: false });
+    const result = await recordReproduction('owner', 'farm', 'dam',
+      { event: 'CALVED', date: '2025-05-01', requestId: 'birth-1', calfId: 'calf' }, now);
+    expect(result.ok).toBe(true);
+    expect(mocks.db.livestockAuditLog.create).toHaveBeenCalledWith(expect.objectContaining({
+      data: expect.objectContaining({ payload: expect.objectContaining({ calfId: 'calf' }) }),
+    }));
+  });
+  it('rejects a calf already linked to another birth', async () => {
+    mocks.db.animal.findFirst.mockResolvedValueOnce({ ownerId: 'owner', sex: 'FEMALE', stage: 'HEIFER',
+      stageSince: null, dateOfBirth: null }).mockResolvedValueOnce({ stage: 'CALF', dateOfBirth: null });
+    mocks.db.livestockAuditLog.findFirst.mockResolvedValue({ id: 'prior' });
+    const result = await recordReproduction('owner', 'farm', 'dam',
+      { event: 'CALVED', date: '2025-05-01', requestId: 'birth-2', calfId: 'calf' }, now);
+    expect(result.ok).toBe(false);
     expect(mocks.db.livestockAuditLog.create).not.toHaveBeenCalled();
   });
 });

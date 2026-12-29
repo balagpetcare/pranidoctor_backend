@@ -1,13 +1,17 @@
 import { jsonError, jsonOk } from "@/lib/api-response";
-import { resolveAdminPanelActor } from "@/lib/admin-auth/panel-access";
-import { getAdminSession } from "@/lib/admin-auth/session";
+import { requireAdminPanelApiAccess } from "@/lib/admin-auth/api-guard";
 import { getOtpDevLogSnapshotForAdmin } from "@/lib/mobile-auth/otp-dev-log";
 import {
   getOtpConfig,
   isOtpDebugPanelAllowed,
 } from "@/lib/mobile-auth/otp-env";
+import { getMailProviderStatus } from "../../../../../../modules/partner-auth/partner-mailer.js";
+import {
+  getPortalOtpDevLogSnapshotForAdmin,
+  shouldExposePortalOtpPlaintext,
+} from "../../../../../../modules/portal/portal-otp-dev-log.js";
 
-export async function GET() {
+export async function GET(request: Request) {
   if (!isOtpDebugPanelAllowed()) {
     return jsonError(
       "FORBIDDEN",
@@ -16,19 +20,21 @@ export async function GET() {
     );
   }
 
-  const session = await getAdminSession();
-  if (!session) {
-    return jsonError("UNAUTHORIZED", "Not signed in", 401);
-  }
-
-  const actor = await resolveAdminPanelActor(session);
-  if (!actor) {
-    return jsonError("FORBIDDEN", "Admin panel access required", 403);
-  }
+  // The guard must see the Fetch request: on compat routes Express ALS alone can miss the
+  // cookie header, which used to answer 401 for a signed-in super admin.
+  const denied = await requireAdminPanelApiAccess(request);
+  if (denied) return denied;
 
   const cfg = getOtpConfig();
+  const mail = getMailProviderStatus();
   return jsonOk({
     otpMode: cfg.mode,
     entries: getOtpDevLogSnapshotForAdmin(),
+    portal: {
+      entries: getPortalOtpDevLogSnapshotForAdmin(),
+      /** False in a production build: the rows arrive masked, with `otpPlain: null`. */
+      exposePlain: shouldExposePortalOtpPlaintext(),
+    },
+    mail: { provider: mail.provider, devOutboxEnabled: mail.enabled },
   });
 }

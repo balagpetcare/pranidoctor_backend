@@ -117,7 +117,7 @@ export const DOCUMENT_REQUIREMENTS: Record<PartnerRole, DocumentRequirement[]> =
   ],
 };
 
-export type DocLite = { type: PartnerDocumentTypeKey; reviewStatus: DocumentReviewState };
+export type DocLite = { type: PartnerDocumentTypeKey; reviewStatus: DocumentReviewState; awaitingReupload?: boolean };
 
 export type ChecklistState = 'MISSING' | 'PENDING_REVIEW' | 'APPROVED' | 'REJECTED';
 
@@ -126,6 +126,7 @@ export type ChecklistItem = DocumentRequirement & { state: ChecklistState; count
 /** Best state among the uploads of one type: approved > pending > rejected > missing. */
 export function stateOf(docs: DocLite[]): ChecklistState {
   if (docs.length === 0) return 'MISSING';
+  if (docs.some(d => d.awaitingReupload)) return 'PENDING_REVIEW';
   if (docs.some((d) => d.reviewStatus === 'APPROVED')) return 'APPROVED';
   if (docs.some((d) => d.reviewStatus === 'PENDING_REVIEW')) return 'PENDING_REVIEW';
   return 'REJECTED';

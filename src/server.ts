@@ -4,19 +4,26 @@ loadEnvironment();
 
 import { createApp, finalizeApp } from './app.js';
 import { createDocsRouter } from './api/docs/docs.routes.js';
+import { createAllModules } from './modules/index.js';
+// COMMUNITY BEGIN
+import { createCommunityAdminRouter, startCommunitySweeper } from './modules/community/index.js';
+// COMMUNITY END
 import { createDocsAuthMiddleware } from './shared/security/middleware/docs-auth.middleware.js';
 import { captureException } from './shared/monitoring/error-tracking.js';
 import { alertUncaughtProcessError } from './shared/monitoring/alerting/health-alerts.js';
 import { bootstrapSentryMonitoring } from './shared/monitoring/sentry-bootstrap.js';
 import { createCompatWebRouter } from './modules/compat-web/index.js';
 import { semenStockRouter } from './modules/semen-stock/semen-stock.routes.js';
+import { shopRouter } from './modules/shop/shop.routes.js';
+import { booksRouter } from './modules/books/books.routes.js';
 import { createTelemedRouter } from './modules/telemed/calls/telemed.mount.js';
 import { initializeStorage, isStorageEnabled } from './modules/media/storage/index.js';
 import { bootstrapMinioStorage } from './legacy/web/lib/storage/minio-bootstrap.js';
 import { getStorageEnv } from './legacy/web/lib/storage/storage-env.js';
-import { createAllModules } from './modules/index.js';
+import { createOnboardingRouter, createPartnerOnboardingRouter } from './modules/onboarding/onboarding.routes.js';
 import { shouldMountStubFoundationModules } from './shared/config/foundation-modules.config.js';
 import { loadModules, unloadModules } from './shared/module/module-loader.js';
+import { moduleRegistry } from './shared/module/module-registry.js';
 import { initializeCacheService } from './infra/cache/cache.service.js';
 import { createRedisClient, disconnectRedis } from './infra/redis/redis.client.js';
 import { initializeQueueConnection, closeAllQueues } from './infra/queue/queue.service.js';
@@ -208,6 +215,8 @@ async function bootstrap(): Promise<void> {
 
   const app = createApp(config);
   app.use('/api/semen-stock', semenStockRouter);
+  app.use('/api/mobile/shop', shopRouter);
+  app.use('/api/mobile/books', booksRouter);
 
   app.use('/api/docs', createDocsAuthMiddleware(), createDocsRouter());
 
@@ -229,8 +238,21 @@ async function bootstrap(): Promise<void> {
   }
 
   try {
+    app.use('/api/mobile/onboarding', createOnboardingRouter());
+    app.use('/api/mobile/partner/onboarding', createPartnerOnboardingRouter());
+
     const modules = createAllModules();
     await loadModules(app, modules, { apiPrefix: '/api' });
+    app.use('/api/mobile/haat', moduleRegistry.getRouter('haat')!);
+    // COMMUNITY BEGIN
+    app.use('/api/mobile/community', moduleRegistry.getRouter('community')!);
+    app.use('/api/admin/community', createCommunityAdminRouter());
+    // COMMUNITY END
+    // FREE ZONE LIVE BEGIN
+    const { startLiveSweeper } = await import('./modules/free-zone/live/live.service.js');
+    startLiveSweeper();
+    // FREE ZONE LIVE END
+    logInfo('Haat mobile alias mounted', { path: '/api/mobile/haat' });
     logInfo('API modules mounted', {
       count: modules.length,
       stubModulesMounted: shouldMountStubFoundationModules(),
@@ -267,6 +289,24 @@ async function bootstrap(): Promise<void> {
     if (process.env['DEWORMING_SWEEPER'] !== 'off') {
       void import('./modules/deworming/reminder.service.js').then((m) =>
         m.startDewormSweeper(5 * 60_000, (e) => logInfo('deworming sweeper failed', { error: e instanceof Error ? e.message : String(e) })),
+      );
+    }
+    // Technician alerts are de-duplicated on (user, event, subject), so every process may run this sweep.
+    if (process.env['TECHNICIAN_ALERT_SWEEPER'] !== 'off') {
+      void import('./modules/service-flow/technician-alerts.service.js').then((m) =>
+        m.startTechnicianAlertsSweeper(15 * 60_000, (e) => logInfo('technician alert sweeper failed', { error: e instanceof Error ? e.message : String(e) })),
+      );
+    }
+    // COMMUNITY BEGIN
+    // Scheduled posts, counters and course payments; every step is a conditional update.
+    if (process.env['COMMUNITY_SWEEPER'] !== 'off') {
+      startCommunitySweeper((name, e) => logInfo('community sweeper failed', { job: name, error: e instanceof Error ? e.message : String(e) }));
+    }
+    // COMMUNITY END
+    // Partner bills and notices are unique per partner and period, so every process may run this sweep.
+    if (process.env['PARTNER_PACKAGE_SWEEPER'] !== 'off') {
+      void import('./modules/partner-packages/partner-package.billing.js').then((m) =>
+        m.startPartnerPackageSweeper(15 * 60_000, (e) => logInfo('partner package sweeper failed', { error: e instanceof Error ? e.message : String(e) })),
       );
     }
   });

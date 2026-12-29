@@ -16,7 +16,7 @@ import {
   createDoctorBodySchema,
   listDoctorsQuerySchema,
   patchDoctorBodySchema,
-} from "./schemas";
+} from "./schemas.js";
 
 const BCRYPT_COST = 12;
 const doctorAccountRoles = [UserRole.DOCTOR, UserRole.CUSTOMER, UserRole.AI_TECHNICIAN, UserRole.HEALTH_WORKER];

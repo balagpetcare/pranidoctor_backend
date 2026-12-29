@@ -9,7 +9,18 @@ describe('doctor discovery eligibility', () => {
     expect(discoverableDoctorOffering('cat', ['pet', 'dog'], ['pet', 'cat'])).toBe(false);
   });
   it('maps farm species to their approved practice track', () => {
-    expect(discoverableDoctorOffering('cow', ['cattle_goat'], ['cattle_goat'])).toBe(true);
+    expect(discoverableDoctorOffering('cow', ['cattle_goat'], ['cattle_goat'])).toBe(false);
     expect(discoverableDoctorOffering('hen', ['poultry_duck'], ['cattle_goat'])).toBe(false);
+  });
+  it('rejects legacy group rows but keeps fine-grained mixed rows', () => {
+    // Pure group codes: always rejected.
+    expect(discoverableDoctorOffering('cow', ['cattle_goat'], ['cattle_goat'])).toBe(false);
+    expect(discoverableDoctorOffering('hen', ['poultry_duck'], ['poultry_duck'])).toBe(false);
+    expect(discoverableDoctorOffering('cat', ['pet'], ['pet', 'cat'])).toBe(false);
+    // Generic bird placeholder without a fine-grained member: rejected too.
+    expect(discoverableDoctorOffering('cat', ['pet', 'bird'], ['pet', 'cat'])).toBe(false);
+    // Fine-grained rows keep their group key and stay discoverable.
+    expect(discoverableDoctorOffering('cat', ['pet', 'cat'], ['pet', 'cat'])).toBe(true);
+    expect(discoverableDoctorOffering('dog', ['pet', 'cat'], ['pet', 'cat'])).toBe(false);
   });
 });

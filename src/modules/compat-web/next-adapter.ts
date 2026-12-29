@@ -15,12 +15,33 @@ export function getCompatWebRequest(): globalThis.Request | undefined {
   return compatWebRequestStore.getStore();
 }
 
+const MAX_RAW_BODY_BYTES = 64 * 1024 * 1024;
+
 function readRawBody(req: Request): Promise<Buffer> {
   return new Promise((resolve, reject) => {
     const chunks: Buffer[] = [];
-    req.on('data', (chunk: Buffer) => chunks.push(chunk));
-    req.on('end', () => resolve(Buffer.concat(chunks)));
-    req.on('error', reject);
+    let total = 0;
+    let settled = false;
+    const fail = (error: Error) => {
+      if (settled) return;
+      settled = true;
+      reject(error);
+    };
+    req.on('data', (chunk: Buffer) => {
+      total += chunk.length;
+      if (total > MAX_RAW_BODY_BYTES) {
+        fail(new Error('Request body exceeds 64 MB limit'));
+        return;
+      }
+      chunks.push(chunk);
+    });
+    req.on('end', () => {
+      if (!settled) {
+        settled = true;
+        resolve(Buffer.concat(chunks));
+      }
+    });
+    req.on('error', fail);
   });
 }
 
@@ -51,25 +72,23 @@ export async function expressToWebRequest(req: Request): Promise<globalThis.Requ
     headers,
   };
 
-  const contentType = contentTypeOf(req);
-  if (req.method !== 'GET' && req.method !== 'HEAD') {
-    if (contentType.includes('multipart/form-data')) {
+  const contentType = contentTypeOf(req).toLowerCase();
+  const isJson = contentType.includes('application/json') || contentType.includes('+json');
+  const isUrlEncoded = contentType.includes('application/x-www-form-urlencoded');
+  if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method) && !isJson && !isUrlEncoded) {
+    if (req.body === undefined && req.readable) {
       const raw = await readRawBody(req);
-      if (raw.length > 0) {
-        init.body = raw as unknown as NonNullable<RequestInit['body']>;
-      }
-    } else if (req.body !== undefined) {
-      const body =
-        typeof req.body === 'string'
-          ? req.body
-          : Buffer.isBuffer(req.body)
-            ? req.body
-            : JSON.stringify(req.body);
-      init.body = body as NonNullable<RequestInit['body']>;
-      if (!headers.has('content-type')) {
-        headers.set('content-type', 'application/json');
-      }
+      if (raw.length > 0) init.body = raw as unknown as NonNullable<RequestInit['body']>;
     }
+  } else if (req.method !== 'GET' && req.method !== 'HEAD' && req.body !== undefined) {
+    const body =
+      typeof req.body === 'string'
+        ? req.body
+        : Buffer.isBuffer(req.body)
+          ? req.body
+          : JSON.stringify(req.body);
+    init.body = body as NonNullable<RequestInit['body']>;
+    if (!headers.has('content-type')) headers.set('content-type', 'application/json');
   }
 
   return new globalThis.Request(url, init);

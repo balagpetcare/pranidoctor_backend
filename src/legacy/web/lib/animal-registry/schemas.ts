@@ -91,6 +91,14 @@ export const patchAnimalBodySchema = z
   .refine((b) => !(b.dateOfBirth != null && b.ageMonths != null), {
     message: "Provide only one of dateOfBirth or ageMonths",
     path: ["dateOfBirth"],
+  })
+  .refine((b) => {
+    if (b.dateOfBirth == null) return true;
+    const d = new Date(b.dateOfBirth);
+    return !Number.isNaN(d.getTime()) && d <= new Date();
+  }, {
+    message: "dateOfBirth must be a valid date in the past",
+    path: ["dateOfBirth"],
   });
 
 export const assignAnimalsBodySchema = z

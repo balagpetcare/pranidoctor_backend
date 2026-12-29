@@ -1,55 +1,66 @@
 import { describe, expect, it } from 'vitest';
 
-import { areaLimitsFor, checkAreaSelection, checkProfile, type AreaPick } from './partner-area.rules.js';
+import { areaLimitsFor, checkAreaSelection, checkProfile, DEFAULT_UNION_LIMITS, type AreaPick } from './partner-area.rules.js';
+import { parseUnionLimits } from './partner-coverage-settings.service.js';
 
-const d = (id: string): AreaPick => ({ id, type: 'DISTRICT', parentId: 'div', isActive: true });
-const u = (id: string, parentId: string): AreaPick => ({ id, type: 'UPAZILA', parentId, isActive: true });
-const L = areaLimitsFor('AI_TECHNICIAN'); // 2 districts, 4 upazilas
+const area = (id: string, type: string, parentId: string | null = null): AreaPick => ({ id, type, parentId, isActive: true });
+const unions = (count: number, parentId = 'upazila1') =>
+  Array.from({ length: count }, (_, i) => area(`${parentId}-un${i}`, 'UNION', parentId));
+const ids = (areas: AreaPick[]) => areas.map((a) => a.id);
+const tech = areaLimitsFor('AI_TECHNICIAN', { AI_TECHNICIAN: 3, HEALTH_WORKER: 2 });
 
-describe('checkAreaSelection', () => {
-  it('accepts within limits and dedupes', () => {
-    const r = checkAreaSelection(['d1', 'd1', 'u1'], [d('d1'), u('u1', 'dX')], L);
-    expect(r).toEqual({ ok: true, ids: ['d1', 'u1'] });
+describe('field role coverage', () => {
+  it('accepts unions of one upazila up to the limit and dedupes', () => {
+    const picks = unions(3);
+    expect(checkAreaSelection([...ids(picks), picks[0]!.id], picks, tech, 'AI_TECHNICIAN')).toEqual({ ok: true, ids: ids(picks) });
   });
-  it('rejects too many districts', () => {
-    expect(checkAreaSelection(['d1', 'd2', 'd3'], [d('d1'), d('d2'), d('d3')], L).ok).toBe(false);
+  it('rejects one union more than the limit', () => {
+    const picks = unions(4);
+    expect(checkAreaSelection(ids(picks), picks, tech, 'AI_TECHNICIAN').ok).toBe(false);
   });
-  it('rejects too many upazilas', () => {
-    const ups = [1, 2, 3, 4, 5].map((i) => u(`u${i}`, 'dX'));
-    expect(checkAreaSelection(ups.map((x) => x.id), ups, L).ok).toBe(false);
+  it('rejects unions from two upazilas', () => {
+    const picks = [...unions(1, 'upazila1'), ...unions(1, 'upazila2')];
+    expect(checkAreaSelection(ids(picks), picks, tech, 'AI_TECHNICIAN').ok).toBe(false);
   });
-  it('rejects an upazila inside a selected district', () => {
-    expect(checkAreaSelection(['d1', 'u1'], [d('d1'), u('u1', 'd1')], L).ok).toBe(false);
+  it('rejects a whole district, a whole upazila and a village', () => {
+    for (const type of ['DISTRICT', 'UPAZILA', 'VILLAGE']) {
+      expect(checkAreaSelection(['x'], [area('x', type)], tech, 'HEALTH_WORKER').ok).toBe(false);
+    }
   });
-  it('rejects unknown, inactive and wrong-type areas', () => {
-    expect(checkAreaSelection(['zz'], [], L).ok).toBe(false);
-    expect(checkAreaSelection(['d1'], [{ ...d('d1'), isActive: false }], L).ok).toBe(false);
-    expect(checkAreaSelection(['v1'], [{ id: 'v1', type: 'VILLAGE', parentId: null, isActive: true }], L).ok).toBe(false);
+  it('rejects unknown and inactive areas', () => {
+    expect(checkAreaSelection(['zz'], [], tech, 'AI_TECHNICIAN').ok).toBe(false);
+    const inactive = { ...unions(1)[0]!, isActive: false };
+    expect(checkAreaSelection([inactive.id], [inactive], tech, 'AI_TECHNICIAN').ok).toBe(false);
   });
-  it('allows an empty selection', () => {
-    expect(checkAreaSelection([], [], L)).toEqual({ ok: true, ids: [] });
+  it('allows clearing the coverage', () => {
+    expect(checkAreaSelection([], [], tech, 'AI_TECHNICIAN')).toEqual({ ok: true, ids: [] });
   });
-
-  it('restricts doctors to districts', () => {
-    expect(checkAreaSelection(['d1'], [d('d1')], areaLimitsFor('DOCTOR'), 'DOCTOR').ok).toBe(true);
-    expect(checkAreaSelection(['u1'], [u('u1', 'd1')], areaLimitsFor('DOCTOR'), 'DOCTOR').ok).toBe(false);
-  });
-  it('allows unions for field roles and rejects ancestor overlap', () => {
-    const union = { id: 'un1', type: 'UNION', parentId: 'u1', isActive: true };
-    expect(checkAreaSelection(['un1'], [union], L, 'AI_TECHNICIAN').ok).toBe(true);
-    expect(checkAreaSelection(['d1', 'un1'], [d('d1'), union], L, 'HEALTH_WORKER', [u('u1', 'd1')]).ok).toBe(false);
-    expect(checkAreaSelection(['u1', 'un1'], [u('u1', 'd1'), union], L, 'AI_TECHNICIAN').ok).toBe(false);
-  });
-  it('counts unions and upazilas against the same field limit', () => {
-    const unions = [1, 2, 3, 4].map(i => ({ id: 'un' + i, type: 'UNION', parentId: 'other', isActive: true }));
-    expect(checkAreaSelection([...unions.map(x => x.id), 'u1'], [...unions, u('u1', 'd1')], L, 'AI_TECHNICIAN').ok).toBe(false);
+  it('tells older apps the union limit through `upazilas`, and that districts are closed', () => {
+    expect(tech).toEqual({ districts: 0, upazilas: 3, unions: 3 });
   });
 });
 
-describe('limits and profile', () => {
-  it('doctor limits exceed AI technician limits', () => {
-    expect(areaLimitsFor('DOCTOR').districts).toBeGreaterThan(L.districts);
+describe('doctor coverage', () => {
+  const limits = areaLimitsFor('DOCTOR');
+  it('accepts districts only', () => {
+    expect(checkAreaSelection(['d1'], [area('d1', 'DISTRICT')], limits, 'DOCTOR').ok).toBe(true);
+    expect(checkAreaSelection(['u1'], [area('u1', 'UPAZILA', 'd1')], limits, 'DOCTOR').ok).toBe(false);
   });
+  it('rejects too many districts', () => {
+    const picks = Array.from({ length: limits.districts + 1 }, (_, i) => area(`d${i}`, 'DISTRICT'));
+    expect(checkAreaSelection(ids(picks), picks, limits, 'DOCTOR').ok).toBe(false);
+  });
+});
+
+describe('union limit setting', () => {
+  it('falls back to the default for a missing or impossible value', () => {
+    expect(parseUnionLimits(null)).toEqual(DEFAULT_UNION_LIMITS);
+    expect(parseUnionLimits({ AI_TECHNICIAN: 0, HEALTH_WORKER: 2.5 })).toEqual(DEFAULT_UNION_LIMITS);
+    expect(parseUnionLimits({ AI_TECHNICIAN: 9 })).toEqual({ ...DEFAULT_UNION_LIMITS, AI_TECHNICIAN: 9 });
+  });
+});
+
+describe('profile', () => {
   it('validates profile fields', () => {
     expect(checkProfile({ displayName: 'ড', bio: null }).ok).toBe(false);
     expect(checkProfile({ displayName: 'ডা. করিম', experienceYears: 8 }).ok).toBe(true);

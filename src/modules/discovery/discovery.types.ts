@@ -18,6 +18,20 @@ export type HubCategoryKey = (typeof HUB_CATEGORY_KEYS)[number];
 export const PROVIDER_SORTS = ['recommended', 'rating', 'fee_low', 'experience'] as const;
 export type ProviderSort = (typeof PROVIDER_SORTS)[number];
 
+export const SEARCH_SORTS = [
+  'recommended',
+  'distance',
+  'rating',
+  'experience',
+  'fee_low',
+  'fee_high',
+  'name',
+] as const;
+export type SearchSort = (typeof SEARCH_SORTS)[number];
+
+/** 30 km is the product minimum for a distance limit. No radius means the whole country. */
+export const SEARCH_RADII_KM = [30, 50, 100] as const;
+
 /** How closely a provider's coverage matches the user's area. */
 export type AreaMatch = 'EXACT' | 'NEAR' | 'DISTRICT' | 'REGION';
 
@@ -66,6 +80,14 @@ export interface ProviderCard {
   tags: string[];
 }
 
+export interface NearbyProviderCard extends ProviderCard {
+  distanceKm: number;
+  distanceBandKm: number;
+  mapLat: number;
+  mapLng: number;
+}
+
+
 export interface ProviderServiceDto {
   id: string;
   title: string;
@@ -100,6 +122,7 @@ export interface HubResult {
 }
 
 export interface ProviderListResult {
+  nearby?: boolean;
   items: ProviderCard[];
   page: number;
   limit: number;

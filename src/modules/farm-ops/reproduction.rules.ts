@@ -1,4 +1,4 @@
-export const REPRO_EVENTS = ['INSEMINATED', 'PREGNANCY_CONFIRMED', 'PREGNANCY_LOST', 'CALVED', 'MILKING_STARTED', 'DRY_OFF'] as const;
+export const REPRO_EVENTS = ['HEAT', 'INSEMINATED', 'PREGNANCY_CONFIRMED', 'PREGNANCY_LOST', 'CALVED', 'MILKING_STARTED', 'DRY_OFF'] as const;
 export type ReproEvent = (typeof REPRO_EVENTS)[number];
 export type ReproFact = { event: ReproEvent; date: string; conceptionDate?: string | undefined };
 
@@ -7,14 +7,19 @@ export function reproductiveState(events: readonly ReproFact[]) {
   let pregnant: boolean | null = null;
   let lactating: boolean | null = null;
   let conceptionDate: string | null = null;
+  let lastInseminationDate: string | null = null;
+  let lastHeatDate: string | null = null;
+  let calved = false;
   for (const e of events) {
+    if (e.event === 'INSEMINATED') lastInseminationDate = e.date;
+    if (e.event === 'HEAT') lastHeatDate = e.date;
     if (e.event === 'PREGNANCY_CONFIRMED') { pregnant = true; conceptionDate = e.conceptionDate ?? null; }
     if (e.event === 'PREGNANCY_LOST') { pregnant = false; conceptionDate = null; }
-    if (e.event === 'CALVED') { pregnant = false; conceptionDate = null; lactating = true; }
+    if (e.event === 'CALVED') { pregnant = false; conceptionDate = null; lactating = true; calved = true; lastInseminationDate = null; }
     if (e.event === 'MILKING_STARTED') lactating = true;
     if (e.event === 'DRY_OFF') lactating = false;
   }
-  return { pregnant, lactating, conceptionDate };
+  return { pregnant, lactating, conceptionDate, lastInseminationDate, lastHeatDate, calved };
 }
 
 export function validReproDate(value: string, today: string): boolean {

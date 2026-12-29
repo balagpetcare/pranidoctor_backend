@@ -56,7 +56,8 @@ export type AuditAction =
   | 'DATA_DELETE'
   | 'PERMISSION_GRANT'
   | 'PERMISSION_REVOKE'
-  | 'SYSTEM_CONFIG_CHANGE';
+  | 'SYSTEM_CONFIG_CHANGE'
+  | 'OFFERING_FEE_CHANGE';
 
 export type AuditSeverity = 'INFO' | 'WARNING' | 'CRITICAL';
 

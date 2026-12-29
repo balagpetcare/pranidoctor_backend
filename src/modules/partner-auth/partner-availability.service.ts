@@ -81,7 +81,7 @@ export async function getAvailability(userId: string): Promise<AvailabilityResul
       canDoEmergency: pres?.canDoEmergency ?? false,
       busyWithEmergency: pres?.busyWithEmergency ?? false,
       offlineOptionsMin: pres?.offlineOptionsMin ?? [30, 60, 120, 0],
-      heartbeatIntervalSec: pres?.heartbeatIntervalSec ?? 40,
+      heartbeatIntervalSec: pres?.heartbeatIntervalSec ?? 25,
     },
   };
 }

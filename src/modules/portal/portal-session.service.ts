@@ -47,12 +47,13 @@ export const hashSid = (sid: string): string => createHash('sha256').update(sid)
 const TOUCH_EVERY_MS = 60_000;
 
 export async function createPortalSession(
-  input: { userId: string; organizationId: string | null; request?: Request },
+  input: { userId: string; organizationId: string | null; request?: Request; maxAgeSeconds?: number },
   db: SessionDb = defaultDb(),
 ): Promise<{ sid: string; expiresAt: Date }> {
   const sid = randomBytes(32).toString('base64url');
   const ctx = authRequestContext(input.request);
-  const expiresAt = new Date(Date.now() + PORTAL_SESSION_MAX_AGE * 1000);
+  // `maxAgeSeconds` exists for admin-assisted sessions, which must never outlive the takeover grant that created them.
+  const expiresAt = new Date(Date.now() + (input.maxAgeSeconds ?? PORTAL_SESSION_MAX_AGE) * 1000);
   await db.userSession.create({
     data: {
       userId: input.userId,
@@ -103,6 +104,27 @@ export async function revokePortalSession(sid: string | undefined, reason: strin
     data: revokedData(reason, now),
   });
   if (r.count > 0) audit(null, reason, r.count);
+  return r.count > 0;
+}
+
+/**
+ * Revoke one session by the hash of its sid.
+ *
+ * Admin-assisted sessions keep only `sha256(sid)` on the takeover grant (the raw sid was never stored), so ending a
+ * takeover needs this rather than `revokePortalSession`.
+ */
+export async function revokePortalSessionBySidHash(
+  sidHash: string,
+  reason: string,
+  userId: string,
+  db: SessionDb = defaultDb(),
+  now: Date = new Date(),
+): Promise<boolean> {
+  const r = await db.userSession.updateMany({
+    where: { sidHash, channel: AuthChannel.ORG_PORTAL, status: SessionStatus.ACTIVE },
+    data: revokedData(reason, now),
+  });
+  if (r.count > 0) audit(userId, reason, r.count);
   return r.count > 0;
 }
 

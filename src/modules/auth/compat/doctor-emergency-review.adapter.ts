@@ -3,11 +3,11 @@ import { requirePartnerUser } from '../../partner-auth/partner-guard.js';
 import { requireAdminApiActor } from '../../../legacy/web/lib/admin-auth/api-guard.js';
 import { jsonError, jsonOk } from '../../../legacy/web/lib/api-response.js';
 import { getPrisma } from '../../../shared/database/prisma.js';
-import { EMERGENCY_SCOPES } from '../../service-flow/doctor-emergency-review.rules.js';
+import { ALL_EMERGENCY_SCOPES, EMERGENCY_SCOPES } from '../../service-flow/doctor-emergency-review.rules.js';
 import { decideEmergencyReview, emergencyMinimum, emergencyReviewView, EmergencyReviewError,
   saveEmergencyMinimum, submitEmergencyReview } from '../../service-flow/doctor-emergency-review.service.js';
 
-const scopes = z.array(z.enum(EMERGENCY_SCOPES)).max(EMERGENCY_SCOPES.length);
+const scopes = z.array(z.enum(ALL_EMERGENCY_SCOPES)).max(ALL_EMERGENCY_SCOPES.length);
 const application = z.object({ scopes, note: z.string().trim().min(20).max(2000) }).strict();
 const decision = z.object({ action: z.enum(['APPROVE', 'CHANGES_REQUESTED', 'REJECT']),
   scopes, note: z.string().trim().min(8).max(2000) }).strict();

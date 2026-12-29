@@ -1,2 +1,2 @@
-import { handleSemenBullSubmit } from '@auth/compat/portal-semen-company.adapter.js';
-export { handleSemenBullSubmit as POST };
+import { handleSemenBullList, handleSemenBullSubmit } from '@auth/compat/portal-semen-portal.adapter.js';
+export { handleSemenBullList as GET, handleSemenBullSubmit as POST };
