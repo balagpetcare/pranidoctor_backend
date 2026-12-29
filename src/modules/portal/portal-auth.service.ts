@@ -10,6 +10,7 @@ import { AUTH_CHANNELS } from '../auth/identity-core.js';
 import { sendPartnerMail } from '../partner-auth/partner-mailer.js';
 
 import { pickLiveMembership } from './portal-membership.js';
+import { recordPortalOtpDevSend } from './portal-otp-dev-log.js';
 import { effectivePermissions, type PortalPermission } from './portal-permissions.js';
 import { createPortalSession, revokePortalSession, revokePortalSessionsForUser } from './portal-session.service.js';
 import {
@@ -41,6 +42,10 @@ export type PortalActor = {
     catalogCompanyId: string | null;
     semenProviderId: string | null;
     featureFlags: unknown;
+    /** Super-admin ceiling; empty means "no ceiling". */
+    permissionCeiling: string[];
+    /** Modules the super admin switched off. A module with no row is enabled, so this list is normally empty. */
+    disabledModules: import('../../generated/prisma/index.js').OrganizationModule[];
   };
   memberId: string;
   orgRole: import('../../generated/prisma/index.js').OrgMemberRole;
@@ -82,12 +87,13 @@ async function issueChallenge(
   }
   const code = generateOtp();
   const ctx = authRequestContext(request);
+  const expiresAt = new Date(Date.now() + OTP_TTL_MS);
   await prisma.orgLoginChallenge.create({
     data: {
       userId,
       purpose,
       codeHash: hashOtp(userId, code),
-      expiresAt: new Date(Date.now() + OTP_TTL_MS),
+      expiresAt,
       ipAddress: ctx.ipAddress ?? null,
     },
   });
@@ -96,6 +102,14 @@ async function issueChallenge(
     subject: 'Prani Doctor Portal — verification code',
     text: `Your verification code is ${code}. It expires in 10 minutes.`,
     html: `<p>Your Prani Doctor Portal verification code is <b style="font-size:20px;letter-spacing:3px">${code}</b>.</p><p>It expires in 10 minutes. If you did not request it, ignore this email.</p>`,
+  });
+  recordPortalOtpDevSend({
+    email,
+    purpose,
+    plainCode: code,
+    expiresAt,
+    mailOk: mail.ok,
+    ipAddress: ctx.ipAddress ?? null,
   });
   recordAuthAuditFireAndForget({
     action: AuthAuditAction.ORG_STEP_UP_SENT,
@@ -251,7 +265,16 @@ export class PortalAuthService {
     if (session.stage !== 'active') return null;
     const user = await getPrisma().user.findUnique({
       where: { id: session.sub },
-      include: { organizationMemberships: { where: { isActive: true }, include: { organization: true } } },
+      include: {
+        organizationMemberships: {
+          where: { isActive: true },
+          include: {
+            organization: {
+              include: { moduleFlags: { where: { enabled: false }, select: { module: true } } },
+            },
+          },
+        },
+      },
     });
     if (!user || user.role !== UserRole.ORG_USER || user.status !== UserStatus.ACTIVE) return null;
     const m = pickLiveMembership(user.organizationMemberships, preferredOrgId);
@@ -270,6 +293,8 @@ export class PortalAuthService {
         catalogCompanyId: o.catalogCompanyId,
         semenProviderId: o.semenProviderId,
         featureFlags: o.featureFlags,
+        permissionCeiling: o.permissionCeiling,
+        disabledModules: o.moduleFlags.map((f) => f.module),
       },
       memberId: m.id,
       orgRole: m.orgRole,
@@ -278,6 +303,7 @@ export class PortalAuthService {
         orgRole: m.orgRole,
         extraPermissions: m.extraPermissions,
         deniedPermissions: m.deniedPermissions,
+        ceiling: o.permissionCeiling,
       }),
     };
   }

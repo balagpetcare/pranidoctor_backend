@@ -78,6 +78,8 @@ export interface FeedStore {
   /** The ACTIVE (vet-approved) coefficient set, or null when none has been activated yet. */
   getActiveCoefficients(): Promise<RequirementCoefficients | null>;
   listIngredientRecords(): Promise<FeedIngredientRecord[]>;
+  /** Every published catalogue row — evidence-marked or not — for screens that only want to list and price what people actually feed. Optional so simple stores (tests) need not implement it. */
+  listCatalogueRecords?(): Promise<FeedIngredientRecord[]>;
   /** Supplier COA / batch analyses of the given ingredients (ACTIVE only). Optional so simple stores (tests) need not implement it. */
   listIngredientSpecs?(codes?: string[]): Promise<IngredientSpec[]>;
   listMainPrices(regionKey?: string): Promise<MainPrice[]>;

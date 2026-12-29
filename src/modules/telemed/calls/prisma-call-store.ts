@@ -22,6 +22,7 @@ type CallRow = {
   joinedUserIds: string[];
   ringStartedAt: Date;
   activeAt: Date | null;
+  lastHeartbeatAt: Date | null;
   endedAt: Date | null;
   durationSeconds: number | null;
   version: number;
@@ -41,6 +42,7 @@ function toRecord(r: CallRow): CallRecord {
     joinedUserIds: r.joinedUserIds,
     ringStartedAt: r.ringStartedAt,
     activeAt: r.activeAt,
+    lastHeartbeatAt: r.lastHeartbeatAt,
     endedAt: r.endedAt,
     durationSeconds: r.durationSeconds,
     version: r.version,
@@ -90,6 +92,7 @@ export class PrismaCallStore implements CallStore {
       data: {
         id: call.id,
         ...scalars(call),
+        lastHeartbeatAt: call.lastHeartbeatAt,
         events: { create: eventRows(call.events, 0) },
       },
     });
@@ -100,12 +103,16 @@ export class PrismaCallStore implements CallStore {
     return row ? toRecord(row) : null;
   }
 
-  async update(call: CallRecord, expectedVersion: number) {
+  async update(call: CallRecord, expectedVersion: number, heartbeatBefore?: Date) {
     const prisma = getPrisma();
     await prisma.$transaction(async (tx) => {
       const stored = await tx.telemedVideoCallEvent.count({ where: { callId: call.id } });
       const res = await tx.telemedVideoCall.updateMany({
-        where: { id: call.id, version: expectedVersion },
+        where: {
+          id: call.id,
+          version: expectedVersion,
+          ...(heartbeatBefore ? { OR: [{ lastHeartbeatAt: null }, { lastHeartbeatAt: { lte: heartbeatBefore } }] } : {}),
+        },
         data: scalars(call),
       });
       if (res.count !== 1) throw new CallError('CONFLICT', 'Call changed concurrently');
@@ -118,9 +125,29 @@ export class PrismaCallStore implements CallStore {
     });
   }
 
+  async touchHeartbeat(id: string, at: Date) {
+    await getPrisma().telemedVideoCall.updateMany({
+      where: {
+        id,
+        status: { in: ['ACCEPTED', 'ACTIVE'] },
+        OR: [{ lastHeartbeatAt: null }, { lastHeartbeatAt: { lt: at } }],
+      },
+      data: { lastHeartbeatAt: at },
+    });
+  }
+
   async findOpenForConsultation(consultationId: string) {
     const row = await getPrisma().telemedVideoCall.findFirst({
       where: { consultationId, status: { in: OPEN_STATUSES } },
+      include: INCLUDE,
+      orderBy: { ringStartedAt: 'desc' },
+    });
+    return row ? toRecord(row) : null;
+  }
+
+  async findOpenForDoctor(doctorUserId: string, excludeConsultationId: string) {
+    const row = await getPrisma().telemedVideoCall.findFirst({
+      where: { doctorUserId, consultationId: { not: excludeConsultationId }, status: { in: OPEN_STATUSES } },
       include: INCLUDE,
       orderBy: { ringStartedAt: 'desc' },
     });

@@ -14,6 +14,7 @@ import { requirePartnerUser } from '../../partner-auth/partner-guard.js';
 import { readCallConfig } from '../../partner-auth/partner-call.service.js';
 import { CallService } from './call-service.js';
 import { PrismaCallStore } from './prisma-call-store.js';
+import { freeZoneCallGuard } from '../../free-zone/live/live.telemed.js';
 import { createCallRouter, devAuthUserId, InMemoryConsultationLookup } from './calls.routes.js';
 import {
   CompositeConsultationLookup,
@@ -25,6 +26,7 @@ import { EpsGatewayAdapter, FakeGatewayAdapter, type PaymentGatewayAdapter } fro
 import { EpsGateway, readEpsConfig } from '../payments/eps-gateway.js';
 import { WalletTopUpService } from '../payments/wallet-topup.js';
 import { PrismaAnimalDirectory, PrismaDoctorDirectory, WalletRefundPort, readResponseWindowSeconds } from '../consultation/instant-adapters.js';
+import { resolveCallTokenTtlSeconds, TELEMED_BOUNDS } from '../config/telemed-settings.js';
 import { PrismaInstantStore } from '../consultation/prisma-instant-store.js';
 import { InstantConsultationService } from '../consultation/instant-service.js';
 import { createInstantRouter } from '../consultation/instant.routes.js';
@@ -33,6 +35,7 @@ import { chatMaySend } from '../chat/chat-follow-up-policy.js';
 import { createConsultationReviewRouter } from '../chat/consultation-review.routes.js';
 import { createSessionInboxRouter } from '../chat/session-inbox.routes.js';
 import { createDirectRouter, DirectConsultationLookup } from '../chat/direct-threads.js';
+import { unreadByConsultation } from '../chat/unread.js';
 import { createAppointmentsRouter } from '../appointments/appointments.routes.js';
 import { sweepAppointmentAlerts } from '../appointments/appointment-alerts.js';
 import { reconcileScheduledPayments } from '../appointments/payment-reconciliation.js';
@@ -325,9 +328,11 @@ export function createTelemedRouter(): Router | null {
       if (await shouldSuppressChatPush(to, m.senderUserId)) return;
       // Keep consultation content and participant names off the lock screen.
       const body = 'নতুন বার্তা এসেছে। দেখতে অ্যাপ খুলুন।';
+      // The message id and type let a tap open the question form or the prescription itself instead
+      // of only the conversation it arrived in.
       await sendChatPushToUser(
         to,
-        { title: 'প্রাণী ডাক্তার', body, data: { type: 'chat_message', conversationId: c.id, consultationId: c.consultationId } },
+        { title: 'প্রাণী ডাক্তার', body, data: { type: 'chat_message', conversationId: c.id, consultationId: c.consultationId, messageId: m.id, messageType: m.type } },
         `chat_${c.id}`,
       );
     },
@@ -378,6 +383,10 @@ export function createTelemedRouter(): Router | null {
           startedAt: call.ringStartedAt,
           durationSeconds: call.durationSeconds,
         });
+        await getPrisma().providerPresence.updateMany({
+          where: { activeEmergencyRequestId: `telemed:${call.consultationId}` },
+          data: { activeEmergencyRequestId: null },
+        });
       },
       async (call) => {
         const callee = call.initiatedByUserId === call.patientUserId ? call.doctorUserId : call.patientUserId;
@@ -403,7 +412,10 @@ export function createTelemedRouter(): Router | null {
       },
     );
     // A call nobody has looked at for this long (both apps gone) is closed so it cannot block new calls.
-    const staleCallSeconds = Number(process.env.TELEMED_CALL_STALE_SECONDS ?? 40);
+    const configuredStaleSeconds = Number(process.env.TELEMED_CALL_STALE_SECONDS ?? 300);
+    const staleCallSeconds = Number.isFinite(configuredStaleSeconds) && configuredStaleSeconds > 0
+      ? configuredStaleSeconds : 300;
+
     const sweep = setInterval(() => {
       service.sweepRinging(ringTimeout).catch(() => undefined);
       service.sweepStale(staleCallSeconds).catch(() => undefined);
@@ -411,10 +423,15 @@ export function createTelemedRouter(): Router | null {
     sweep.unref();
     const callRouter = createCallRouter({
       callService: service,
-      consultations,
+      // FREE ZONE LIVE BEGIN: a pending Free Zone treatment is text only (no new calls).
+      consultations: freeZoneCallGuard(consultations),
+      // FREE ZONE LIVE END
       authUserId,
       livekit: cfg,
-      tokenTtlSeconds: 120,
+      tokenTtlSeconds: async () => {
+        const row = await getPrisma().setting.findUnique({ where: { key: 'telemed.callTokenTtlSeconds' } });
+        try { return resolveCallTokenTtlSeconds(row?.valueJson); } catch { return TELEMED_BOUNDS.callTokenTtlSeconds.default; }
+      },
       displayName: (userId) => `user_${userId.slice(-6)}`,
       peers: async (userIds) => {
         const [names, avatars] = await Promise.all([directory.names(userIds), directory.avatars(userIds)]);
@@ -494,6 +511,8 @@ export function createTelemedRouter(): Router | null {
       topUps,
       authUserId,
       peerNames: (ids) => directory.names(ids),
+      peerAvatars: (ids) => directory.avatars(ids),
+      unread: (userId, ids) => unreadByConsultation(userId, ids),
       doctorProfileIds: (ids) => directory.doctorProfileIds(ids),
       debugAwaitingCount: () => getPrisma().telemedConsultation.count({ where: { status: 'AWAITING_DOCTOR', respondBy: { gt: new Date() } } }),
       resolveDoctorUserId: async (profileId) =>

@@ -1,7 +1,7 @@
 import { Prisma, RequestPriority, ServiceRequestEventType, ServiceRequestStatus, ServiceRequestType, UserRole } from '../../generated/prisma/index.js';
 import { getPrisma } from '../../shared/database/prisma.js';
 import { appendTimelineEvent } from '../timeline/timeline.service.js';
-import { isEmergencyMode, isRemoteMode, normalizeMode, type DeliveryMode } from '../partner-auth/service-modes.rules.js';
+import { isEmergencyMode, needsServiceArea, normalizeMode, type DeliveryMode } from '../partner-auth/service-modes.rules.js';
 
 import { validLatLng } from './geo.rules.js';
 import { offeringDeliveryAllowed } from './offering-delivery.service.js';
@@ -11,12 +11,16 @@ import {
   BOOKING_SPECIES, canTreat, confirmDeadline, confirmMinutesFor, offeringCoversSpecies, prepayPlan, prepayRuleFor,
   speciesGroup, UNPAID_HOLD_MINUTES, type PaymentPolicy, type PolicyMode, type PrepayPlan,
 } from './policy.rules.js';
+import { HOME_PLAN_DAYS } from './home-visit-plan.rules.js';
+import { homeWindows } from './home-visit-plan.service.js';
+import { offeringFee, type BookingTiming } from './offering-price.rules.js';
 import { doctorWithinRadius } from './doctor-home-coverage.js';
 import { allowedSpeciesOf, coversCustomer, customerAreaChain, presenceOf, providerRefOf, type ProviderRef } from './provider.service.js';
 import { fail, ok, type FlowResult } from './result.js';
 import { checkSlot, generateSlots, type Busy, type Slot } from './schedule.rules.js';
 import { getPolicy } from './settings.service.js';
 import { checkDoctorEmergency } from './doctor-emergency-review.service.js';
+import { bookedVisits, overlaps } from './booked-visits.js';
 import { bnDigits, formatSlotBn } from './sms.rules.js';
 
 export type CustomerCtx = { userId: string; customerProfileId: string };
@@ -40,10 +44,10 @@ export type BookingInput = {
   payChoice?: 'ONLINE' | 'CASH' | undefined;
   /** Online consultation this home visit follows. */
   parentRequestId?: string | null | undefined;
+  metadata?: Record<string, unknown> | undefined;
 };
 
 const dec = (n: number): Prisma.Decimal => new Prisma.Decimal((Math.round(n * 100) / 100).toFixed(2));
-const ACTIVE_STATUSES: ServiceRequestStatus[] = ['PENDING', 'ACCEPTED', 'ASSIGNED', 'IN_PROGRESS'];
 
 export function policyModeOf(mode: DeliveryMode): PolicyMode {
   const m = normalizeMode(mode);
@@ -72,22 +76,18 @@ const requestInclude = {
 type RequestRow = Prisma.ServiceRequestGetPayload<{ include: typeof requestInclude }>;
 
 /** Provider's already-booked time between two instants (unpaid holds count until they expire). */
-export async function busyOf(ref: Pick<ProviderRef, 'kind' | 'providerId'>, from: Date, to: Date, slotMinutes: number): Promise<Busy[]> {
-  const rows = await getPrisma().serviceRequest.findMany({
-    where: {
-      status: { in: ACTIVE_STATUSES },
-      scheduledStart: { not: null, gte: new Date(from.getTime() - 86_400_000), lt: to },
-      OR: [
-        ref.kind === 'DOCTOR' ? { assignedDoctorId: ref.providerId } : { assignedTechnicianId: ref.providerId },
-        { offering: { providerId: ref.providerId, kind: ref.kind } },
-      ],
-    },
+export async function busyOf(ref: Pick<ProviderRef, 'kind' | 'providerId'> & { userId?: string }, from: Date, to: Date, slotMinutes: number, db: Prisma.TransactionClient = getPrisma()): Promise<Busy[]> {
+  const visits = await bookedVisits(db, ref, from, to, slotMinutes);
+  // A doctor on a scheduled video consultation cannot be visiting a farm.
+  const calls = ref.kind === 'DOCTOR' && ref.userId ? await db.telemedConsultation.findMany({
+    where: { doctorUserId: ref.userId, mode: 'SCHEDULED', status: { in: ['PENDING_PAYMENT', 'SCHEDULED', 'IN_PROGRESS'] },
+      scheduledStart: { gte: new Date(from.getTime() - 86_400_000), lt: to } },
     select: { scheduledStart: true, scheduledEnd: true },
-  });
-  return rows.map((r) => ({
+  }) : [];
+  return [...visits, ...calls.map((r) => ({
     start: r.scheduledStart!,
     end: r.scheduledEnd ?? new Date(r.scheduledStart!.getTime() + slotMinutes * 60_000),
-  }));
+  }))];
 }
 
 async function windowsOf(userId: string): Promise<{ weekday: number; startMinute: number; endMinute: number }[]> {
@@ -95,6 +95,12 @@ async function windowsOf(userId: string): Promise<{ weekday: number; startMinute
     where: { userId },
     select: { weekday: true, startMinute: true, endMinute: true },
   });
+}
+
+/** Weekly hours, or the dated plan of a doctor who made one for home visits. */
+async function timesOf(ref: ProviderRef, mode: DeliveryMode, areaIds: readonly string[] | null, horizonDays: number, now: Date) {
+  const dated = ref.kind === 'DOCTOR' && mode === 'HOME_VISIT' ? await homeWindows(ref.providerId, areaIds, now) : null;
+  return { windows: dated ? [] : await windowsOf(ref.userId), dated, days: dated ? HOME_PLAN_DAYS : horizonDays };
 }
 
 async function loadOffering(offeringId: string) {
@@ -108,21 +114,25 @@ async function loadOffering(offeringId: string) {
 export type SlotsView = { slots: Slot[]; lengthMinutes: number; timingOptions: ('INSTANT' | 'SCHEDULED')[] };
 
 /** Bookable times of a gig for the customer's picker. */
-export async function listSlots(offeringId: string, now = new Date()): Promise<FlowResult<SlotsView>> {
+export async function listSlots(
+  offeringId: string, now = new Date(), customer: { areaId?: string | null; villageId?: string | null } = {},
+): Promise<FlowResult<SlotsView>> {
   const off = await loadOffering(offeringId);
   if (!off) return fail(404, 'NOT_FOUND', 'এই সেবাটি আর পাওয়া যাচ্ছে না।');
   const ref = await providerRefOf(off.kind, off.providerId);
   if (!ref || !ref.active) return fail(409, 'PROVIDER_UNAVAILABLE', 'এই সেবাদাতা এখন সেবা দিচ্ছেন না।');
   const policy = await getPolicy();
   const length = off.durationMinutes && off.durationMinutes > 0 ? off.durationMinutes : policy.slotMinutes;
-  const windows = await windowsOf(ref.userId);
-  const end = new Date(now.getTime() + (policy.bookingHorizonDays + 1) * 86_400_000);
+  const areaIds = customer.areaId || customer.villageId ? await customerAreaChain(customer) : null;
+  const { windows, dated, days } = await timesOf(ref, normalizeMode(off.mode as DeliveryMode), areaIds, policy.bookingHorizonDays, now);
+  const end = new Date(now.getTime() + (days + 1) * 86_400_000);
   const busy = await busyOf(ref, now, end, length);
   const slots = generateSlots({
-    windows, now, days: policy.bookingHorizonDays, stepMinutes: policy.slotMinutes,
+    windows, dated, now, days, stepMinutes: policy.slotMinutes,
     lengthMinutes: length, busy, minLeadMinutes: policy.minLeadMinutes,
   });
-  const modes = off.bookingModes.length > 0 ? off.bookingModes : ['INSTANT', 'SCHEDULED'];
+  // Only online consultations can be instant; home and clinic visits always need a time.
+  const modes = off.mode !== 'ONLINE_CONSULTATION' ? ['SCHEDULED'] : off.bookingModes.length > 0 ? off.bookingModes : ['INSTANT', 'SCHEDULED'];
   return ok({
     slots,
     lengthMinutes: length,
@@ -141,14 +151,14 @@ export type QuoteView = {
   mustPayFirst: boolean;
 };
 
-export async function quote(offeringId: string, species: string, choice: 'ONLINE' | 'CASH' = 'ONLINE'): Promise<FlowResult<QuoteView>> {
+export async function quote(offeringId: string, species: string, choice: 'ONLINE' | 'CASH' = 'ONLINE', timing: BookingTiming = 'SCHEDULED'): Promise<FlowResult<QuoteView>> {
   if (!(BOOKING_SPECIES as readonly string[]).includes(species)) return fail(422, 'INVALID_SPECIES', 'প্রাণীর ধরন সঠিক নয়।');
   const off = await loadOffering(offeringId);
   if (!off) return fail(404, 'NOT_FOUND', 'এই সেবাটি আর পাওয়া যাচ্ছে না।');
   const policy = await getPolicy();
   const mode = normalizeMode(off.mode as DeliveryMode);
   const rule = prepayRuleFor(policy, policyModeOf(mode), species);
-  const total = Number(off.priceBdt);
+  const total = Number(offeringFee(off, timing));
   const plan = prepayPlan(rule, total, choice);
   return ok({
     mode, totalBdt: total, rule: rule.type, percent: rule.type === 'PERCENT' ? rule.percent : null,
@@ -171,6 +181,8 @@ export type BookingView = {
   scheduledEnd: string | null;
   confirmDeadlineAt: string | null;
   secondsLeft: number | null;
+  /** Clinic services only: where the patient goes. */
+  clinicAddress: string | null;
   serviceLat: number | null;
   serviceLng: number | null;
   homeVisitRecommended: boolean;
@@ -208,6 +220,7 @@ export async function viewOf(row: RequestRow, now = new Date(), opts: { otp?: st
       row.confirmDeadlineAt && row.status === 'PENDING'
         ? Math.max(0, Math.round((row.confirmDeadlineAt.getTime() - now.getTime()) / 1000))
         : null,
+    clinicAddress: row.deliveryMode === 'CLINIC_VISIT' ? row.locationText : null,
     serviceLat: row.serviceLat,
     serviceLng: row.serviceLng,
     homeVisitRecommended: recommended > 0,
@@ -237,14 +250,21 @@ export async function placeBooking(
   const off = await loadOffering(input.offeringId);
   if (!off) return fail(404, 'NOT_FOUND', 'এই সেবাটি আর পাওয়া যাচ্ছে না।');
   const mode = normalizeMode(off.mode as DeliveryMode);
-  if (mode === 'CLINIC_VISIT') return fail(422, 'MODE_RETIRED', 'এই ধরনের সেবা আর চালু নেই।');
+  const clinic = mode === 'CLINIC_VISIT';
   const emergency = isEmergencyMode(mode);
-  const remote = isRemoteMode(mode);
 
   const ref = await providerRefOf(off.kind, off.providerId);
   if (!ref || !ref.active) return fail(409, 'PROVIDER_UNAVAILABLE', 'এই সেবাদাতা এখন সেবা দিচ্ছেন না।');
   if (ref.kind === 'HEALTH_WORKER') return fail(422, 'PROVIDER_KIND_UNSUPPORTED', 'এই ধরনের সেবাদাতার বুকিং এখনো চালু হয়নি।');
   if (ref.userId === customer.userId) return fail(422, 'SELF_BOOKING', 'নিজের সেবা নিজে বুক করা যাবে না।');
+
+  // The patient comes to the doctor, so the booking carries the chamber's address.
+  let clinicPlace: string | null = null;
+  if (clinic) {
+    const d = await prisma.doctorProfile.findUnique({ where: { id: ref.providerId }, select: { clinicName: true, clinicAddress: true } });
+    if (!d?.clinicAddress) return fail(409, 'CLINIC_ADDRESS_MISSING', 'ডাক্তার এখনো চেম্বারের ঠিকানা দেননি।');
+    clinicPlace = [d.clinicName, d.clinicAddress].filter(Boolean).join(', ');
+  }
 
   let animal: { id: string } | null = null;
   if (input.animalId) {
@@ -255,9 +275,10 @@ export async function placeBooking(
     if (!animal) return fail(404, 'NOT_FOUND', 'প্রাণীটি পাওয়া যায়নি।');
   }
 
-  // Species: the gig must target it and the provider must be approved for it.
+  if (off.kind !== 'DOCTOR') return fail(422, 'PROVIDER_KIND_UNSUPPORTED', 'এই ধরনের সেবাদাতার বুকিং এখনো চালু হয়নি।');
+  // Species must match the selected doctor offering. Price remains database-owned.
   if (!offeringCoversSpecies(off.species, input.species)) {
-    return fail(422, 'SPECIES_NOT_COVERED', 'এই সেবাটি এই প্রাণীর জন্য নয়।');
+    return fail(422, 'SPECIES_MISMATCH', 'এই সেবাটি এই প্রাণীর জন্য নয়।');
   }
   const allowed = await allowedSpeciesOf(ref.userId);
   if (mode === 'EMERGENCY_CALL' && (ref.kind !== 'DOCTOR' ||
@@ -271,8 +292,8 @@ export async function placeBooking(
   const pres = await presenceOf(ref.kind, ref.providerId, policy.heartbeatStaleSec, now);
   const length = off.durationMinutes && off.durationMinutes > 0 ? off.durationMinutes : policy.slotMinutes;
 
-  // On-site modes only inside the provider's service area (also enforced here, not only in the app).
-  if (!remote) {
+  // Travelling modes only inside the provider's service area (also enforced here, not only in the app).
+  if (needsServiceArea(mode)) {
     if (!input.areaId && !input.villageId) return fail(422, 'LOCATION_REQUIRED', 'সেবার এলাকা বেছে নিন।');
     const covered = await coversCustomer(ref, { areaId: input.areaId, villageId: input.villageId });
     if (!covered) {
@@ -315,11 +336,12 @@ export async function placeBooking(
   if (!instantLike) {
     if (!input.scheduledStart) return fail(422, 'SLOT_REQUIRED', 'একটি সময় বেছে নিন।');
     const start = new Date(input.scheduledStart);
-    const windows = await windowsOf(ref.userId);
-    const busy = await busyOf(ref, now, new Date(now.getTime() + (policy.bookingHorizonDays + 1) * 86_400_000), length);
+    const areaIds = mode === 'HOME_VISIT' ? await customerAreaChain({ areaId: input.areaId, villageId: input.villageId }) : null;
+    const { windows, dated, days } = await timesOf(ref, mode, areaIds, policy.bookingHorizonDays, now);
+    const busy = await busyOf(ref, now, new Date(now.getTime() + (days + 1) * 86_400_000), length);
     const slot = checkSlot(start, {
-      windows, now, stepMinutes: policy.slotMinutes, lengthMinutes: length, busy,
-      minLeadMinutes: policy.minLeadMinutes, horizonDays: policy.bookingHorizonDays,
+      windows, dated, now, stepMinutes: policy.slotMinutes, lengthMinutes: length, busy,
+      minLeadMinutes: policy.minLeadMinutes, horizonDays: days,
     });
     if (!slot.ok) return fail(409, `SLOT_${slot.code}`, slot.message);
     scheduledStart = start;
@@ -342,7 +364,8 @@ export async function placeBooking(
   }
 
   // Money
-  const total = Number(off.priceBdt);
+  const fee = offeringFee(off, timing);
+  const total = Number(fee);
   const rule = prepayRuleFor(policy, policyModeOf(mode), input.species);
   const plan = prepayPlan(rule, total, input.payChoice ?? 'ONLINE');
   const paymentMode = plan.prepayBdt > 0 ? (plan.cashBdt > 0 ? 'PARTIAL' : 'PREPAID') : 'CASH';
@@ -351,42 +374,54 @@ export async function placeBooking(
   const category = await prisma.serviceCategory.findUnique({ where: { slug: cat.slug }, select: { id: true } });
   if (!category) return fail(500, 'CATEGORY_MISSING', 'সেবার ক্যাটাগরি সেটআপ করা নেই।');
 
-  const row = await prisma.serviceRequest.create({
-    data: {
-      customerId: customer.customerProfileId,
-      animalId: animal?.id ?? null,
-      serviceCategoryId: category.id,
-      serviceType: cat.type,
-      problemOrSymptom: input.problemOrSymptom.trim(),
-      areaId: input.areaId?.trim() || null,
-      villageId: input.villageId?.trim() || null,
-      locationText: input.locationText?.trim() || null,
-      preferredTime: instantLike ? 'INSTANT' : null,
-      offeringId: off.id,
-      offeringTitle: off.title,
-      offeringPriceBdt: off.priceBdt,
-      deliveryMode: mode,
-      species: input.species,
-      parentRequestId: input.parentRequestId ?? null,
-      paymentMode,
-      totalFeeBdt: dec(total),
-      serviceLat: input.serviceLat ?? null,
-      serviceLng: input.serviceLng ?? null,
-      scheduledStart,
-      scheduledEnd,
-      status: 'PENDING',
-      isEmergency: emergency,
-      priority: emergency ? RequestPriority.EMERGENCY : RequestPriority.NORMAL,
-    },
-    include: requestInclude,
+  const row = await prisma.$transaction(async (tx) => {
+    // Same lock as online appointments, so two customers cannot take one time together.
+    await tx.$queryRaw`SELECT 1 FROM pg_advisory_xact_lock(hashtext(${ref.providerId}))`;
+    if (scheduledStart && scheduledEnd &&
+      overlaps(await busyOf(ref, scheduledStart, scheduledEnd, length, tx), scheduledStart, scheduledEnd)) return null;
+    return tx.serviceRequest.create({
+      data: {
+        customerId: customer.customerProfileId,
+        animalId: animal?.id ?? null,
+        serviceCategoryId: category.id,
+        serviceType: cat.type,
+        problemOrSymptom: input.problemOrSymptom.trim(),
+        areaId: input.areaId?.trim() || null,
+        villageId: input.villageId?.trim() || null,
+        locationText: clinicPlace ? `চেম্বার: ${clinicPlace}` : input.locationText?.trim() || null,
+        preferredTime: instantLike ? 'INSTANT' : null,
+        offeringId: off.id,
+        offeringTitle: off.title,
+        offeringPriceBdt: fee,
+        deliveryMode: mode,
+        species: input.species,
+        parentRequestId: input.parentRequestId ?? null,
+        paymentMode,
+        totalFeeBdt: dec(total),
+        serviceLat: input.serviceLat ?? null,
+        serviceLng: input.serviceLng ?? null,
+        scheduledStart,
+        scheduledEnd,
+        status: 'PENDING',
+        isEmergency: emergency,
+        priority: emergency ? RequestPriority.EMERGENCY : RequestPriority.NORMAL,
+      },
+      include: requestInclude,
+    });
   });
+  if (!row) return fail(409, 'SLOT_TAKEN', 'এই সময়টি এইমাত্র বুক হয়ে গেছে। অন্য সময় বেছে নিন।');
   await appendTimelineEvent({
     serviceRequestId: row.id,
     eventType: ServiceRequestEventType.CREATED,
     actorRole: UserRole.CUSTOMER,
     actorUserId: customer.userId,
     note: input.problemOrSymptom.trim(),
-    metadata: { deliveryMode: mode, timing, species: input.species },
+    metadata: {
+      deliveryMode: mode,
+      timing,
+      species: input.species,
+      ...(input.metadata ?? {}),
+    },
   });
 
   // Provider is contacted only after any required payment is captured.

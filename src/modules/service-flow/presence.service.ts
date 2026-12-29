@@ -5,9 +5,7 @@ import { partnerReadiness } from '../partner-auth/partner-readiness.service.js';
 import { presenceState, toggleUpdate } from './presence.rules.js';
 import { providersOfUser } from './provider.service.js';
 import { fail, ok, type FlowResult } from './result.js';
-import { getPolicy } from './settings.service.js';
-
-export type PresenceView = {
+import { getPolicy } from './settings.service.js';export type PresenceView = {
   toggleOn: boolean;
   active: boolean;
   pausedUntil: string | null;
@@ -22,6 +20,11 @@ const activeRefs = async (userId: string) => (await providersOfUser(userId)).fil
 const usableRefs = async (userId: string) => (await providersOfUser(userId))
   .filter((r) => (r.active || r.status === 'PENDING_VERIFICATION') &&
     (!r.accountStatus || ['ACTIVE', 'PENDING_VERIFICATION'].includes(r.accountStatus)));
+
+/** Append one closed online segment (toggle ON → OFF) for the ranking engine. */
+export async function appendOnlineSegment(kind: ProviderKind, providerId: string, onlineAt: Date, offlineAt: Date): Promise<void> {
+  await getPrisma().providerPresenceLog.create({ data: { kind, providerId, onlineAt, offlineAt } });
+}
 
 export async function getPresence(userId: string, now = new Date()): Promise<FlowResult<PresenceView>> {
   const refs = await usableRefs(userId);
@@ -39,7 +42,9 @@ export async function getPresence(userId: string, now = new Date()): Promise<Flo
     canDoEmergency: refs.some((r) => r.kind === 'DOCTOR'),
     busyWithEmergency: rows.some((r) => !!r.activeEmergencyRequestId),
     offlineOptionsMin: policy.offlineOptionsMin,
-    heartbeatIntervalSec: Math.max(15, Math.floor(policy.heartbeatStaleSec / 3)),
+    // App heartbeat interval: the single TTL policy value (heartbeatStaleSec) is the only configurable
+    // presence setting; the app pings every ~25s, safely inside a 90s TTL.
+    heartbeatIntervalSec: 25,
   });
 }
 
@@ -67,17 +72,36 @@ export async function setToggle(userId: string, online: boolean, offlineMinutes?
   if (online) {
     const changed = await prisma.providerPresence.updateMany({
       where: { OR: refs.map((r) => ({ kind: r.kind, providerId: r.providerId })), adminOnlineAllowed: true },
-      data: { isOnline: true, adminOnlineOverride: false, offlineUntil: null, lastSeenAt: now },
+      data: {
+        isOnline: true, adminOnlineOverride: false, offlineUntil: null, lastSeenAt: now,
+        presenceSegmentOpenedAt: now, presenceSegmentClosedAt: null,
+      },
     });
     if (changed.count !== refs.length) return fail(409, 'ADMIN_PERMISSION', 'অনলাইন অনুমতি পরিবর্তিত হয়েছে।');
-  } else await Promise.all(
-    refs.map((r) => prisma.providerPresence.upsert({
-        where: { kind_providerId: { kind: r.kind, providerId: r.providerId } },
-        create: { kind: r.kind, providerId: r.providerId, isOnline: upd.isOnline, offlineUntil: upd.offlineUntil, lastSeenAt: now },
-        update: { isOnline: upd.isOnline, adminOnlineOverride: false, offlineUntil: upd.offlineUntil, lastSeenAt: now },
-      }),
-    ),
-  );
+  } else {
+    const before = await prisma.providerPresence.findMany({
+      where: { OR: refs.map((r) => ({ kind: r.kind, providerId: r.providerId })) },
+      select: { id: true, kind: true, providerId: true, isOnline: true, presenceSegmentOpenedAt: true, presenceSegmentClosedAt: true },
+    });
+    await Promise.all(
+      refs.map((r) => prisma.providerPresence.upsert({
+          where: { kind_providerId: { kind: r.kind, providerId: r.providerId } },
+          create: { kind: r.kind, providerId: r.providerId, isOnline: upd.isOnline, offlineUntil: upd.offlineUntil, lastSeenAt: now },
+          update: { isOnline: upd.isOnline, adminOnlineOverride: false, offlineUntil: upd.offlineUntil, lastSeenAt: now },
+        }),
+      ),
+    );
+    // Close any open presence segment and log it (ranking input).
+    for (const row of before) {
+      if (!row.isOnline || row.presenceSegmentOpenedAt === null) continue;
+      if (row.presenceSegmentClosedAt !== null) continue;
+      await prisma.providerPresence.updateMany({
+        where: { id: row.id, presenceSegmentClosedAt: null },
+        data: { presenceSegmentClosedAt: now },
+      });
+      await appendOnlineSegment(row.kind, row.providerId, row.presenceSegmentOpenedAt, now);
+    }
+  }
   return getPresence(userId, now);
 }
 
@@ -108,13 +132,24 @@ export async function heartbeat(userId: string, now = new Date()): Promise<FlowR
     if (!row) continue;
     const timerDone = !row.isOnline && row.offlineUntil !== null && row.offlineUntil.getTime() <= now.getTime();
     const ready = row.adminOnlineAllowed && (row.adminOnlineOverride || (r.active && readiness.some((state) => state.role === r.kind && state.ready)));
-    await prisma.providerPresence.updateMany({
+    const segmentOpen = row.presenceSegmentOpenedAt !== null && row.presenceSegmentClosedAt === null;
+    // Close the open segment when the provider drops offline (not ready anymore).
+    const closeNow = row.isOnline && segmentOpen && !ready ? now : null;
+    // Open a fresh segment when a timed pause runs out and the provider becomes ready again.
+    const openNow = timerDone && ready ? now : null;
+    const res = await prisma.providerPresence.updateMany({
       where: { id: row.id, adminOnlineAllowed: row.adminOnlineAllowed, adminOnlineOverride: row.adminOnlineOverride },
-      data: { lastSeenAt: now, ...(!ready && row.isOnline ? { isOnline: false, offlineUntil: null } : {}), ...(timerDone ? {
-        isOnline: ready,
-        offlineUntil: null,
-      } : {}) },
+      data: {
+        lastSeenAt: now,
+        ...(!ready && row.isOnline ? { isOnline: false, offlineUntil: null } : {}),
+        ...(timerDone ? { isOnline: ready, offlineUntil: null } : {}),
+        ...(openNow ? { presenceSegmentOpenedAt: openNow, presenceSegmentClosedAt: null } : {}),
+        ...(closeNow ? { presenceSegmentClosedAt: closeNow } : {}),
+      },
     });
+    if (closeNow && res.count === 1) {
+      await appendOnlineSegment(row.kind, row.providerId, row.presenceSegmentOpenedAt as Date, now);
+    }
   }
   return getPresence(userId, now);
 }

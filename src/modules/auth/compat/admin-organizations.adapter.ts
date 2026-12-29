@@ -20,15 +20,14 @@ import { getPrisma } from '../../../shared/database/prisma.js';
 import {
   createGrant,
   createOrganization,
-  inviteMember,
   revokeGrant,
   setOrganizationStatus,
   type AdminActor,
   type SvcFail,
 } from '../../portal/organization.service.js';
+import { requireAdminStepUp } from '../../portal/admin-stepup.service.js';
+import { inviteOrgMember, setOrgMemberActive, updateOrgMember } from '../../portal/portal-access.service.js';
 import { PORTAL_PERMISSIONS } from '../../portal/portal-permissions.js';
-import { recordAdminAudit } from '../../portal/portal-audit.js';
-import { revokePortalSessionsForUser } from '../../portal/portal-session.service.js';
 
 type Ctx = { params?: Promise<Record<string, string>> | Record<string, string> };
 
@@ -39,6 +38,17 @@ async function guard(request: Request): Promise<{ ok: true; actor: AdminActor } 
     return { ok: false, response: jsonError('FORBIDDEN', 'এই কাজের অনুমতি নেই।', 403) };
   }
   return { ok: true, actor: { id: a.actor.id, role: a.actor.role } };
+}
+
+/** Guard plus a fresh password re-entry: the actions here can suspend an organisation or strand its last admin. */
+async function stepUpGuard(
+  request: Request,
+): Promise<{ ok: true; actor: AdminActor } | { ok: false; response: Response }> {
+  const g = await guard(request);
+  if (!g.ok) return g;
+  const stepUp = await requireAdminStepUp(request, g.actor.id);
+  if (stepUp) return { ok: false, response: stepUp };
+  return g;
 }
 
 async function param(ctx: Ctx | undefined, key: string): Promise<string> {
@@ -99,7 +109,7 @@ export async function handleOrgDetail(request: Request, ctx?: Ctx): Promise<Resp
 const statusSchema = z.object({ status: z.nativeEnum(OrganizationStatus), reason: z.string().trim().max(500).optional() });
 
 export async function handleOrgStatus(request: Request, ctx?: Ctx): Promise<Response> {
-  const g = await guard(request);
+  const g = await stepUpGuard(request);
   if (!g.ok) return g.response;
   const p = statusSchema.safeParse(await body(request));
   if (!p.success) return jsonError('VALIDATION_ERROR', 'ইনপুট ঠিক নেই', 422);
@@ -110,7 +120,7 @@ export async function handleOrgStatus(request: Request, ctx?: Ctx): Promise<Resp
 export async function handleOrgInvite(request: Request, ctx?: Ctx): Promise<Response> {
   const g = await guard(request);
   if (!g.ok) return g.response;
-  const r = await inviteMember(g.actor, await param(ctx, 'orgId'), await body(request), request);
+  const r = await inviteOrgMember(g.actor, await param(ctx, 'orgId'), await body(request), request);
   return r.ok ? jsonOk(r.value, { status: 201 }) : err(r);
 }
 
@@ -124,33 +134,43 @@ export async function handleGrantCreate(request: Request, ctx?: Ctx): Promise<Re
 const memberSchema = z.object({
   isActive: z.boolean().optional(),
   orgRole: z.nativeEnum(OrgMemberRole).optional(),
+  preset: z.string().trim().max(32).optional(),
   extraPermissions: z.array(z.enum(PORTAL_PERMISSIONS)).optional(),
   deniedPermissions: z.array(z.enum(PORTAL_PERMISSIONS)).optional(),
+  reason: z.string().trim().max(300).optional(),
 });
 
+/**
+ * Role and permission edits go through the shared access service rather than straight to Prisma, so the
+ * last-admin rule, the organisation's ceiling and the type-forbidden list apply here too. Deactivating an owner is
+ * exactly the action that can strand an organisation, which is why this handler needs password re-entry as well.
+ */
 export async function handleMemberUpdate(request: Request, ctx?: Ctx): Promise<Response> {
-  const g = await guard(request);
+  const g = await stepUpGuard(request);
   if (!g.ok) return g.response;
   const p = memberSchema.safeParse(await body(request));
   if (!p.success) return jsonError('VALIDATION_ERROR', 'ইনপুট ঠিক নেই', 422);
+  const d = p.data;
   const orgId = await param(ctx, 'orgId');
   const memberId = await param(ctx, 'memberId');
-  const prisma = getPrisma();
-  const m = await prisma.organizationMember.findFirst({ where: { id: memberId, organizationId: orgId } });
-  if (!m) return jsonError('NOT_FOUND', 'Member not found', 404);
-  const d = p.data;
-  const updated = await prisma.organizationMember.update({
-    where: { id: m.id },
-    data: {
-      ...(d.isActive !== undefined ? { isActive: d.isActive } : {}),
-      ...(d.orgRole !== undefined ? { orgRole: d.orgRole } : {}),
-      ...(d.extraPermissions !== undefined ? { extraPermissions: d.extraPermissions } : {}),
-      ...(d.deniedPermissions !== undefined ? { deniedPermissions: d.deniedPermissions } : {}),
-    },
-  });
-  if (d.isActive === false) await revokePortalSessionsForUser(m.userId, 'member_deactivated', { organizationId: orgId });
-  await recordAdminAudit({ actorUserId: g.actor.id, actorRole: g.actor.role, action: 'MEMBER_UPDATE', targetType: 'OrganizationMember', targetId: m.id, organizationId: orgId, before: { isActive: m.isActive, orgRole: m.orgRole, extra: m.extraPermissions, denied: m.deniedPermissions }, after: { isActive: updated.isActive, orgRole: updated.orgRole, extra: updated.extraPermissions, denied: updated.deniedPermissions }, request });
-  return jsonOk({ id: updated.id });
+
+  if (d.isActive !== undefined) {
+    const r = await setOrgMemberActive(g.actor, orgId, memberId, d.isActive, d.reason ?? null, request);
+    if (!r.ok) return err(r);
+    if (Object.keys(d).every((k) => k === 'isActive' || k === 'reason')) return jsonOk(r.value);
+  }
+  const update: Record<string, unknown> = {};
+  if (d.orgRole !== undefined) update['orgRole'] = d.orgRole;
+  if (d.preset !== undefined) update['preset'] = d.preset;
+  if (d.extraPermissions !== undefined) update['extraPermissions'] = d.extraPermissions;
+  if (d.deniedPermissions !== undefined) update['deniedPermissions'] = d.deniedPermissions;
+  if (d.reason !== undefined) update['reason'] = d.reason;
+  if (Object.keys(update).length === 0) {
+    const m = await getPrisma().organizationMember.findFirst({ where: { id: memberId, organizationId: orgId } });
+    return m ? jsonOk({ id: m.id }) : jsonError('NOT_FOUND', 'Member not found', 404);
+  }
+  const r = await updateOrgMember(g.actor, orgId, memberId, update, request);
+  return r.ok ? jsonOk(r.value) : err(r);
 }
 
 const revokeSchema = z.object({ reason: z.string().trim().min(3).max(500) });

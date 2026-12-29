@@ -10,7 +10,8 @@ const paramsSchema = z.object({
 const bodySchema = z.object({
   adminOnlineAllowed: z.boolean().optional(),
   online: z.boolean().optional(),
-}).strict().refine((v) => v.adminOnlineAllowed !== undefined || v.online !== undefined);
+  instantPermission: z.boolean().optional(),
+}).strict().refine((v) => v.adminOnlineAllowed !== undefined || v.online !== undefined || v.instantPermission !== undefined);
 type Context = { params: Promise<{ kind: string; id: string }> };
 
 export async function GET(request: Request, ctx: Context) {

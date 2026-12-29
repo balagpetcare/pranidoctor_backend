@@ -164,7 +164,7 @@ export async function handleAdminCoverageEdit(request: Request, ctx: { params: P
 
 const docDecisionSchema = z
   .object({
-    action: z.enum(['approve', 'reject']),
+    action: z.enum(['approve', 'reject', 'request_changes']),
     note: z.string().trim().max(500).optional(),
   })
   .strict();
@@ -186,7 +186,7 @@ export async function handlePartnerDocumentDecision(
   }
   const parsed = docDecisionSchema.safeParse(json);
   if (!parsed.success) return jsonError('VALIDATION_ERROR', 'Invalid body', 422);
-  if (parsed.data.action === 'reject' && !parsed.data.note) {
+  if ((parsed.data.action === 'reject' || parsed.data.action === 'request_changes') && !parsed.data.note) {
     return jsonError('NOTE_REQUIRED', 'বাতিলের কারণ লিখুন।', 422);
   }
   const result = await decideDocument({ docId, ...parsed.data, reviewerId: auth.actor.id });
@@ -211,13 +211,14 @@ export async function handleTrackDecision(
   } catch {
     return jsonError('INVALID_JSON', 'Invalid JSON', 400);
   }
-  const parsed = decisionSchema.extend({ species: z.enum(PET_SPECIES).optional() }).safeParse(json);
+  const parsed = decisionSchema.extend({ species: z.enum(PET_SPECIES).optional(), evidenceReviewed: z.boolean().optional() }).safeParse(json);
   if (!parsed.success) return jsonError('VALIDATION_ERROR', 'Invalid body', 422);
   const action = parsed.data.action as ReviewAction;
   if (noteRequired(action) && !parsed.data.note) {
     return jsonError('NOTE_REQUIRED', 'কারণ বা নির্দেশনা লিখুন।', 422);
   }
-  const result = await decideTrack({ doctorProfileId: id, kind, action, note: parsed.data.note, species: parsed.data.species, reviewerId: auth.actor.id });
+  const result = await decideTrack({ doctorProfileId: id, kind, action, note: parsed.data.note, species: parsed.data.species,
+    evidenceReviewed: parsed.data.evidenceReviewed, reviewerId: auth.actor.id });
   if (!result.ok) return jsonError('TRACK_FAILED', result.message, result.httpStatus);
   return jsonOk({ done: true });
 }

@@ -95,6 +95,7 @@ export const createSemenInventoryLotBodySchema = z
     currentQuantity: z.number().int().min(0),
     reservedQuantity: z.number().int().min(0).optional(),
     usedQuantity: z.number().int().min(0).optional(),
+    semenBatchId: optionalTrim(64),
     minStockAlert: z.number().int().min(0).optional().nullable(),
     batchNumber: optionalTrim(120),
     expiryDate: z.string().trim().max(40).optional().nullable(),

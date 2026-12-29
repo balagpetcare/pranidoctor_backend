@@ -42,6 +42,9 @@ export async function POST(request: Request) {
         422,
       );
     }
+    if (result.ok === "ANIMAL_NOT_FOUND") {
+      return jsonError("ANIMAL_NOT_FOUND", "প্রাণী পাওয়া যায়নি", 404);
+    }
     if (result.ok === "ANIMAL_TYPE_MISMATCH") {
       return jsonError(
         "VALIDATION_ERROR",

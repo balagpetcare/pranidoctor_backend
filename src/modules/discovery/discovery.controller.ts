@@ -7,9 +7,11 @@ import type { DiscoveryService } from './discovery.service.js';
 import {
   hubQuerySchema,
   presenceBodySchema,
+  nearbyQuerySchema,
   providerDetailQuerySchema,
   providerListQuerySchema,
   providerParamsSchema,
+  providerSearchQuerySchema,
 } from './discovery.validator.js';
 
 function parse<S extends z.ZodTypeAny>(schema: S, input: unknown): z.infer<S> {
@@ -56,6 +58,28 @@ export class DiscoveryController {
     }
   };
 
+  search = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const query = parse(providerSearchQuerySchema, req.query);
+      const { items, ...meta } = await this.service.searchProviders(query);
+      // The address can hold the customer's position: never kept by a shared cache.
+      res.setHeader('Cache-Control', 'private, max-age=15');
+      res.json({ success: true, data: items, meta });
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  nearby = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const query = parse(nearbyQuerySchema, req.query);
+      const data = await this.service.getNearbyProviders(query);
+      setPublicCache(res, 15);
+      res.json({ success: true, data: data.items, meta: { page: data.page, limit: data.limit, total: data.total, hasMore: data.hasMore, center: data.center } });
+    } catch (error) {
+      next(error);
+    }
+  };
   detail = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
       const params = parse(providerParamsSchema, req.params);

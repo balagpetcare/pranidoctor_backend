@@ -1,12 +1,13 @@
 import type { NextFunction, Request, Response, Router } from 'express';
 import { z } from 'zod';
 
-import { ProviderStatus } from '../../generated/prisma/index.js';
+import { Prisma, ProviderStatus } from '../../generated/prisma/index.js';
 import { getPrisma } from '../../shared/database/prisma.js';
 import { NotFoundError, ValidationError } from '../../shared/errors/index.js';
 import { authAdmin, requireRole } from '../../shared/security/middleware/auth.middleware.js';
 
 import { idSchema } from './discovery.validator.js';
+import { rankLateralSql, rankPartsForLateralSql, rankScoreForRkSql, rankSelectSql } from './discovery.ranking.js';
 
 const listQuery = z
   .object({
@@ -119,6 +120,48 @@ export function configureDiscoveryAdminRoutes(router: Router): void {
         if (result.count === 0) throw new NotFoundError('OFFERING_NOT_FOUND', 'Service not found');
         res.setHeader('Cache-Control', 'no-store');
         res.json({ success: true, data: { id, hidden } });
+      } catch (error) {
+        next(error);
+      }
+    },
+  );
+
+  // Debug view of the ranking engine (design 3.4): score components per doctor,
+  // so admins can see why a doctor ranks where they do.
+  router.get(
+    '/admin/ranking/doctors',
+    ...guard,
+    async (req: Request, res: Response, next: NextFunction) => {
+      try {
+        const q = parse(listQuery, req.query);
+        const prisma = getPrisma();
+        const base = Prisma.sql`
+          SELECT d.id AS id, d."displayName" AS name, d."ratingAvg"::float8 AS rating_avg,
+            d."ratingCount"::int AS rating_count,
+            (d."verifiedAt" IS NOT NULL) AS verified,
+            d."profilePhotoUrl" AS photo, NULLIF(d.degree, '') AS subtitle,
+            d."experienceYears" AS exp, d."licenseNumber" AS reg_no,
+            d."createdAt" AS created_at,
+            (d."providerStatus" = 'ACTIVE') AS active,
+            COALESCE((
+              SELECT p."adminOnlineAllowed" AND p."isOnline"
+                AND p."lastSeenAt" > now() - interval '90 seconds'
+              FROM "ProviderPresence" p
+              WHERE p.kind = 'DOCTOR' AND p."providerId" = d.id
+            ), false) AS is_online
+          FROM "DoctorProfile" d
+          WHERE d."providerStatus" = 'ACTIVE'
+        `;
+        const rows = await prisma.$queryRaw<Array<Record<string, unknown>>>(Prisma.sql`
+          SELECT u.*, ${rankSelectSql()}, ${rankScoreForRkSql()} AS ranking_score,
+            ${rankPartsForLateralSql()} AS ranking_parts
+          FROM (${base}) u
+          ${rankLateralSql('u', undefined)}
+          ORDER BY u.is_online DESC, ranking_score DESC NULLS LAST, u.rating_avg DESC
+          LIMIT ${q.limit} OFFSET ${(q.page - 1) * q.limit}
+        `);
+        res.setHeader('Cache-Control', 'no-store');
+        res.json({ success: true, data: rows });
       } catch (error) {
         next(error);
       }

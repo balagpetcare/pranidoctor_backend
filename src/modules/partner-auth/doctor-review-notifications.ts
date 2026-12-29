@@ -4,13 +4,13 @@ import { enqueueInboxPush } from '../push/inbox-push.queue.js';
 type ReviewSubject = 'document' | 'service' | 'location' | 'qualification' | 'application' | 'profile';
 
 export async function recordDoctorReview(
-  tx: Prisma.TransactionClient, actorId: string, subject: ReviewSubject, targetId: string, action: string,
+  tx: Prisma.TransactionClient, actorId: string, subject: ReviewSubject, targetId: string, action: string, note?: string,
 ) {
   const actor = await tx.user.findUnique({ where: { id: actorId }, select: { role: true } });
   if (!actor || !['ADMIN', 'SUPER_ADMIN'].includes(actor.role)) throw new Error('Reviewer is not an administrator');
   await tx.adminAuditEvent.create({ data: {
     actorUserId: actorId, actorRole: actor.role, action: 'DOCTOR_REVIEW',
-    targetType: `doctor_${subject}`, targetId, afterJson: { action },
+    targetType: `doctor_${subject}`, targetId, afterJson: { action, ...(note?.trim() ? { note: note.trim() } : {}) },
   } });
 }
 
@@ -79,7 +79,7 @@ export async function recordProviderServiceDecision(
       if (!actor || !['ADMIN', 'SUPER_ADMIN'].includes(actor.role)) throw new Error('Reviewer is not an administrator');
       await tx.adminAuditEvent.create({ data: {
         actorUserId: reviewerId, actorRole: actor.role, action: 'PROVIDER_SERVICE_REVIEW',
-        targetType: 'provider_service', targetId, afterJson: { action, offeringId, kind: offering.kind },
+        targetType: 'provider_service', targetId, afterJson: { action, offeringId, kind: offering.kind, ...(note?.trim() ? { note: note.trim() } : {}) },
       } });
     }
     const notice = await tx.notification.create({ data: {
@@ -92,7 +92,7 @@ export async function recordProviderServiceDecision(
   }
   const doctor = await tx.doctorProfile.findUnique({ where: { id: offering.providerId }, select: { userId: true } });
   if (!doctor) return;
-  if (reviewerId) await recordDoctorReview(tx, reviewerId, 'service', targetId, action);
+  if (reviewerId) await recordDoctorReview(tx, reviewerId, 'service', targetId, action, note);
   await notifyDoctorDecision(tx, doctor.userId, 'service', action, note, {
     targetId: offeringId, ...(offering.title ? { serviceTitle: offering.title } : {}),
   });

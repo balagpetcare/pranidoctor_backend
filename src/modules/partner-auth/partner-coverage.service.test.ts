@@ -38,6 +38,7 @@ vi.mock('../../shared/database/prisma.js', () => {
         state.events.push(event); return event;
       },
     },
+    setting: { findUnique: async () => null },
     user: { findMany: async () => [{ id: 'admin' }] },
     notification: { createMany: async ({ data }: { data: unknown[] }) => state.notifications.push(...data),
       create: async ({ data }: { data: unknown }) => state.notifications.push(data) },

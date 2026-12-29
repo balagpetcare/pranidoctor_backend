@@ -6,6 +6,7 @@
  * `name`, `generic` and `indication` restrict the match to one of them.
  */
 import { Prisma } from '../../../generated/prisma/index.js';
+import { z } from 'zod';
 import { getPrisma } from '../../../shared/database/prisma.js';
 
 export type MedicineSearchBy = 'all' | 'name' | 'generic' | 'indication';
@@ -15,6 +16,8 @@ export type MedicineSuggestion = {
   name: string;
   generic: string | null;
   form: string | null;
+  /** The manufacturer/company, when the catalogue row has one (R1 shows it in the picker). */
+  manufacturer: string | null;
   strengths: string[];
   /** Each catalogue variant with its strength and pack, so the doctor sees every presentation. */
   variants: { strength: string | null; pack: string | null }[];
@@ -117,6 +120,7 @@ export async function searchMedicines(doctorUserId: string, rawQuery: string, by
         name: m.name ?? '',
         generic: null,
         form: m.form ?? null,
+        manufacturer: null,
         strengths: [],
         variants: [],
         indication: null,
@@ -145,6 +149,7 @@ export async function searchMedicines(doctorUserId: string, rawQuery: string, by
       brandName: true,
       displayName: true,
       dosageForm: true,
+      manufacturer: true,
       withdrawalMilkDays: true,
       withdrawalMeatDays: true,
       prescriptionRequired: true,
@@ -163,6 +168,7 @@ export async function searchMedicines(doctorUserId: string, rawQuery: string, by
       name: r.displayName || r.brandName,
       generic: r.generic?.name ?? null,
       form: r.dosageForm,
+      manufacturer: r.manufacturer ?? null,
       strengths: [...new Set(r.variants.map((v) => v.strength).filter((s): s is string => !!s))],
       variants: r.variants.map((v) => ({
         strength: v.strength ?? null,
@@ -259,4 +265,64 @@ export async function medicineDetail(doctorUserId: string, medicineId: string): 
     refSource: r.generic?.refSource ?? null,
     components: sanitizeComponents(r.generic?.refComponents),
   };
+}
+
+/** A medicine the doctor saved to their own list (R1). */
+export type DoctorMedicineRow = {
+  id: string;
+  name: string;
+  form: string;
+  strength: string | null;
+  generic: string | null;
+  company: string | null;
+  createdAt: string;
+};
+
+const doctorMedicineInput = z.object({
+  name: z.string().trim().min(1).max(120),
+  form: z.string().trim().min(1).max(60),
+  strength: z.string().trim().max(60).optional(),
+  generic: z.string().trim().max(120).optional(),
+  company: z.string().trim().max(120).optional(),
+});
+
+const toDoctorMedicineRow = (r: {
+  id: string; name: string; form: string; strength: string | null; generic: string | null; company: string | null; createdAt: Date;
+}): DoctorMedicineRow => ({
+  id: r.id, name: r.name, form: r.form, strength: r.strength, generic: r.generic, company: r.company, createdAt: r.createdAt.toISOString(),
+});
+
+/** The doctor's own saved medicines, newest first (active only). */
+export async function readDoctorMedicines(doctorUserId: string): Promise<{ items: DoctorMedicineRow[] }> {
+  const rows = await getPrisma().telemedDoctorMedicine.findMany({
+    where: { doctorUserId, isActive: true },
+    orderBy: { updatedAt: 'desc' },
+    take: 100,
+  });
+  return { items: rows.map(toDoctorMedicineRow) };
+}
+
+/**
+ * Save a free-typed medicine to the doctor's own list. Name and form are required; strength, generic
+ * and company are optional. Returns null for a user without a doctor profile. Zod rejections bubble up
+ * to the route, which turns them into a 400 with field errors.
+ */
+export async function saveDoctorMedicine(doctorUserId: string, input: unknown): Promise<DoctorMedicineRow | null> {
+  const prisma = getPrisma();
+  const isDoctor = await prisma.doctorProfile.findUnique({ where: { userId: doctorUserId }, select: { userId: true } });
+  if (!isDoctor) return null;
+  const d = doctorMedicineInput.parse(input);
+  const row = await prisma.telemedDoctorMedicine.create({
+    data: { doctorUserId, name: d.name, form: d.form, strength: d.strength || null, generic: d.generic || null, company: d.company || null },
+  });
+  return toDoctorMedicineRow(row);
+}
+
+/** Soft-deletes one of the doctor's saved medicines. False when it was not theirs or already gone. */
+export async function deleteDoctorMedicine(doctorUserId: string, medicineId: string): Promise<boolean> {
+  const res = await getPrisma().telemedDoctorMedicine.updateMany({
+    where: { id: medicineId, doctorUserId, isActive: true },
+    data: { isActive: false },
+  });
+  return res.count > 0;
 }

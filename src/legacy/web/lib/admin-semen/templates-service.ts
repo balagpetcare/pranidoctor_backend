@@ -11,6 +11,7 @@ import type { CreateSemenServiceTemplateBody } from "./schemas";
 const templateInclude = {
   semenProvider: true,
   approvedBy: { select: { id: true, email: true } },
+  bull: { select: { id: true, code: true, name: true, nameBn: true } },
   breedMixes: { include: { breed: true }, orderBy: { id: "asc" } },
   media: { orderBy: { sortOrder: "asc" } },
 } satisfies Prisma.SemenServiceTemplateInclude;
@@ -40,6 +41,11 @@ export function serializeSemenTemplate(row: SemenTemplateRow) {
       nameBn: row.semenProvider.nameBn,
     },
     semenProductKind: row.semenProductKind,
+    bullId: row.bullId,
+    bull:
+      row.bull == null
+        ? null
+        : { id: row.bull.id, code: row.bull.code, name: row.bull.name, nameBn: row.bull.nameBn },
     otherSemenLabel: row.otherSemenLabel,
     shortDescription: row.shortDescription,
     detailedDescription: row.detailedDescription,
@@ -84,6 +90,23 @@ export function serializeSemenTemplate(row: SemenTemplateRow) {
 }
 
 export type SerializedSemenTemplate = ReturnType<typeof serializeSemenTemplate>;
+
+/**
+ * A template may only point at a bull of its own provider: the two ids come from the admin form, and a mismatch
+ * would list one stud's straws under another stud's bull in every per-bull view.
+ */
+async function assertBullForProvider(
+  tx: Prisma.TransactionClient,
+  bullId: string,
+  semenProviderId: string,
+): Promise<string> {
+  const bull = await tx.semenBull.findFirst({
+    where: { id: bullId, semenProviderId },
+    select: { id: true },
+  });
+  if (!bull) throw new Error("BULL_NOT_FOUND");
+  return bull.id;
+}
 
 async function assertBreedMixValid(
   animalType: AnimalType,
@@ -172,8 +195,21 @@ export async function adminListSemenTemplates(params: {
   };
 }
 
-export async function adminGetSemenTemplate(id: string) {
-  const row = await prisma.semenServiceTemplate.findUnique({
+/**
+ * The bulls a template may be pointed at: the provider's own, newest first. Two hundred is a dropdown, not a
+ * picker — a provider with more studs than that is not what the admin form was built for.
+ */
+export async function adminListBullOptions(semenProviderId: string) {
+  const rows = await prisma.semenBull.findMany({
+    where: { semenProviderId },
+    orderBy: [{ code: "asc" }],
+    take: 200,
+    select: { id: true, code: true, name: true, nameBn: true, status: true },
+  });
+  return rows;
+}
+
+export async function adminGetSemenTemplate(id: string) {  const row = await prisma.semenServiceTemplate.findUnique({
     where: { id },
     include: templateInclude,
   });
@@ -237,6 +273,9 @@ export async function adminCreateSemenServiceTemplate(
         internalName: body.internalName.trim(),
         animalType: body.animalType,
         semenProviderId: body.semenProviderId.trim(),
+        bullId: body.bullId?.trim()
+          ? await assertBullForProvider(tx, body.bullId.trim(), body.semenProviderId.trim())
+          : null,
         semenProductKind: body.semenProductKind,
         otherSemenLabel: body.otherSemenLabel?.trim() || null,
         shortDescription: body.shortDescription?.trim() || null,
@@ -337,6 +376,12 @@ export async function adminPatchSemenServiceTemplate(
       data.semenProvider = { connect: { id: p.id } };
     }
     if (body.semenProductKind !== undefined) data.semenProductKind = body.semenProductKind;
+    if (body.bullId !== undefined) {
+      const bullId = body.bullId?.trim() ?? "";
+      data.bull = bullId
+        ? { connect: { id: await assertBullForProvider(tx, bullId, body.semenProviderId?.trim() ?? existing.semenProviderId) } }
+        : { disconnect: true };
+    }
     if (body.otherSemenLabel !== undefined) data.otherSemenLabel = body.otherSemenLabel?.trim() || null;
     if (body.shortDescription !== undefined) data.shortDescription = body.shortDescription?.trim() || null;
     if (body.detailedDescription !== undefined) {

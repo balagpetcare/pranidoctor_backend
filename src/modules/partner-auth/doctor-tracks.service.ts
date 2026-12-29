@@ -23,6 +23,7 @@ export type PetApplication = {
   monthlyCases?: number | undefined;
   experienceSummary?: string;
   evidenceDocumentIds?: string[];
+  confirmedReusableDocumentIds?: string[] | undefined;
 };
 
 export type TrackView = {
@@ -115,6 +116,7 @@ export async function applyPetTrack(userId: string, details: PetApplication): Pr
     monthlyCases: details.monthlyCases ?? null,
     experienceSummary: details.experienceSummary ?? null,
     evidenceDocumentIds: details.evidenceDocumentIds ?? [],
+    confirmedReusableDocumentIds: details.confirmedReusableDocumentIds ?? [],
   };
   return prisma.$transaction(async (tx): Promise<TrackResult> => {
     await tx.$queryRaw`SELECT "id" FROM "DoctorProfile" WHERE "userId" = ${userId} FOR UPDATE`;
@@ -137,10 +139,13 @@ export async function applyPetTrack(userId: string, details: PetApplication): Pr
       return { ok: false, httpStatus: 409, message: 'স্থগিত পোষা প্রাণীর ট্র্যাকের জন্য অ্যাডমিনের সহায়তা নিন।' };
     }
     const reviews = readPetReviews(current?.petReviews);
-    const linkedElsewhere = Object.entries(reviews).some(([speciesKey, review]) =>
-      speciesKey !== species[0] && review.evidenceDocumentIds?.some(id => ids.includes(id)));
-    if (linkedElsewhere) return { ok: false, httpStatus: 409,
-      message: 'অন্য প্রজাতির আবেদনে যুক্ত নথি এখানে ব্যবহার করা যাবে না। এই প্রজাতির প্রমাণ আলাদাভাবে আপলোড করুন।' };
+    const confirmed = new Set(details.confirmedReusableDocumentIds ?? []);
+    if ([...confirmed].some(id => !ids.includes(id))) return { ok: false, httpStatus: 422,
+      message: 'নিশ্চিত করা নথি এই আবেদনে যুক্ত করুন।' };
+    const unconfirmedReuse = Object.entries(reviews).some(([speciesKey, review]) =>
+      speciesKey !== species[0] && review.evidenceDocumentIds?.some(id => ids.includes(id) && !confirmed.has(id)));
+    if (unconfirmedReuse) return { ok: false, httpStatus: 409,
+      message: 'অন্য প্রজাতির নথি ব্যবহারের আগে এই প্রজাতির জন্য প্রযোজ্য বলে নিশ্চিত করুন।' };
     const submitted = submitPetReviews(reviews, species, evidence, new Date().toISOString());
     if (!submitted.ok) return { ok: false, httpStatus: 409, message: submitted.message };
     const fields = { petReviews: submitted.reviews, petSpecies: approvedPetSpecies(submitted.reviews),
@@ -163,6 +168,7 @@ export async function applyPetTrack(userId: string, details: PetApplication): Pr
 
 async function decidePetSpecies(input: {
   doctorProfileId: string; species: PetSpecies; action: ReviewAction; note?: string | undefined; reviewerId: string;
+  evidenceReviewed?: boolean | undefined;
 }): Promise<TrackResult> {
   const result = await getPrisma().$transaction(async (tx): Promise<TrackResult> => {
     await tx.$queryRaw`SELECT "id" FROM "DoctorProfile" WHERE "id" = ${input.doctorProfileId} FOR UPDATE`;
@@ -170,7 +176,17 @@ async function decidePetSpecies(input: {
       where: { doctorProfileId_kind: { doctorProfileId: input.doctorProfileId, kind: DoctorTrackKind.PET } },
     });
     if (!track) return { ok: false, httpStatus: 404, message: 'আবেদন পাওয়া যায়নি।' };
+    const reviews = readPetReviews(track.petReviews);
+    const currentReview = reviews[input.species];
+    if (input.action === 'approve' && currentReview?.status === 'PENDING_VERIFICATION' && currentReview.reviewNote) {
+      return { ok: false, httpStatus: 409, message: 'সংশোধিত আবেদন পুনরায় জমা না দেওয়া পর্যন্ত অনুমোদন করা যাবে না।' };
+    }
     if (input.action === 'approve' || input.action === 'reactivate') {
+      const sharedEvidence = currentReview?.evidenceDocumentIds?.some(id => Object.entries(reviews)
+        .some(([species, review]) => species !== input.species && review.evidenceDocumentIds?.includes(id)));
+      const requestedReview = currentReview?.history.some(event => event.action === 'request_changes');
+      if ((sharedEvidence || requestedReview) && !input.evidenceReviewed) return { ok: false, httpStatus: 422,
+        message: 'এই প্রজাতির জন্য প্রমাণপত্র পুনরায় যাচাই করে নিশ্চিত করুন।' };
       const doctor = await tx.doctorProfile.findUnique({ where: { id: input.doctorProfileId }, select: { userId: true, providerStatus: true } });
       if (!doctor || doctor.providerStatus !== 'ACTIVE') return { ok: false, httpStatus: 409, message: 'ডাক্তারের মূল অনুমোদন সক্রিয় নেই।' };
       const review = readPetReviews(track.petReviews)[input.species];
@@ -187,7 +203,7 @@ async function decidePetSpecies(input: {
         return { ok: false, httpStatus: 409, message: 'পোষা প্রাণীর অভিজ্ঞতা ও প্র্যাকটিসের প্রমাণ আগে যাচাই করুন।' };
       }
     }
-    const result = decidePetReview(readPetReviews(track.petReviews), input.species, input.action, input.note, new Date().toISOString(), input.reviewerId);
+    const result = decidePetReview(reviews, input.species, input.action, input.note, new Date().toISOString(), input.reviewerId, input.evidenceReviewed === true);
     if (!result.ok) return { ok: false, httpStatus: 409, message: result.message };
     await tx.doctorTrack.update({ where: { id: track.id }, data: {
       petReviews: result.reviews, petSpecies: approvedPetSpecies(result.reviews),
@@ -209,6 +225,7 @@ export async function decideTrack(input: {
   action: ReviewAction;
   note?: string | undefined;
   species?: PetSpecies | undefined;
+  evidenceReviewed?: boolean | undefined;
   reviewerId: string;
 }): Promise<TrackResult> {
   if (input.kind === 'PET') {

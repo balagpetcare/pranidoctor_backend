@@ -136,6 +136,7 @@ export async function editOfferingText(
   }
   const terms = {
     ...(prior?.priceBdt !== undefined ? { priceBdt: prior.priceBdt } : {}),
+    ...(prior?.instantPriceBdt !== undefined ? { instantPriceBdt: prior.instantPriceBdt } : {}),
     ...(prior?.durationMinutes !== undefined ? { durationMinutes: prior.durationMinutes } : {}),
     ...(prior?.isActive !== undefined ? { isActive: prior.isActive } : {}),
   };
@@ -264,6 +265,46 @@ async function listOwnImages(offeringId: string): Promise<ImageView[]> {
     orderBy: [{ sortOrder: 'asc' }, { createdAt: 'asc' }],
   });
   return rows.map(toImageView);
+}
+
+/** Replace a gallery slot with a newly cropped image. A fresh review is required. */
+export async function replaceOfferingImage(input: {
+  userId: string; offeringId: string; imageId: string;
+  file: { buffer: Buffer; name: string; mime: string | null }; appBaseUrl: string;
+}): Promise<ServiceResult<ImageView[]>> {
+  const o = await ownedOffering(input.userId, input.offeringId);
+  if ('err' in o) return o.err;
+  const prisma = getPrisma();
+  const old = await prisma.providerServiceImage.findFirst({
+    where: { id: input.imageId, offeringId: o.row.id },
+  });
+  if (!old) return fail(404, 'NOT_FOUND', 'ছবি পাওয়া যায়নি।');
+  if (!looksLikeImageMime(input.file.mime)) return fail(415, 'INVALID_TYPE', 'শুধু ছবি দেওয়া যাবে।');
+  const up = await uploadFile({
+    ownerUserId: input.userId, purpose: MobileUploadPurpose.SERVICE_OFFERING_IMAGE,
+    originalName: input.file.name, declaredMime: input.file.mime,
+    fileBuffer: input.file.buffer, appBaseUrl: input.appBaseUrl,
+  });
+  if (up.ok !== true) {
+    const e = UPLOAD_ERRORS[String(up.ok)] ?? UPLOAD_ERRORS.UPLOAD_FAILED!;
+    return fail(e.status, String(up.ok), e.message);
+  }
+  const replaced = await prisma.$transaction(async (tx) => {
+    const removed = await tx.providerServiceImage.deleteMany({ where: { id: old.id, offeringId: o.row.id } });
+    if (!removed.count) {
+      await tx.uploadedFile.update({ where: { id: up.data.fileId }, data: { status: UploadedFileStatus.DELETED } });
+      return false;
+    }
+    await tx.providerServiceImage.create({ data: {
+      offeringId: o.row.id, uploadedFileId: up.data.fileId, sortOrder: old.sortOrder,
+      isCover: old.isCover, approval: OfferingApproval.PENDING,
+    } });
+    await tx.uploadedFile.update({ where: { id: old.uploadedFileId }, data: { status: UploadedFileStatus.DELETED } });
+    await notifyProviderServiceSubmission(tx, o.ctx.role, o.row.id, 'media');
+    return true;
+  });
+  if (!replaced) return fail(409, 'IMAGE_CHANGED', 'ছবিটি ইতিমধ্যে পরিবর্তন করা হয়েছে। তালিকা হালনাগাদ করুন।');
+  return { ok: true, data: await listOwnImages(o.row.id) };
 }
 
 export async function deleteOfferingImage(
@@ -552,7 +593,7 @@ export async function adminListPendingEdits(limit: number, offset: number) {
       id: r.id,
       kind: r.kind,
       providerName: names.get(r.providerId) ?? '—',
-      live: { title: r.title, description: r.description, includes: r.includes, priceBdt: Number(r.priceBdt), durationMinutes: r.durationMinutes, isActive: r.isActive },
+      live: { title: r.title, description: r.description, includes: r.includes, priceBdt: Number(r.priceBdt), ...(r.instantPriceBdt !== null ? { instantPriceBdt: Number(r.instantPriceBdt) } : {}), durationMinutes: r.durationMinutes, isActive: r.isActive },
       proposed: r.pendingEdit as unknown as EditableText,
       submittedAt: r.pendingEditAt?.toISOString() ?? null,
     })),
@@ -575,8 +616,8 @@ export async function adminDecideEdit(id: string, action: 'approve' | 'reject', 
     await tx.providerServiceOffering.update({ where: { id }, data: {
       ...(action === 'approve' ? { title: e.title, description: e.description, includes: e.includes,
         ...(e.priceBdt !== undefined ? { priceBdt: e.priceBdt } : {}),
+        ...(e.instantPriceBdt !== undefined ? { instantPriceBdt: e.instantPriceBdt } : {}),
         ...(e.durationMinutes !== undefined ? { durationMinutes: e.durationMinutes } : {}),
-        ...(e.isActive !== undefined ? { isActive: e.isActive } : {}),
       } : {}),
       pendingEdit: Prisma.DbNull, pendingEditAt: null,
       pendingEditNote: action === 'approve' ? null : note?.trim() || 'অনুমোদিত হয়নি',

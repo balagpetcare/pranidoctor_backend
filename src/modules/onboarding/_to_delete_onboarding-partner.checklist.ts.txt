@@ -1,0 +1,35 @@
+import { partnerReadiness, type RoleReadiness } from '../partner-auth/partner-readiness.service.js';
+
+export type ChecklistItem = {
+  code: string;
+  done: false;
+  label: { bn: string; en: string; needsReview: true };
+};
+export type ChecklistRole = { role: RoleReadiness['role']; ready: boolean; items: ChecklistItem[] };
+
+const KNOWN: Readonly<Record<string, { bn: string; en: string }>> = {
+  VERIFICATION: { bn: 'অ্যাডমিনের যাচাই ও অনুমোদন', en: 'Admin verification and approval' },
+  PROFILE: { bn: 'প্রোফাইল সম্পূর্ণ করুন', en: 'Complete your profile' },
+  AREA: { bn: 'সেবার এলাকা যোগ করুন', en: 'Add your service area' },
+  SERVICES: { bn: 'সেবা ও ফি যোগ করুন', en: 'Add your services and fees' },
+};
+
+/** Pure mapping of the server's own "missing" codes. Never decides readiness itself. */
+export function toChecklistItem(code: string): ChecklistItem {
+  const known = KNOWN[code];
+  if (known) return { code, done: false, label: { ...known, needsReview: true } };
+  if (code.startsWith('DOCUMENT:')) {
+    const type = code.slice('DOCUMENT:'.length);
+    return { code, done: false, label: { bn: `নথি জমা দিন: ${type}`, en: `Submit document: ${type}`, needsReview: true } };
+  }
+  return { code, done: false, label: { bn: 'অসম্পূর্ণ ধাপ', en: 'Incomplete step', needsReview: true } };
+}
+
+export function toChecklist(readiness: readonly RoleReadiness[]): ChecklistRole[] {
+  return readiness.map((role) => ({ role: role.role, ready: role.ready, items: role.missing.map(toChecklistItem) }));
+}
+
+/** Read-only view over the existing readiness service, which stays the single authority. */
+export async function getPartnerChecklist(userId: string): Promise<ChecklistRole[]> {
+  return toChecklist(await partnerReadiness(userId));
+}

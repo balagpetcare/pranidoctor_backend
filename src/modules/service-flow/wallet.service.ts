@@ -106,3 +106,31 @@ export async function getWallet(userId: string, limit = 30): Promise<WalletView>
     })),
   };
 }
+
+
+/** Cursor pagination over the authenticated user's append-only wallet history. */
+export async function getWalletPage(userId: string, cursor?: string, limit = 30) {
+  const db = getPrisma();
+  const account = await db.walletAccount.findUnique({ where: { userId } });
+  if (!account) return { balanceBdt: '0.00', transactions: [], nextCursor: null };
+  if (cursor) {
+    const owned = await db.walletTransaction.findFirst({ where: { id: cursor, accountId: account.id }, select: { id: true } });
+    if (!owned) throw new Error('INVALID_WALLET_CURSOR');
+  }
+  const rows = await db.walletTransaction.findMany({
+    where: { accountId: account.id },
+    orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+    take: limit + 1,
+    ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
+  });
+  const page = rows.slice(0, limit);
+  return {
+    balanceBdt: account.balanceBdt.toFixed(2),
+    transactions: page.map(t => ({
+      id: t.id, kind: t.kind, reason: t.reason, amountBdt: t.amountBdt.toFixed(2),
+      balanceAfterBdt: t.balanceAfterBdt.toFixed(2), serviceRequestId: t.serviceRequestId,
+      paymentId: t.paymentId, createdAt: t.createdAt.toISOString(),
+    })),
+    nextCursor: rows.length > limit ? page[page.length - 1]!.id : null,
+  };
+}

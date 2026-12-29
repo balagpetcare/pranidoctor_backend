@@ -25,6 +25,22 @@ describe('validateLog', () => {
   });
 });
 
+describe('flock counts', () => {
+  it('eggs and deaths need a whole, plausible count', () => {
+    for (const kind of ['EGG', 'DEATH'] as const) {
+      expect(validateLog({ kind })).not.toBeNull();
+      expect(validateLog({ kind, quantity: 2.5 })).not.toBeNull();
+      expect(validateLog({ kind, quantity: 9_000_000 })).not.toBeNull();
+      expect(validateLog({ kind, quantity: 12, unit: 'KG' })).not.toBeNull();
+      expect(validateLog({ kind, quantity: 12, unit: 'COUNT' })).toBeNull();
+    }
+  });
+  it('are totalled for the day', () => {
+    const row = { session: null, asPerRation: false };
+    expect(summarizeDay([{ kind: 'EGG', quantity: 300, ...row }, { kind: 'EGG', quantity: 120, ...row }, { kind: 'DEATH', quantity: 2, ...row }])).toMatchObject({ eggCount: 420, deathCount: 2, milkTotalL: 0 });
+  });
+});
+
 describe('summarizeDay', () => {
   it('totals milk by session and counts the rest', () => {
     const s = summarizeDay([

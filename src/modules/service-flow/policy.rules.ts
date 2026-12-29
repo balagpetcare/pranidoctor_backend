@@ -3,7 +3,9 @@
  * Pure: no database. The service layer stores the validated policy in `Setting`.
  */
 
-export type PolicyMode = 'ONLINE_CONSULTATION' | 'HOME_VISIT' | 'EMERGENCY_CALL' | 'EMERGENCY_HOME';
+import { BIRD_SPECIES_CODES, isBirdSpecies } from './bird-species.catalog.js';
+
+export type PolicyMode = 'ONLINE_CONSULTATION' | 'HOME_VISIT' | 'CLINIC_VISIT' | 'EMERGENCY_CALL' | 'EMERGENCY_HOME';
 export type SpeciesGroup = 'pet' | 'livestock';
 
 export type PrepayRule =
@@ -37,6 +39,7 @@ export interface PaymentPolicy {
 export const POLICY_MODES: readonly PolicyMode[] = [
   'ONLINE_CONSULTATION',
   'HOME_VISIT',
+  'CLINIC_VISIT',
   'EMERGENCY_CALL',
   'EMERGENCY_HOME',
 ];
@@ -48,13 +51,16 @@ export const DEFAULT_POLICY: Readonly<PaymentPolicy> = Object.freeze({
   prepay: {
     ONLINE_CONSULTATION: { pet: { type: 'FULL' }, livestock: { type: 'FULL' } },
     HOME_VISIT: { pet: { type: 'FULL' }, livestock: { type: 'OPTIONAL' } },
+    CLINIC_VISIT: { pet: { type: 'OPTIONAL' }, livestock: { type: 'OPTIONAL' } },
     EMERGENCY_CALL: { pet: { type: 'FULL' }, livestock: { type: 'FULL' } },
     EMERGENCY_HOME: { pet: { type: 'PERCENT', percent: 50 }, livestock: { type: 'NONE' } },
   },
   confirmMinutes: { emergency: 10, instant: 15 },
   maxConfirmMinutes: 15,
   locationIntervalSec: 10,
-  heartbeatStaleSec: 120,
+  // Single source of truth for presence: a provider is shown offline this long after the last
+  // heartbeat. The app heartbeat interval (heartbeatIntervalSec) derives from this (≈ 1/3).
+  heartbeatStaleSec: 90,
   offlineOptionsMin: [30, 60, 120, 0],
   trailRetentionDays: 14,
   otpTtlHours: 72,
@@ -64,15 +70,37 @@ export const DEFAULT_POLICY: Readonly<PaymentPolicy> = Object.freeze({
   emergencyRadiiKm: [0.5, 1.5, 2, 5, 10],
 } as PaymentPolicy);
 
-const PET_SPECIES = ['cat', 'dog', 'rabbit', 'bird', 'reptile', 'other_pet'] as const;
+const PET_SPECIES = ['cat', 'dog', 'rabbit', 'bird', 'reptile', 'other_pet', ...BIRD_SPECIES_CODES] as const;
 
 export function speciesGroup(species: string): SpeciesGroup {
   return (PET_SPECIES as readonly string[]).includes(species) ? 'pet' : 'livestock';
 }
 
 /** Species a customer can name when booking. */
-export const BOOKING_SPECIES = ['cow', 'goat', 'hen', 'duck', 'cat', 'dog', 'rabbit', 'bird', 'reptile', 'other_pet'] as const;
+export const BOOKING_SPECIES = ['cow', 'goat', 'hen', 'duck', 'cat', 'dog', 'rabbit', 'bird', 'reptile', 'other_pet', ...BIRD_SPECIES_CODES] as const;
 export type BookingSpecies = (typeof BOOKING_SPECIES)[number];
+
+/** Gigs store booking codes ('cat', 'hen'); the animal catalog uses its own ('CAT', 'CHICKEN').
+ *  Accepts either form and returns the booking code, or null when it names no bookable species. */
+export function bookingSpeciesOfCode(code: string): BookingSpecies | null {
+  const lower = code.trim().toLowerCase();
+  const value = lower === 'chicken' ? 'hen' : lower === 'pet_bird' ? 'bird' : lower;
+  return (BOOKING_SPECIES as readonly string[]).includes(value) ? value as BookingSpecies : null;
+}
+
+/** Animal-catalog code of a booking code, used when a client sends 'hen' instead of 'CHICKEN'. */
+export function catalogCodeOfSpecies(species: BookingSpecies): string {
+  return species === 'hen' ? 'CHICKEN' : species === 'bird' ? 'PET_BIRD' : isBirdSpecies(species) ? species : species.toUpperCase();
+}
+
+/** Legacy group codes stored on offerings before the fine-grained redesign (3.1).
+ *  They are NOT bookable catalog species and must never surface in discovery or booking. */
+export const GROUP_CODE_SPECIES = ['cattle_goat', 'poultry_duck', 'pet'] as const;
+export type GroupCode = (typeof GROUP_CODE_SPECIES)[number];
+
+export function isGroupCode(value: string): value is GroupCode {
+  return (GROUP_CODE_SPECIES as readonly string[]).includes(value);
+}
 
 /** Keys that must all be present in a doctor's `allowedSpecies` to treat this species. */
 export function competencyKeys(species: string): string[] {
@@ -91,7 +119,7 @@ export function competencyKeys(species: string): string[] {
     case 'other_pet':
       return ['pet', species];
     default:
-      return ['__unknown__'];
+      return isBirdSpecies(species) ? ['pet', species] : ['__unknown__'];
   }
 }
 
@@ -101,15 +129,23 @@ export function canTreat(allowedSpecies: readonly string[], species: string): bo
 
 /**
  * A gig covers a species when it targets the species' group; if it also names specific pet species
- * (e.g. ['pet','cat']) only those are covered.
+ * (e.g. ['pet','cat']) only those are covered. Fine-grained-only arrays (design 3.1, e.g. ['cat'])
+ * match their exact species directly.
  */
 export function offeringCoversSpecies(offeringSpecies: readonly string[], species: string): boolean {
+  if (offeringSpecies.includes(species)) return true;
   const keys = competencyKeys(species);
   const group = keys[0]!;
-  if (!offeringSpecies.includes(group)) return false;
+  if (isBirdSpecies(species)) {
+    const namedBirds = offeringSpecies.filter(isBirdSpecies);
+    return namedBirds.length ? namedBirds.includes(species) : offeringSpecies.includes('bird') || offeringSpecies.includes(group);
+  }
   const petSubs = offeringSpecies.filter((s) => (PET_SPECIES as readonly string[]).includes(s));
-  if (group === 'pet' && petSubs.length > 0) return petSubs.includes(species);
-  return true;
+  if (group === 'pet') {
+    if (petSubs.length > 0) return petSubs.includes(species);
+    return offeringSpecies.includes('pet');
+  }
+  return offeringSpecies.includes(group);
 }
 
 /** Unpaid prepaid bookings hold their slot only this long. */

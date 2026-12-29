@@ -1,6 +1,8 @@
 /** Weekly availability windows → bookable slots (Asia/Dhaka, UTC+6 with no DST). */
 
 export type Window = { weekday: number; startMinute: number; endMinute: number };
+/** A window on one calendar day (home-visit plan) instead of every week. */
+export type DatedWindow = { dateKey: string; startMinute: number; endMinute: number };
 export type Busy = { start: Date; end: Date };
 export type Slot = { start: string; end: string; dateKey: string };
 
@@ -26,6 +28,8 @@ const overlaps = (aStart: number, aEnd: number, b: Busy): boolean =>
 
 export type SlotOptions = {
   windows: readonly Window[];
+  /** When given, only these dated windows count and `windows` is ignored. */
+  dated?: readonly DatedWindow[] | null | undefined;
   now: Date;
   days: number;
   /** Distance between slot starts. */
@@ -44,7 +48,9 @@ export function generateSlots(o: SlotOptions): Slot[] {
   for (let d = 0; d < o.days; d++) {
     const dayStart = dhakaMidnightPlus(o.now, d, 0);
     const { weekday, dateKey } = dhakaParts(dayStart);
-    const wins = o.windows.filter((w) => w.weekday === weekday).sort((a, b) => a.startMinute - b.startMinute);
+    const day: readonly { startMinute: number; endMinute: number }[] = o.dated
+      ? o.dated.filter((w) => w.dateKey === dateKey) : o.windows.filter((w) => w.weekday === weekday);
+    const wins = [...day].sort((a, b) => a.startMinute - b.startMinute);
     for (const w of wins) {
       for (let s = w.startMinute; s + len <= w.endMinute; s += step) {
         const start = dhakaMidnightPlus(o.now, d, s);

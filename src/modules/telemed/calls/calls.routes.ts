@@ -36,7 +36,7 @@ export type CallRouterDeps = {
   consultations: ConsultationLookup;
   authUserId: (req: Request) => string | null | Promise<string | null>;
   livekit: LiveKitServerConfig;
-  tokenTtlSeconds: number;
+  tokenTtlSeconds: number | (() => Promise<number>);
   displayName: (userId: string) => string;
   /** Names and profile photos shown on the call screens. Optional so tests can omit it. */
   peers?: (userIds: string[]) => Promise<Record<string, PeerInfo>>;
@@ -89,6 +89,7 @@ const STATUS_BY_CODE: Record<string, number> = {
   NOT_CALLER: 403,
   CONSULTATION_NOT_ACTIVE: 409,
   CALL_ALREADY_OPEN: 409,
+  DOCTOR_BUSY: 409,
   CALL_NOT_JOINABLE: 409,
   CONFLICT: 409,
 };
@@ -222,7 +223,7 @@ export function createCallRouter(deps: CallRouterDeps): Router {
         callId: String(req.params.callId),
         userId,
         displayName: deps.displayName(userId),
-        ttlSeconds: deps.tokenTtlSeconds,
+        ttlSeconds: typeof deps.tokenTtlSeconds === 'function' ? await deps.tokenTtlSeconds() : deps.tokenTtlSeconds,
       });
       res.set('Cache-Control', 'no-store').json(t);
     }),

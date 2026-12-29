@@ -1,0 +1,22 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+const mocks = vi.hoisted(() => ({
+  animalFindUnique: vi.fn(), settingFindUnique: vi.fn(), reminderCreateMany: vi.fn(), reminderFindMany: vi.fn(), reminderUpdateMany: vi.fn(),
+  recordFindUnique: vi.fn(), notification: vi.fn(),
+}));
+vi.mock('../../shared/database/prisma.js', () => ({ getPrisma: () => ({
+  animal: { findUnique: mocks.animalFindUnique }, setting: { findUnique: mocks.settingFindUnique }, aiServiceRecord: { findUnique: mocks.recordFindUnique },
+  heatReminder: { createMany: mocks.reminderCreateMany, findMany: mocks.reminderFindMany, updateMany: mocks.reminderUpdateMany },
+}) }));
+vi.mock('../../legacy/web/lib/notifications/notification-service.js', () => ({ createNotificationForUser: mocks.notification }));
+import { dispatchDueHeatReminders, syncNextHeatReminder } from './heat-reminder.service.js';
+const usable = { speciesCode: 'COW', breedFamilyCode: null, status: 'VERIFIED', avgCycleLengthDays: 21, symptomChecklist: [{ code: 'vetted' }] };
+beforeEach(() => { vi.resetAllMocks(); mocks.animalFindUnique.mockResolvedValue({ species: { code: 'COW' }, breed: { code: 'LOCAL' } }); mocks.settingFindUnique.mockResolvedValue({ valueJson: { settings: [usable] } }); mocks.reminderCreateMany.mockResolvedValue({ count: 1 }); mocks.notification.mockResolvedValue(undefined); });
+describe('syncNextHeatReminder', () => {
+  it('creates reminder from verified usable setting', async () => { const r = await syncNextHeatReminder({ animalId: 'a', customerUserId: 'u', heatDate: new Date('2026-01-01T00:00:00Z') }); expect(r.created).toBe(1); expect(mocks.reminderCreateMany).toHaveBeenCalledWith(expect.objectContaining({ data: [expect.objectContaining({ kind: 'NEXT_HEAT', scheduledFor: new Date('2026-01-22T00:00:00Z') })] })); });
+  it('skips PENDING_REVIEW and incomplete VERIFIED settings', async () => { for (const setting of [{ ...usable, status: 'PENDING_REVIEW' }, { ...usable, avgCycleLengthDays: null }, { ...usable, avgCycleLengthDays: 1.5 }]) { mocks.settingFindUnique.mockResolvedValueOnce({ valueJson: { settings: [setting] } }); expect((await syncNextHeatReminder({ animalId: 'a', customerUserId: 'u', heatDate: new Date('2026-01-01') })).created).toBe(0); } expect(mocks.reminderCreateMany).not.toHaveBeenCalled(); });
+  it('prefers breed-family setting to species fallback', async () => { const breedSetting = { ...usable, breedFamilyCode: 'LOCAL', avgCycleLengthDays: 24 }; mocks.settingFindUnique.mockResolvedValue({ valueJson: { settings: [usable, breedSetting] } }); await syncNextHeatReminder({ animalId: 'a', customerUserId: 'u', heatDate: new Date('2026-01-01') }); expect(mocks.reminderCreateMany.mock.calls[0]?.[0].data[0].scheduledFor).toEqual(new Date('2026-01-25T00:00:00Z')); });
+  it('dedupes repeat creation for same animal and date', async () => { mocks.reminderCreateMany.mockResolvedValue({ count: 1 }).mockResolvedValueOnce({ count: 1 }).mockResolvedValueOnce({ count: 0 }); const args = { animalId: 'a', customerUserId: 'u', heatDate: new Date('2026-01-01') }; await syncNextHeatReminder(args); await syncNextHeatReminder(args); expect(mocks.reminderCreateMany).toHaveBeenCalledTimes(2); expect(mocks.reminderCreateMany.mock.calls[0]?.[0].data[0].dedupeKey).toBe(mocks.reminderCreateMany.mock.calls[1]?.[0].data[0].dedupeKey); });
+});
+describe('dispatchDueHeatReminders', () => {
+  it('claims due pending reminder, marks SENT, and does not resend sent or future rows', async () => { const due = { id: 'due', status: 'PENDING', scheduledFor: new Date('2026-01-01'), recipientUserId: 'u', animalId: 'a', kind: 'NEXT_HEAT', aiServiceRecordId: null, animal: { name: 'Cow' } }; mocks.reminderFindMany.mockResolvedValue([due]); mocks.reminderUpdateMany.mockResolvedValue({ count: 1 }); expect(await dispatchDueHeatReminders(new Date('2026-01-01T12:00:00Z'))).toEqual({ sent: 1, skipped: 0 }); expect(mocks.reminderUpdateMany).toHaveBeenCalledWith(expect.objectContaining({ where: { id: 'due', status: 'PENDING' }, data: expect.objectContaining({ status: 'SENT' }) })); expect(mocks.notification).toHaveBeenCalledTimes(1); mocks.reminderFindMany.mockResolvedValue([]); expect(await dispatchDueHeatReminders(new Date('2026-01-02'))).toEqual({ sent: 0, skipped: 0 }); expect(mocks.notification).toHaveBeenCalledTimes(1); expect(mocks.reminderFindMany).toHaveBeenLastCalledWith(expect.objectContaining({ where: { status: 'PENDING', scheduledFor: { lte: new Date('2026-01-02T00:00:00.000Z') } } })); });
+});

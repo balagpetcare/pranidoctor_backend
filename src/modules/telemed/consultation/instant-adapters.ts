@@ -1,6 +1,7 @@
 /** Production adapters for the instant-consultation ports. Thin: all rules live in instant-service.ts. */
 import { getPrisma } from '../../../shared/database/prisma.js';
 import { presenceState } from '../../service-flow/presence.rules.js';
+import { offeringFee } from '../../service-flow/offering-price.rules.js';
 import { getPolicy } from '../../service-flow/settings.service.js';
 import { creditWallet } from '../../service-flow/wallet.service.js';
 import { bdtToPoisha, poishaToBdt } from '../ledger/journal.js';
@@ -8,9 +9,11 @@ import { resolveResponseWindowSeconds, TELEMED_BOUNDS } from '../config/telemed-
 import type { AnimalDirectory, AnimalSummary, DoctorDirectory, DoctorOffer, WalletPort } from './instant-service.js';
 import { approvedDoctorScopes, offeringScopeApproved } from '../../service-flow/doctor-offering-permission.js';
 import { offeringDeliveryAllowed } from '../../service-flow/offering-delivery.service.js';
-import { BOOKING_SPECIES, canTreat, offeringCoversSpecies } from '../../service-flow/policy.rules.js';
+import { BOOKING_SPECIES, bookingSpeciesOfCode, canTreat, catalogCodeOfSpecies, offeringCoversSpecies } from '../../service-flow/policy.rules.js';
 import { discoverySpecies, listDoctorDiscoveryAnimals } from '../../service-flow/doctor-discovery-animals.js';
 import { checkDoctorEmergency } from '../../service-flow/doctor-emergency-review.service.js';
+import { birdDiscoveryChoices } from '../../service-flow/bird-species.catalog.js';
+import { reconcileStaleEmergencyLock } from '../../service-flow/admin-presence.service.js';
 
 export function bookingSpeciesFor(code: string, kind: string): string | null {
   const lower = code.toLowerCase();
@@ -18,6 +21,12 @@ export function bookingSpeciesFor(code: string, kind: string): string | null {
   if (lower === 'chicken') return 'hen';
   if (lower === 'pet_bird') return 'bird';
   return kind === 'PET' ? 'other_pet' : null;
+}
+
+/** 'hen' and 'cat' (gig codes) become 'CHICKEN' and 'CAT'; anything else is left as sent. */
+function catalogSpeciesCode(code: string): string {
+  const species = bookingSpeciesOfCode(code);
+  return species ? catalogCodeOfSpecies(species) : code;
 }
 
 export const RESPONSE_WINDOW_SETTING_KEY = 'telemed.responseWindowSeconds';
@@ -43,7 +52,10 @@ export class PrismaAnimalDirectory implements AnimalDirectory {
     return { ownerUserId: a.owner.userId, label, speciesCode: a.species.code };
   }
 
-  async getSpeciesLabel(speciesCode: string): Promise<string | null> {
+  async getSpeciesLabel(rawSpeciesCode: string): Promise<string | null> {
+    const speciesCode = catalogSpeciesCode(rawSpeciesCode);
+    const bird = birdDiscoveryChoices.find(b => b.code === speciesCode);
+    if (bird) return bird.labelBn;
     const choice = await getPrisma().doctorDiscoveryAnimal.findFirst({
       where: { code: speciesCode, isActive: true }, select: { labelBn: true },
     });
@@ -70,15 +82,18 @@ export class WalletRefundPort implements WalletPort {
   }
 }
 
-/** Instant offer = approved doctor, fee set, currently active, and the emergency toggle is on. Fee comes from the doctor's emergency fee. */
+/** Instant offer = approved doctor offering, fee set, currently active, and emergency toggle on. */
 export class PrismaDoctorDirectory implements DoctorDirectory {
-  async getInstantOffer(doctorUserId: string, offeringId?: string, speciesCode?: string | null): Promise<DoctorOffer | null> {
+  async getInstantOffer(doctorUserId: string, offeringId?: string, rawSpeciesCode?: string | null): Promise<DoctorOffer | null> {
+    const speciesCode = rawSpeciesCode ? catalogSpeciesCode(rawSpeciesCode) : null;
     const profile = await getPrisma().doctorProfile.findUnique({
       where: { userId: doctorUserId, user: { status: 'ACTIVE' } },
-      select: { id: true, providerStatus: true, emergencyFeeBdt: true, acceptsEmergency: true },
+      select: { id: true, providerStatus: true, acceptsEmergency: true },
     });
-    if (!profile || profile.providerStatus !== 'ACTIVE' || (!offeringId && profile.emergencyFeeBdt === null)) return null;
-    const choice = speciesCode ? await getPrisma().doctorDiscoveryAnimal.findUnique({
+    if (!profile || profile.providerStatus !== 'ACTIVE' || !offeringId || !speciesCode) return null;
+    const bird = birdDiscoveryChoices.find(b => b.code === speciesCode);
+    const choice = bird ? { bookingSpecies: bird.bookingSpecies, group: bird.group, isActive: true } :
+      speciesCode ? await getPrisma().doctorDiscoveryAnimal.findUnique({
       where: { code: speciesCode }, select: { bookingSpecies: true, group: true, isActive: true },
     }) : null;
     if (choice && !choice.isActive) return null;
@@ -88,30 +103,39 @@ export class PrismaDoctorDirectory implements DoctorDirectory {
     const species = choice ? discoverySpecies(choice) :
       speciesRow ? bookingSpeciesFor(speciesRow.code, speciesRow.kind) : null;
     if (speciesCode && !species) return null;
-    if (!offeringId && !(await checkDoctorEmergency(profile.id, species ?? undefined)).eligible) return null;
-    const scopes = species || offeringId ? await approvedDoctorScopes(profile.id) : [];
-    if (species && (!(BOOKING_SPECIES as readonly string[]).includes(species) || !canTreat(scopes, species))) return null;
-    const [presence, policy] = await Promise.all([
+    const scopes = await approvedDoctorScopes(profile.id);
+    if (!species || !(BOOKING_SPECIES as readonly string[]).includes(species) || !canTreat(scopes, species)) return null;
+    const [presenceRaw, policy] = await Promise.all([
       getPrisma().providerPresence.findUnique({ where: { kind_providerId: { kind: 'DOCTOR', providerId: profile.id } } }),
       getPolicy(),
     ]);
-    const available = profile.acceptsEmergency && !!presence?.emergencyEnabled &&
-      !presence.activeEmergencyRequestId && presenceState(presence, new Date(), policy.heartbeatStaleSec).active;
-    let fee = profile.emergencyFeeBdt;
-    if (offeringId) {
-      const service = await getPrisma().providerServiceOffering.findFirst({ where: {
-        id: offeringId, kind: 'DOCTOR', providerId: profile.id, isActive: true, adminHidden: false,
-        approval: 'APPROVED', mode: { in: ['ONLINE_CONSULTATION', 'EMERGENCY_CALL'] },
-      } });
-      if (!service || !await offeringDeliveryAllowed(service.catalogId, service.mode) ||
-        !offeringScopeApproved(service.species, scopes) ||
-        (species && !offeringCoversSpecies(service.species, species)) ||
-        (service.bookingModes.length && !service.bookingModes.includes('INSTANT'))) return null;
-      if (service.mode === 'EMERGENCY_CALL' &&
-        !(await checkDoctorEmergency(profile.id, species ?? undefined)).eligible) return null;
-      fee = service.priceBdt;
-    }
+    const presence = await reconcileStaleEmergencyLock(presenceRaw);
+    // Booking stays open even while the doctor is already in another consultation; only an actual live call is
+    // serialized one-at-a-time (see call-service.ts start()).
+    // INSTANT requires the admin-granted per-doctor permission; without it, no instant offer exists.
+    const presenceActive = presenceState(presence, new Date(), policy.heartbeatStaleSec).active;
+    const available = profile.acceptsEmergency && !!presence?.emergencyEnabled && !!presence?.instantPermission &&
+      presenceActive;
+    const reason = !presenceActive
+      ? 'OFFLINE'
+      : !profile.acceptsEmergency || !presence?.emergencyEnabled
+        ? 'EMERGENCY_DISABLED'
+        : !presence.instantPermission
+          ? 'NO_INSTANT_PERMISSION'
+          : undefined;
+    const service = await getPrisma().providerServiceOffering.findFirst({ where: {
+      id: offeringId, kind: 'DOCTOR', providerId: profile.id, isActive: true, adminHidden: false,
+      approval: 'APPROVED', mode: { in: ['ONLINE_CONSULTATION', 'EMERGENCY_CALL'] },
+      species: { has: species },
+    } });
+    if (!service || !await offeringDeliveryAllowed(service.catalogId, service.mode) ||
+      !offeringScopeApproved(service.species, scopes) ||
+      !offeringCoversSpecies(service.species, species) ||
+      (service.bookingModes.length && !service.bookingModes.includes('INSTANT'))) return null;
+    if (service.mode === 'EMERGENCY_CALL' &&
+      !(await checkDoctorEmergency(profile.id, species)).eligible) return null;
+    const fee = offeringFee(service, 'INSTANT');
     if (fee === null) return null;
-    return { available, feePoisha: bdtToPoisha(fee.toFixed(2)) };
+    return { available, feePoisha: bdtToPoisha(fee.toFixed(2)), ...(reason ? { reason } : {}) };
   }
 }

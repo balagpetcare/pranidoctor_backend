@@ -31,7 +31,7 @@ describe('presenceState', () => {
     expect(after).toMatchObject({ toggleOn: true, reachable: true, active: true });
   });
   it('no row = offline', () => {
-    expect(presenceState(null, now, 120).reachable).toBe(false);
+    expect(presenceState(null, now, 90).reachable).toBe(false);
   });
 });
 

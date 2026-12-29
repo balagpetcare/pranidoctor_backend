@@ -23,6 +23,8 @@ export interface ProviderRow {
   is_online: boolean | null;
   match_rank: number | string | null;
   total?: number | string | null;
+  map_lat?: number | string | null;
+  map_lng?: number | string | null;
 }
 
 const FALLBACK_NAME: Record<ProviderKindName, string> = {

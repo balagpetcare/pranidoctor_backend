@@ -12,38 +12,52 @@ export { createIdentityModule, IdentityModule } from './identity/index.js';
 export { createAreaEngineModule, AreaEngineModule } from './area-engine/index.js';
 export { createTreatmentWorkflowModule, TreatmentWorkflowModule } from './treatment-workflow/index.js';
 export { createVoiceAssistantModule, VoiceAssistantModule } from './voice-assistant/index.js';
+export { createOnboardingModule } from './onboarding/index.js';
 export { createSyncModule, SyncModule, createOfflineModule, OfflineModule } from './offline-architecture/index.js';
 export { createFeedConsumptionModule, FeedConsumptionModule } from './feed-consumption/index.js';
 export { createFeedRecommendationModule, FeedRecommendationModule } from './feed-recommendation/index.js';
 export { createDiscoveryModule, DiscoveryModule } from './discovery/index.js';
+export { createHaatModule, HaatModule } from './haat/index.js';
+// COMMUNITY BEGIN
+export { createCommunityModule, CommunityModule } from './community/index.js';
+// COMMUNITY END
 
-import { createAuthModule } from './auth/index.js';
-import { createUsersModule } from './users/index.js';
-import { createDoctorsModule } from './doctors/index.js';
-import { createLeadsModule } from './leads/index.js';
-import { createAnimalsModule } from './animals/index.js';
-import { createClinicsModule } from './clinics/index.js';
 import { createAiModule, createAiAdminModule } from './ai/index.js';
-import { createNotificationsModule } from './notifications/index.js';
-import { createMediaModule } from './media/index.js';
-import { createIdentityModule } from './identity/index.js';
+import { createAnimalsModule } from './animals/index.js';
 import { createAreaEngineModule } from './area-engine/index.js';
-import { createTreatmentWorkflowModule } from './treatment-workflow/index.js';
-import { createVoiceAssistantModule } from './voice-assistant/index.js';
-import { createSyncModule, createOfflineModule } from './offline-architecture/index.js';
+import { createAuthModule } from './auth/index.js';
+import { createClinicsModule } from './clinics/index.js';
+import { createDiscoveryModule } from './discovery/index.js';
+import { createDoctorsModule } from './doctors/index.js';
 import { createFeedConsumptionModule } from './feed-consumption/index.js';
 import { createFeedRecommendationModule } from './feed-recommendation/index.js';
-import { createDiscoveryModule } from './discovery/index.js';
-import type { ModuleDefinition } from '../shared/module/module.types.js';
+import { createHaatModule } from './haat/index.js';
+// COMMUNITY BEGIN
+import { createCommunityModule } from './community/index.js';
+// COMMUNITY END
+import { createLeadsModule } from './leads/index.js';
+import { createMediaModule } from './media/index.js';
+import { createNotificationsModule } from './notifications/index.js';
+import { createSyncModule, createOfflineModule } from './offline-architecture/index.js';
+import { createPublicShowcaseModule } from './public-showcase/public-showcase.module.js';
+import { createTreatmentWorkflowModule } from './treatment-workflow/index.js';
+import { createUsersModule } from './users/index.js';
+import { createVoiceAssistantModule } from './voice-assistant/index.js';
+import { createOnboardingModule } from './onboarding/index.js';
 import { filterFoundationModules } from '../shared/config/foundation-modules.config.js';
+import type { ModuleDefinition } from '../shared/module/module.types.js';
 
 export function createAllModules(): ModuleDefinition[] {
   const modules: ModuleDefinition[] = [
     createAuthModule(),
-    createIdentityModule(),
+    createHaatModule(),
+    // COMMUNITY BEGIN
+    createCommunityModule(),
+    // COMMUNITY END
     createAreaEngineModule(),
     createTreatmentWorkflowModule(),
     createVoiceAssistantModule(),
+    createOnboardingModule(),
     createSyncModule(),
     createOfflineModule(),
     createUsersModule(),
@@ -58,6 +72,7 @@ export function createAllModules(): ModuleDefinition[] {
     createFeedConsumptionModule(),
     createFeedRecommendationModule(),
     createDiscoveryModule(),
+    createPublicShowcaseModule(),
   ];
 
   return filterFoundationModules(modules);

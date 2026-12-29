@@ -49,4 +49,19 @@ describe('individual pet reviews', () => {
     expect(decidePetReview(first.reviews, 'bird', 'request_changes', '', now).ok).toBe(false);
     expect(readPetReviews({ cat: { status: 'ACTIVE' }, reptile: null, unknown: {} })).toEqual({});
   });
+
+  it('returns only the selected active species for evidence review', () => {
+    const first = submitPetReviews({}, ['cat', 'dog'], evidence, now);
+    if (!first.ok) throw new Error(first.message);
+    const cat = decidePetReview(first.reviews, 'cat', 'approve', undefined, now);
+    if (!cat.ok) throw new Error(cat.message);
+    const dog = decidePetReview(cat.reviews, 'dog', 'approve', undefined, now);
+    if (!dog.ok) throw new Error(dog.message);
+    expect(decidePetReview(dog.reviews, 'cat', 'request_changes', '', now).ok).toBe(false);
+    const requested = decidePetReview(dog.reviews, 'cat', 'request_changes', 'Verify the certificate', now, 'admin');
+    if (!requested.ok) throw new Error(requested.message);
+    expect(approvedPetSpecies(requested.reviews)).toEqual(['dog']);
+    expect(requested.reviews.cat).toMatchObject({ status: 'PENDING_VERIFICATION', reviewNote: 'Verify the certificate' });
+    expect(submitPetReviews(requested.reviews, ['cat'], evidence, now).ok).toBe(true);
+  });
 });

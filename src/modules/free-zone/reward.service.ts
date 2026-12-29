@@ -247,7 +247,10 @@ export async function adminListReviews(status: 'APPROVED' | 'HIDDEN') {
 
 export async function adminSetReviewStatus(id: string, status: 'APPROVED' | 'HIDDEN'): Promise<RwResult<{ status: string }>> {
   try {
-    await getPrisma().freeZoneReview.update({ where: { id }, data: { status } });
+    const row = await getPrisma().freeZoneReview.update({ where: { id }, data: { status }, select: { doctorUserId: true } });
+    // Hiding or restoring a Free Zone review changes the doctor's overall rating.
+    const { recomputeDoctorRating } = await import('./live/live.service.js');
+    await recomputeDoctorRating(row.doctorUserId);
   } catch (err) {
     if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2025') return fail(404, 'NOT_FOUND', 'রিভিউ পাওয়া যায়নি।');
     throw err;

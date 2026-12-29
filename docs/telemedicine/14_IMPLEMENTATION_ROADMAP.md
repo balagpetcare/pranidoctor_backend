@@ -15,7 +15,7 @@ Effort figures are rough planning ranges for one experienced engineer working wi
 | 8 | Admin Telemedicine Control Center (16 screens + settings) | 3–6 | 12–18 days |
 | 9 | Security tests, load tests, DR drill, production setup of LiveKit host, staging dress rehearsal, go-live checklist | all | 7–10 days |
 
-Phases 3, 4, 5, 6 can overlap after Phase 2 if capacity allows; the order above minimises rework. The calling track (Phases 1 -> 2 -> 6 -> 7) is the fastest path to a working demo call (earliest useful milestone: two phones calling through local LiveKit, authorised by a real consultation record, before payments exist).
+The calling track (Phases 1 -> 2 -> 6 -> 7) is the fastest path to a working demo call (earliest useful milestone: two phones calling through local LiveKit, authorised by a real consultation record, before payments exist).
 
 ## Per-phase gates
 Each phase lists: dependencies, deliverables, tests, rollback (see doc 13 §3–4); progress reports in Bengali after each phase with real test output.

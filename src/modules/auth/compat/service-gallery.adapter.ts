@@ -16,6 +16,7 @@ import { requirePartnerUser } from '../../partner-auth/partner-guard.js';
 import { getServiceSetup, updateOffering, type ServiceResult } from '../../partner-auth/partner-services.service.js';
 import {
   addOfferingImage,
+  replaceOfferingImage,
   linkOfferingImage,
   adminDecideEdit,
   adminDecideImage,
@@ -65,8 +66,10 @@ const pageOf = (request: Request) => {
 const patchSchema = z
   .object({
     priceBdt: z.number().finite().min(0).max(1_000_000).optional(),
+    instantPriceBdt: z.number().finite().positive().max(1_000_000).optional(),
     durationMinutes: z.number().int().min(5).max(1440).optional(),
     isActive: z.boolean().optional(),
+    bookingModes: z.array(z.enum(['SCHEDULED', 'INSTANT'])).min(1).max(2).optional(),
     title: z.string().trim().min(3).max(120).optional(),
     description: z.string().trim().max(24000).nullable().optional(),
     includes: z.array(z.string().trim().min(1).max(80)).max(10).optional(),
@@ -83,7 +86,7 @@ export async function handlePatchServiceV2(request: Request, ctx: IdCtx): Promis
   const parsed = patchSchema.safeParse(body.json);
   if (!parsed.success) return jsonError('VALIDATION_ERROR', 'তথ্য সঠিক নয়', 422);
   const { id } = await ctx.params;
-  const { priceBdt, durationMinutes, isActive, title, description, includes } = parsed.data;
+  const { priceBdt, instantPriceBdt, durationMinutes, isActive, bookingModes, title, description, includes } = parsed.data;
   if (title !== undefined || description !== undefined || includes !== undefined) {
     const blocked = await guardRequestBody(auth.userId, 'PARTNER_SERVICE', {
       title,
@@ -93,8 +96,8 @@ export async function handlePatchServiceV2(request: Request, ctx: IdCtx): Promis
     if (blocked) return blocked;
   }
 
-  if (priceBdt !== undefined || durationMinutes !== undefined || isActive !== undefined) {
-    const r = await updateOffering(auth.userId, id, { priceBdt, durationMinutes, isActive });
+  if (priceBdt !== undefined || instantPriceBdt !== undefined || durationMinutes !== undefined || isActive !== undefined || bookingModes !== undefined) {
+    const r = await updateOffering(auth.userId, id, { priceBdt, instantPriceBdt, durationMinutes, isActive, bookingModes });
     if (!r.ok) return fromResult(r);
   }
   let pendingReview = false;
@@ -144,6 +147,25 @@ export async function handleAddImage(request: Request, ctx: IdCtx): Promise<Resp
   });
   if (!r.ok) return fromResult(r);
   return jsonOk({ images: r.data }, { status: 201 });
+}
+
+/** PATCH /api/mobile/partner/services/:id/images/:imageId (multipart file) */
+export async function handleReplaceImage(request: Request, ctx: IdImageCtx): Promise<Response> {
+  const auth = await requirePartnerUser(request);
+  if (!auth.ok) return auth.response;
+  let form: FormData;
+  try { form = await request.formData(); }
+  catch { return jsonError('INVALID_BODY', 'multipart/form-data প্রয়োজন', 400); }
+  const file = form.get('file');
+  if (!(file instanceof File)) return jsonError('VALIDATION_ERROR', 'ছবি (file) প্রয়োজন', 422);
+  if (file.size > 8 * 1024 * 1024) return jsonError('FILE_TOO_LARGE', 'ছবি অনেক বড়।', 413);
+  const { id, imageId } = await ctx.params;
+  const r = await replaceOfferingImage({
+    userId: auth.userId, offeringId: id, imageId,
+    file: { buffer: Buffer.from(await file.arrayBuffer()), name: file.name, mime: file.type || null },
+    appBaseUrl: publicMobileAssetBaseUrl(request),
+  });
+  return r.ok ? jsonOk({ images: r.data }) : fromResult(r);
 }
 
 export async function handleDeleteImage(request: Request, ctx: IdImageCtx): Promise<Response> {
@@ -264,7 +286,7 @@ export async function handleAdminPendingEdits(request: Request): Promise<Respons
 
 export async function handleAdminDecideEdit(request: Request, ctx: IdCtx): Promise<Response> {
   const actor = await reviewer(request);
-  if (actor instanceof Response) return actor;
+  if (actor instanceof globalThis.Response) return actor;
   const body = await readJson(request);
   if (!body.ok) return body.res;
   const parsed = decisionSchema.safeParse(body.json);
@@ -283,7 +305,7 @@ export async function handleAdminPendingImages(request: Request): Promise<Respon
 
 export async function handleAdminDecideImage(request: Request, ctx: IdCtx): Promise<Response> {
   const actor = await reviewer(request);
-  if (actor instanceof Response) return actor;
+  if (actor instanceof globalThis.Response) return actor;
   const body = await readJson(request);
   if (!body.ok) return body.res;
   const parsed = decisionSchema.safeParse(body.json);
@@ -321,6 +343,9 @@ const listQuery = z.object({
   approval: z.nativeEnum(OfferingApproval).optional().catch(undefined),
   attention: z.enum(['1', '0']).optional().catch(undefined),
   active: z.enum(['1', '0']).optional().catch(undefined),
+  mode: z.nativeEnum(ProviderServiceMode).optional().catch(undefined),
+  providerId: z.string().trim().max(80).optional().catch(undefined),
+  species: z.string().trim().max(40).optional().catch(undefined),
   q: z.string().trim().max(80).optional().catch(undefined),
 });
 
@@ -334,6 +359,9 @@ export async function handleAdminServicesList(request: Request): Promise<Respons
     approval: u.searchParams.get('approval') ?? undefined,
     attention: u.searchParams.get('attention') ?? undefined,
     active: u.searchParams.get('active') ?? undefined,
+    mode: u.searchParams.get('mode') ?? undefined,
+    providerId: u.searchParams.get('providerId') ?? undefined,
+    species: u.searchParams.get('species') ?? undefined,
     q: u.searchParams.get('q') ?? undefined,
   });
   const { limit, offset } = adminPage(request);
@@ -343,6 +371,9 @@ export async function handleAdminServicesList(request: Request): Promise<Respons
       approval: q.approval,
       attention: q.attention === '1' ? true : undefined,
       active: q.active === undefined ? undefined : q.active === '1',
+      mode: q.mode,
+      providerId: q.providerId || undefined,
+      species: q.species || undefined,
       q: q.q || undefined,
       limit,
       offset,
@@ -365,24 +396,27 @@ const adminPatchSchema = z
     description: z.string().trim().max(24000).nullable().optional(),
     includes: z.array(z.string().trim().min(1).max(80)).max(10).optional(),
     priceBdt: z.number().finite().min(0).max(1_000_000).optional(),
+    instantPriceBdt: z.number().finite().min(1).max(1_000_000).nullable().optional(),
     durationMinutes: z.number().int().min(5).max(1440).nullable().optional(),
     mode: z.nativeEnum(ProviderServiceMode).optional(),
     isActive: z.boolean().optional(),
     adminHidden: z.boolean().optional(),
+    moderationNote: z.string().trim().min(1).max(500).optional(),
   })
   .strict()
-  .refine((v) => Object.keys(v).length > 0, { message: 'empty' });
+  .refine((v) => Object.keys(v).some(key => key !== 'moderationNote'), { message: 'empty' });
 
 /** PATCH /api/admin/services/:id — applies immediately. */
 export async function handleAdminServicePatch(request: Request, ctx: IdCtx): Promise<Response> {
-  const denied = await adminGuard(request);
-  if (denied) return denied;
+  const actor = await reviewer(request);
+  if (actor instanceof globalThis.Response) return actor;
   const body = await readJson(request);
   if (!body.ok) return body.res;
   const parsed = adminPatchSchema.safeParse(body.json);
   if (!parsed.success) return jsonError('VALIDATION_ERROR', 'তথ্য সঠিক নয়', 422);
   const { id } = await ctx.params;
-  const r = await adminUpdateOffering(id, parsed.data);
+  const { moderationNote, ...patch } = parsed.data;
+  const r = await adminUpdateOffering(id, patch, actor, moderationNote);
   return r.ok ? jsonOk({ done: true }) : jsonError(r.code, r.message, r.httpStatus);
 }
 

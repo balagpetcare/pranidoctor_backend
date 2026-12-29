@@ -296,14 +296,16 @@ const rationPurpose = (purpose: string): WeightPurpose =>
 
 // ---------- farmer ----------
 
-/** GET /api/mobile/feed/ingredients?regionKey= — selectable ingredients with the approved main price (if any). */
+/** GET /api/mobile/feed/ingredients?regionKey= — every feed the catalogue holds, with its full nutrition and the approved main price (if any). */
 export async function handleIngredients(request: Request): Promise<Response> {
   const auth = await requireMobileCustomer(request);
   if (!auth.ok) return auth.response;
   const regionKey = new URL(request.url).searchParams.get('regionKey') ?? '';
   const store = createPrismaFeedStore();
   const [records, prices] = await Promise.all([
-    store.listIngredientRecords(),
+    // The whole catalogue, not only what the optimiser may pick: the farmer can
+    // write down a feed that has no evidence grade yet, and the app lists it.
+    store.listCatalogueRecords?.() ?? store.listIngredientRecords(),
     store.listMainPrices(regionKey),
   ]);
   const byCode = new Map(prices.map((p) => [p.code, p]));
@@ -318,6 +320,11 @@ export async function handleIngredients(request: Request): Promise<Response> {
       dmPercent: r.dmPercent,
       cpPercent: r.cpPercent ?? null,
       tdnPercent: r.tdnPercent ?? null,
+      ndfPercent: r.ndfPercent ?? null,
+      caPercent: r.caPercent ?? null,
+      pPercent: r.pPercent ?? null,
+      meValueMjPerKg: r.meValueMjPerKg ?? null,
+      verified: r.verified ?? true,
       mainPriceBdtPerKg: byCode.get(r.ingredientCode)?.priceTkPerKg ?? null,
       priceConfirmedAt: byCode.get(r.ingredientCode)?.confirmedAt ?? null,
     })),
@@ -329,7 +336,65 @@ const analyzeSchema = z.object({
   animal: animalSchema,
   amounts: z.array(z.object({ code: z.string().min(1).max(96), asFedKgPerDay: z.number().finite().positive().max(500) }).strict()).min(1).max(80),
   includeSuggestions: z.boolean().optional(),
+  /** Where the suggested fix may come from: the feeds already written here (CURRENT) or the whole farm library (LIBRARY, default). */
+  suggestFrom: z.enum(['CURRENT', 'LIBRARY']).optional(),
+  /** true = keep this check in the animal's history (the checker screen shows the last ones). */
+  record: z.boolean().optional(),
 }).strict();
+
+const rationCheckKey = (customerId: string): string => `feed.ration-check:${customerId}`;
+/** How many checks are kept per farm (the app shows only the last few, the rest is there for the vet). */
+const RATION_CHECK_KEEP = 50;
+
+export type RationCheckEntry = {
+  id: string;
+  at: string;
+  livestockId: string;
+  purpose: string;
+  bodyWeightKg: number;
+  suggestFrom: 'CURRENT' | 'LIBRARY';
+  amounts: { code: string; asFedKgPerDay: number }[];
+  dmKgPerDay: number;
+  roughagePercentDm: number;
+  marketCostTkPerDay: number | null;
+  belowCount: number;
+  aboveCount: number;
+  nutrients: { nutrient: string; achieved: number | null; status: string }[];
+};
+
+async function readRationChecks(customerId: string): Promise<RationCheckEntry[]> {
+  const row = await getPrisma().setting.findUnique({ where: { key: rationCheckKey(customerId) } });
+  const items = (row?.valueJson as { items?: unknown } | null)?.items;
+  return Array.isArray(items) ? (items as RationCheckEntry[]) : [];
+}
+
+/** Adds one check to the farm's history (newest first, latest 50). */
+async function recordRationCheck(customerId: string, entry: RationCheckEntry): Promise<void> {
+  const key = rationCheckKey(customerId);
+  await getPrisma().$transaction(async (tx) => {
+    const row = await tx.setting.findUnique({ where: { key } });
+    const prev = (row?.valueJson as { items?: unknown } | null)?.items;
+    const items = (Array.isArray(prev) ? (prev as RationCheckEntry[]) : []).slice(0, RATION_CHECK_KEEP - 1);
+    const valueJson = { items: [entry, ...items] } as unknown as Prisma.InputJsonValue;
+    await tx.setting.upsert({ where: { key }, create: { key, valueJson }, update: { valueJson } });
+  });
+}
+
+/** GET /api/mobile/feed/analyze[?livestockId=&limit=] — the ration checks saved for this farm, newest first. */
+export async function handleAnalyzeHistory(request: Request): Promise<Response> {
+  const auth = await requireMobileCustomer(request);
+  if (!auth.ok) return auth.response;
+  const q = new URL(request.url).searchParams;
+  const livestockId = q.get('livestockId');
+  const wanted = Number(q.get('limit'));
+  const limit = Number.isFinite(wanted) && wanted > 0 ? Math.min(RATION_CHECK_KEEP, Math.floor(wanted)) : 20;
+  const all = await readRationChecks(auth.ctx.customerProfileId);
+  const items = all
+    .filter((x): x is RationCheckEntry => Boolean(x) && typeof x === 'object')
+    .filter((x) => !livestockId || x.livestockId === livestockId)
+    .slice(0, limit);
+  return jsonOk({ items, total: all.length });
+}
 
 /** POST /api/mobile/feed/analyze — assess actual amounts and optionally propose fresh alternatives. */
 export async function handleAnalyzeRation(request: Request): Promise<Response> {
@@ -337,29 +402,157 @@ export async function handleAnalyzeRation(request: Request): Promise<Response> {
   if (!auth.ok) return auth.response;
   const p = analyzeSchema.safeParse(await readJson(request));
   if (!p.success) return bad(p.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`));
-  const gate = await gateWeight(createPrismaWeightStore(), auth.ctx.customerProfileId, p.data.livestockId,
+  const cid = auth.ctx.customerProfileId;
+  const gate = await gateWeight(createPrismaWeightStore(), cid, p.data.livestockId,
     rationPurpose(p.data.animal.purpose), new Date());
   if (!gate.ok) return weightFailure(gate);
   const body = rationSchema.parse({ livestockId: p.data.livestockId, animal: p.data.animal,
     ingredientCodes: p.data.amounts.map((a) => a.code) });
-  const libErr = await gateFarmLibrary(auth.ctx.customerProfileId, body);
+  const libErr = await gateFarmLibrary(cid, body);
   if (libErr) return libErr;
+  const bodyWeightKg = projectedWeight(p.data.animal.bodyWeightKg, gate.weight.kg);
   const result = await analyzeFarmRation(createPrismaFeedStore(),
-    toInput(body, projectedWeight(p.data.animal.bodyWeightKg, gate.weight.kg)), p.data.amounts);
+    toInput(body, bodyWeightKg), p.data.amounts);
   if (!result.ok) return optionsFailure(result);
+  const suggestFrom = p.data.suggestFrom ?? 'LIBRARY';
   let suggestions: Awaited<ReturnType<typeof generateRationOptions>> | null = null;
   if (p.data.includeSuggestions) {
-    const alternatives = rationSchema.parse({ livestockId: p.data.livestockId, animal: p.data.animal });
-    const error = await gateFarmLibrary(auth.ctx.customerProfileId, alternatives);
-    if (error) return error;
-    const stock = await farmStockSupply(auth.ctx.customerProfileId, p.data.livestockId);
+    // CURRENT = only the feeds this ration already has; LIBRARY = the farm's whole feed list (the default).
+    let alternatives = body;
+    if (suggestFrom !== 'CURRENT') {
+      alternatives = rationSchema.parse({ livestockId: p.data.livestockId, animal: p.data.animal });
+      const error = await gateFarmLibrary(cid, alternatives);
+      if (error) return error;
+    }
+    const stock = await farmStockSupply(cid, p.data.livestockId);
     suggestions = await generateRationOptions(createPrismaFeedStore(),
-      toInput(alternatives, projectedWeight(p.data.animal.bodyWeightKg, gate.weight.kg), stock));
+      toInput(alternatives, bodyWeightKg, stock));
   }
-  const changes = suggestions?.ok ? suggestions.rations.rations.filter((r) => r.qualified).map((r) => ({
-    tier: r.tier, lines: compareRationAmounts(p.data.amounts, r.result.lines),
-  })) : [];
-  return jsonOk({ ...result, weight: gate.weight, suggestions, changes });
+  // Feed names for the "what changes" lines: a feed that is dropped is only in the current ration, so both sides are read.
+  const nameOf = new Map<string, string>([
+    ...result.analysis.lines.map((l) => [l.code, l.nameBn] as const),
+    ...(suggestions?.ok
+      ? suggestions.rations.rations.flatMap((r) => r.result.lines.map((l) => [l.code, l.nameBn] as const))
+      : []),
+  ]);
+  const changes = rationChanges(suggestions, p.data.amounts, nameOf);
+  const belowCount = result.analysis.nutrients.filter((n) => n.status === 'BELOW_MIN').length;
+  const aboveCount = result.analysis.nutrients.filter((n) => n.status === 'ABOVE_MAX').length;
+  let recorded = false;
+  if (p.data.record) {
+    await recordRationCheck(cid, {
+      id: `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`,
+      at: new Date().toISOString(),
+      livestockId: p.data.livestockId,
+      purpose: p.data.animal.purpose,
+      bodyWeightKg,
+      suggestFrom,
+      amounts: p.data.amounts.map((a) => ({ code: a.code, asFedKgPerDay: a.asFedKgPerDay })),
+      dmKgPerDay: result.analysis.dmKgPerDay,
+      roughagePercentDm: result.analysis.roughagePercentDm,
+      marketCostTkPerDay: result.analysis.marketCostTkPerDay,
+      belowCount,
+      aboveCount,
+      nutrients: result.analysis.nutrients.map((n) => ({ nutrient: n.nutrient, achieved: n.achieved, status: n.status })),
+    });
+    recorded = true;
+  }
+  return jsonOk({ ...result, weight: gate.weight, suggestions, changes, belowCount, aboveCount, suggestFrom, recorded });
+}
+
+/**
+ * The "what to change" list for the fix screen. Every tier the solver produced is
+ * included, the complete ones first: when no ration meets every requirement the
+ * farmer still sees the closest one it could build and the reasons it falls short,
+ * instead of a page claiming there is nothing to change.
+ */
+function rationChanges(
+  suggestions: Awaited<ReturnType<typeof generateRationOptions>> | null,
+  amounts: readonly { code: string; asFedKgPerDay: number }[],
+  nameOf: ReadonlyMap<string, string>,
+) {
+  if (!suggestions?.ok) return [];
+  return [...suggestions.rations.rations]
+    .sort((a, b) => Number(b.qualified) - Number(a.qualified))
+    .map((r) => ({
+      tier: r.tier,
+      /** true = this ration meets every requirement and passes the safety gate. */
+      qualified: r.qualified,
+      /** Why it is not qualified (Bengali); empty when it is. */
+      unmetBn: r.unmetBn,
+      lines: compareRationAmounts(amounts, r.result.lines)
+        .map((l) => ({ ...l, nameBn: nameOf.get(l.code) ?? l.code })),
+      /** What this tier costs per day once the changes are made (BDT). */
+      costTkPerDay: Math.round(r.result.totals.costTk * 100) / 100,
+      belowCount: r.result.nutrients.filter((n) => n.status === 'below_min').length,
+      aboveCount: r.result.nutrients.filter((n) => n.status === 'above_max').length,
+    }));
+}
+
+const quickAnimalSchema = animalSchema.extend({
+  /** Nothing is stored for an animal that is not on the farm, so its weight has to come with the request. */
+  bodyWeightKg: z.number().finite().positive().max(2000),
+});
+
+const quickCheckSchema = z
+  .object({
+    animal: quickAnimalSchema,
+    amounts: z
+      .array(
+        z
+          .object({ code: z.string().min(1).max(96), asFedKgPerDay: z.number().finite().positive().max(500) })
+          .strict()
+      )
+      .min(1)
+      .max(80),
+    includeSuggestions: z.boolean().optional(),
+    suggestFrom: z.enum(['CURRENT', 'LIBRARY']).optional(),
+    regionKey: z.string().max(64).optional(),
+  })
+  .strict();
+
+/**
+ * POST /api/mobile/feed/quick-check — the same arithmetic for an animal the farm does not keep:
+ * the weight is sent with the request instead of coming from a saved animal, the feeds come from the
+ * whole catalogue instead of the farm's own list, and nothing is written to the animal's history.
+ */
+export async function handleQuickAnalyze(request: Request): Promise<Response> {
+  const auth = await requireMobileCustomer(request);
+  if (!auth.ok) return auth.response;
+  const p = quickCheckSchema.safeParse(await readJson(request));
+  if (!p.success) return bad(p.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`));
+  const store = createPrismaFeedStore();
+  const bodyWeightKg = p.data.animal.bodyWeightKg;
+  const current: RationRequestInput = {
+    animal: { ...p.data.animal, bodyWeightKg },
+    ingredientCodes: p.data.amounts.map((a) => a.code),
+    libraryOnly: true,
+    ...(p.data.regionKey ? { regionKey: p.data.regionKey } : {}),
+  };
+  const result = await analyzeFarmRation(store, current, p.data.amounts);
+  if (!result.ok) return optionsFailure(result);
+  const suggestFrom = p.data.suggestFrom ?? 'LIBRARY';
+  let suggestions: Awaited<ReturnType<typeof generateRationOptions>> | null = null;
+  if (p.data.includeSuggestions) {
+    const alternatives: RationRequestInput =
+      suggestFrom === 'CURRENT'
+        ? current
+        : {
+            ...current,
+            ingredientCodes: (await store.listIngredientRecords()).map((r) => r.ingredientCode),
+          };
+    suggestions = await generateRationOptions(store, alternatives);
+  }
+  const nameOf = new Map<string, string>([
+    ...result.analysis.lines.map((l) => [l.code, l.nameBn] as const),
+    ...(suggestions?.ok
+      ? suggestions.rations.rations.flatMap((r) => r.result.lines.map((l) => [l.code, l.nameBn] as const))
+      : []),
+  ]);
+  const changes = rationChanges(suggestions, p.data.amounts, nameOf);
+  const belowCount = result.analysis.nutrients.filter((n) => n.status === 'BELOW_MIN').length;
+  const aboveCount = result.analysis.nutrients.filter((n) => n.status === 'ABOVE_MAX').length;
+  return jsonOk({ ...result, suggestions, changes, belowCount, aboveCount, suggestFrom, recorded: false, quick: true });
 }
 
 /** POST /api/mobile/feed/rations — compute the three rations (nothing is saved). */

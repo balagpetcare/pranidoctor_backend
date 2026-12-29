@@ -106,10 +106,16 @@ export function canSubmit(stage: ReviewStage): GateResult {
   return stage === 'DRAFT' ? { ok: true } : no('NOT_DRAFT', 'শুধু খসড়া অবস্থার আইটেম রিভিউয়ে পাঠানো যায়।');
 }
 
+/**
+ * Solo-practice mode: one registered vet reviewer account may submit AND review its own
+ * submissions (the SELF_REVIEW maker-checker gate is intentionally not enforced here). The
+ * submitter/reviewer identity is still recorded at every stage (submittedByUserId,
+ * vetReviewedByUserId, etc.) for the audit trail — only the restriction that a *different*
+ * reviewer is required has been removed.
+ */
 export function canVetReview(i: { stage: ReviewStage; actorId: string; submitterId: string | null; isVetReviewer: boolean }): GateResult {
   if (!i.isVetReviewer) return no('NOT_VET_REVIEWER', 'আপনি যাচাইকারী ডাক্তার হিসেবে নিবন্ধিত নন।');
   if (i.stage !== 'PENDING_VET') return no('WRONG_STAGE', 'এটি এখন ডাক্তারের রিভিউয়ের অপেক্ষায় নেই।');
-  if (i.submitterId && i.submitterId === i.actorId) return no('SELF_REVIEW', 'যিনি রিভিউয়ে পাঠিয়েছেন তিনি নিজে যাচাই করতে পারবেন না — অন্য ডাক্তার লাগবে।');
   return { ok: true };
 }
 

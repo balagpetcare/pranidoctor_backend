@@ -11,6 +11,8 @@ export const listTechnicianAiRequestsQuerySchema = z
       .optional(),
     limit: z.coerce.number().int().min(1).max(100).optional(),
     offset: z.coerce.number().int().min(0).max(10_000).optional(),
+    /** Adds per-tab totals to the response. The list screen asks once; a plain page fetch does not. */
+    withCounts: z.coerce.boolean().optional(),
   })
   .strict();
 

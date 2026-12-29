@@ -6,8 +6,8 @@ const prisma = {
   vaccineProduct: { findMany: vi.fn(), findFirst: vi.fn(), update: vi.fn() },
   dewormProduct: { findMany: vi.fn(), findFirst: vi.fn(), update: vi.fn() },
   semenProvider: { findUnique: vi.fn() },
-  semenBull: { findMany: vi.fn(), findFirst: vi.fn() },
-  semenBatch: { findMany: vi.fn(), create: vi.fn() },
+  semenBull: { findMany: vi.fn(), findFirst: vi.fn(), count: vi.fn() },
+  semenBatch: { findMany: vi.fn(), create: vi.fn(), count: vi.fn() },
   councilRegistryEntry: { findMany: vi.fn(), create: vi.fn() },
   councilCase: { findMany: vi.fn() },
   doctorProfile: { findFirst: vi.fn() },
@@ -37,6 +37,10 @@ const req = new Request('https://portal.test/api');
 beforeEach(() => {
   vi.clearAllMocks();
   vi.mocked(findCoveringGrant).mockResolvedValue({ id: 'grant-a' } as any);
+  // The scoping helper probes for a cross-tenant id with a pk count; with no rows behind the fake, a rejected
+  // submission is a miss and not a probe, which is what these cases describe.
+  prisma.semenBull.count.mockResolvedValue(0);
+  prisma.semenBatch.count.mockResolvedValue(0);
 });
 
 describe('external portal P0 isolation and privacy', () => {

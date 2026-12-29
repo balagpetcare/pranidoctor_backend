@@ -1,3 +1,5 @@
+import { enqueueInboxPush } from '../../push/inbox-push.queue.js';
+import { storeTelemedNotice, telemedNoticeId } from '../notifications/telemed-notice.js';
 /**
  * Prisma-backed InstantStore. Every transition is a guarded updateMany inside a transaction, so two
  * concurrent callers can never both win, and each transition writes an audit event and (for money) a balanced journal.
@@ -177,9 +179,36 @@ export class PrismaInstantStore implements InstantStore {
   }
 
   async accept(id: string, doctorUserId: string, now: Date): Promise<InstantConsultation | null> {
-    return getPrisma().$transaction(async (tx) => {
+    const result = await getPrisma().$transaction(async (tx) => {
       const profile = await tx.doctorProfile.findUnique({ where: { userId: doctorUserId }, select: { id: true } });
       if (!profile) return null;
+      const presence = await tx.providerPresence.findUnique({
+        where: { kind_providerId: { kind: 'DOCTOR', providerId: profile.id } },
+        select: { activeEmergencyRequestId: true, emergencyEnabled: true },
+      });
+      if (!presence?.emergencyEnabled) return null;
+      if (presence.activeEmergencyRequestId) {
+        const lockedId = presence.activeEmergencyRequestId.startsWith('telemed:')
+          ? presence.activeEmergencyRequestId.slice('telemed:'.length)
+          : null;
+        const locked = lockedId
+          ? await tx.telemedConsultation.findUnique({ where: { id: lockedId }, select: { status: true } })
+          : null;
+        const openCall = lockedId
+          ? await tx.telemedVideoCall.findFirst({
+              where: { consultationId: lockedId, status: { in: ['RINGING', 'ACCEPTED', 'ACTIVE'] } },
+              select: { id: true },
+            })
+          : null;
+        // Live means consultation is IN_PROGRESS and has an open call. No wall-clock guess:
+        // call lifecycle is source of truth for crash recovery.
+        if (locked?.status !== 'IN_PROGRESS' || !openCall) {
+          await tx.providerPresence.updateMany({
+            where: { kind: 'DOCTOR', providerId: profile.id, activeEmergencyRequestId: presence.activeEmergencyRequestId },
+            data: { activeEmergencyRequestId: null },
+          });
+        }
+      }
       const locked = await tx.providerPresence.updateMany({
         where: { kind: 'DOCTOR', providerId: profile.id, emergencyEnabled: true, activeEmergencyRequestId: null },
         data: { activeEmergencyRequestId: `telemed:${id}` },
@@ -197,8 +226,12 @@ export class PrismaInstantStore implements InstantStore {
         return null;
       }
       await event(tx, id, 'AWAITING_DOCTOR', 'IN_PROGRESS', doctorUserId, 'doctor accepted');
+      const patient = await tx.telemedConsultation.findUniqueOrThrow({ where: { id }, select: { patientUserId: true } });
+      await storeTelemedNotice(tx, 'consultation_accepted', id, patient.patientUserId);
       return reload(tx, id);
     });
+    if (result) await enqueueInboxPush(telemedNoticeId('consultation_accepted', id));
+    return result;
   }
 
   async decline(id: string, doctorUserId: string): Promise<InstantConsultation | null> {
@@ -206,6 +239,10 @@ export class PrismaInstantStore implements InstantStore {
       const res = await tx.telemedConsultation.updateMany({ where: { id, doctorUserId, status: 'AWAITING_DOCTOR' }, data: { status: 'DOCTOR_DECLINED' } });
       if (res.count === 0) return null;
       await event(tx, id, 'AWAITING_DOCTOR', 'DOCTOR_DECLINED', doctorUserId, 'doctor declined');
+      await tx.providerPresence.updateMany({
+        where: { kind: 'DOCTOR', activeEmergencyRequestId: `telemed:${id}` },
+        data: { activeEmergencyRequestId: null },
+      });
       return reload(tx, id);
     });
   }
@@ -223,6 +260,10 @@ export class PrismaInstantStore implements InstantStore {
         const res = await tx.telemedConsultation.updateMany({ where: { id, status: 'AWAITING_DOCTOR', respondBy: { lte: now } }, data: { status: 'EXPIRED' } });
         if (res.count === 0) return null;
         await event(tx, id, 'AWAITING_DOCTOR', 'EXPIRED', null, 'doctor did not respond in time');
+        await tx.providerPresence.updateMany({
+          where: { kind: 'DOCTOR', activeEmergencyRequestId: `telemed:${id}` },
+          data: { activeEmergencyRequestId: null },
+        });
         return reload(tx, id);
       });
       if (moved) out.push(moved);
@@ -239,7 +280,7 @@ export class PrismaInstantStore implements InstantStore {
   }
 
   async markRefundedToWallet(id: string): Promise<InstantConsultation | null> {
-    return getPrisma().$transaction(async (tx) => {
+    const result = await getPrisma().$transaction(async (tx) => {
       const c = await tx.telemedConsultation.findUnique({ where: { id }, include: { payment: true } });
       if (!c) return null;
       if (c.status === 'REFUNDED') return reload(tx, id);
@@ -254,8 +295,11 @@ export class PrismaInstantStore implements InstantStore {
       await tx.telemedPayment.update({ where: { id: c.payment.id }, data: { status: 'REFUNDED' } });
       await writeJournal(tx, `refund:${c.payment.id}`, refundToWalletJournal(c.feePoisha), c.payment.id, id);
       await event(tx, id, 'REFUND_PENDING', 'REFUNDED', null, 'credited to customer wallet');
+      await storeTelemedNotice(tx, 'wallet_refund', id, c.patientUserId);
       return reload(tx, id);
     });
+    if (result?.status === 'REFUNDED') await enqueueInboxPush(telemedNoticeId('wallet_refund', id));
+    return result;
   }
 
   async listForDoctor(doctorUserId: string): Promise<InstantConsultation[]> {

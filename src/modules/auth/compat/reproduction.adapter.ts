@@ -6,7 +6,7 @@ import { REPRO_EVENTS } from '../../farm-ops/reproduction.rules.js';
 
 type Context = { params: Promise<{ id: string; animalId: string }> };
 const body = z.object({ event: z.enum(REPRO_EVENTS), date: z.string(), conceptionDate: z.string().optional(),
-  requestId: z.string().uuid(), note: z.string().trim().max(200).optional() }).strict();
+  requestId: z.string().uuid(), note: z.string().trim().max(200).optional(), calfId: z.string().min(1).max(64).optional() }).strict();
 
 export async function handleReproductionGet(request: Request, ctx: Context) {
   const auth = await requireMobileCustomer(request);

@@ -10,6 +10,15 @@ export const MAX_QUESTIONS = 25;
 
 const t = (max: number) => z.string().trim().max(max);
 
+/**
+ * Clinician's own assessment of a vital sign, picked from a three-way selector. Stored next to the
+ * measured number, never derived from it: the doctor may record only the assessment (the owner has no
+ * thermometer) or only the number, and the two may legitimately disagree (a normal number in an animal
+ * that looks unwell). LOW is "below normal", HIGH is "above normal" — for pulse and respiration the
+ * app labels HIGH as "fast".
+ */
+export const vitalStatus = z.enum(['LOW', 'NORMAL', 'HIGH']);
+
 const vaccineRow = z.object({
   name: t(80).min(1),
   status: z.enum(['GIVEN', 'NOT_GIVEN', 'UNKNOWN']),
@@ -21,16 +30,30 @@ export const prescriptionDataSchema = z.object({
     ownerName: t(80).min(1),
     animalName: t(80).min(1),
     species: t(40).min(1),
+    /** Catalog code behind `species`, when the doctor picked from the catalog (older drafts have none). */
+    speciesCode: t(40).optional(),
     breed: t(60).optional(),
+    /** Catalog code behind `breed`, when the doctor picked from the catalog. */
+    breedCode: t(60).optional(),
+    /**
+     * Farm animals carry a physical tag number; a pet usually does not. Kept apart from `animalName`
+     * so the prescription shows the animal's name and its tag as two different things.
+     */
+    tagNumber: t(40).optional(),
     sex: z.enum(['MALE', 'FEMALE', 'UNKNOWN']),
     ageText: t(40).min(1),
     animalId: t(40).optional(),
   }),
   vitals: z.object({
-    weightKg: z.number().min(0.1).max(2000).optional(),
+    /** A budgerigar weighs about 0.035 kg, so the floor has to sit below that. */
+    weightKg: z.number().min(0.005).max(2000).optional(),
     temperatureC: z.number().min(30).max(45).optional(),
-    pulse: z.number().int().min(10).max(300).optional(),
-    respiration: z.number().int().min(2).max(200).optional(),
+    temperatureStatus: vitalStatus.optional(),
+    /** Small birds run 400-600 beats per minute; the ceiling is set to admit them. */
+    pulse: z.number().int().min(10).max(1000).optional(),
+    pulseStatus: vitalStatus.optional(),
+    respiration: z.number().int().min(2).max(1000).optional(),
+    respirationStatus: vitalStatus.optional(),
   }),
   history: z.object({
     complaint: t(1000).min(1),
@@ -72,6 +95,12 @@ export const prescriptionDataSchema = z.object({
         catalogMedicineId: t(40).min(1).optional(),
         /** Why the medicine is not in the catalogue (optional, helps the admin queue). */
         freeTextReason: t(120).optional(),
+        /** Morning / noon / night dose counts (R3). Additive; `frequency` still carries the legacy string. */
+        morning: z.number().int().min(0).max(9).optional(),
+        noon: z.number().int().min(0).max(9).optional(),
+        night: z.number().int().min(0).max(9).optional(),
+        /** Another rule (every N hours / weekly / single / as needed), in the doctor's words (R3). */
+        schedule: t(60).optional(),
       }),
     )
     .max(30),
@@ -95,6 +124,109 @@ export const prescriptionSubmitSchema = prescriptionDataSchema.superRefine((d, c
 
 export const MAX_DATA_BYTES = 64 * 1024;
 
+/**
+ * Bengali name of every field a doctor can be sent back to. A rejected save has to say which field is
+ * wrong and why — the doctor is looking at four steps of form and cannot be left to guess.
+ */
+const FIELD_LABELS: Record<string, string> = {
+  'patient.ownerName': 'মালিকের নাম',
+  'patient.animalName': 'প্রাণীর নাম',
+  'patient.species': 'প্রজাতি',
+  'patient.speciesCode': 'প্রজাতির কোড',
+  'patient.breed': 'জাত',
+  'patient.breedCode': 'জাতের কোড',
+  'patient.tagNumber': 'ট্যাগ নম্বর',
+  'patient.sex': 'লিঙ্গ',
+  'patient.ageText': 'বয়স',
+  'patient.animalId': 'প্রাণীর আইডি',
+  'vitals.weightKg': 'ওজন (কেজি)',
+  'vitals.temperatureC': 'তাপমাত্রা (°সে)',
+  'vitals.temperatureStatus': 'তাপমাত্রার অবস্থা',
+  'vitals.pulse': 'নাড়ি (প্রতি মিনিট)',
+  'vitals.pulseStatus': 'নাড়ির অবস্থা',
+  'vitals.respiration': 'শ্বাস (প্রতি মিনিট)',
+  'vitals.respirationStatus': 'শ্বাসের অবস্থা',
+  'history.complaint': 'প্রধান অভিযোগ',
+  'history.durationDays': 'কত দিন ধরে',
+  'history.vaccination': 'টিকার তথ্য',
+  'history.deworming': 'কৃমিনাশকের তথ্য',
+  clinicalSigns: 'ক্লিনিকাল লক্ষণ',
+  diagnosis: 'রোগ নির্ণয়',
+  'diagnosis.tentative': 'সন্দেহজনক রোগ',
+  'diagnosis.confirmed': 'নিশ্চিত রোগ',
+  'diagnosis.items': 'রোগ নির্ণয়',
+  tests: 'পরীক্ষা',
+  medicines: 'ওষুধের তালিকা',
+  advice: 'পরামর্শ',
+};
+
+const FIELD_PREFIXES: Array<[string, string]> = [
+  ['medicines', 'ওষুধ'],
+  ['diagnosis.items', 'রোগ নির্ণয়'],
+  ['history.vaccination', 'টিকার তথ্য'],
+  ['history.deworming', 'কৃমিনাশকের তথ্য'],
+  ['clinicalSigns', 'ক্লিনিকাল লক্ষণ'],
+  ['tests', 'পরীক্ষা'],
+];
+
+function labelFor(path: string): string {
+  const direct = FIELD_LABELS[path];
+  if (direct) return direct;
+  // "medicines.0.name" -> "ওষুধ" (the row number alone means nothing; the value in the message does not help either)
+  for (const [prefix, label] of FIELD_PREFIXES) {
+    if (path === prefix || path.startsWith(`${prefix}.`)) return label;
+  }
+  return 'তথ্য';
+}
+
+function reasonFor(issue: z.ZodIssue, label: string): string {
+  switch (issue.code) {
+    case 'too_small': {
+      const minimum = issue.minimum;
+      if (issue.type === 'string') return `${label} আবশ্যক`;
+      if (issue.type === 'array') return `${label}: কমপক্ষে ${String(minimum)}টি দিন`;
+      return `${label} কমপক্ষে ${String(minimum)} হতে হবে`;
+    }
+    case 'too_big': {
+      const maximum = issue.maximum;
+      if (issue.type === 'array') return `${label}: সর্বোচ্চ ${String(maximum)}টি`;
+      if (issue.type === 'string') return `${label} ${String(maximum)} অক্ষরের বেশি হতে পারবে না`;
+      return `${label} সর্বোচ্চ ${String(maximum)} হতে পারবে`;
+    }
+    case 'invalid_enum_value':
+    case 'invalid_literal':
+      return `${label} সঠিক নয়`;
+    case 'invalid_type':
+      return issue.received === 'undefined' ? `${label} আবশ্যক` : `${label} সঠিক নয়`;
+    case 'invalid_string':
+      return `${label} সঠিক নয়`;
+    case 'not_multiple_of':
+      return `${label} সঠিক নয়`;
+    case 'custom':
+      return issue.message || `${label} সঠিক নয়`;
+    default:
+      return `${label} সঠিক নয়`;
+  }
+}
+
+export type PrescriptionIssue = { path: string; message: string };
+
+/**
+ * Turns a Zod error into Bengali, field-level messages: `{ path, message }` where the path is the
+ * dotted path inside the prescription data (`vitals.temperatureC`). The app highlights that field.
+ * The overall message names the first offending field so a snackbar alone is still actionable.
+ */
+export function describePrescriptionIssues(error: z.ZodError): { fields: PrescriptionIssue[]; message: string } {
+  const fields = error.issues.map((issue) => {
+    const path = issue.path.map((p) => String(p)).join('.');
+    const label = labelFor(path);
+    const reason = reasonFor(issue, label);
+    return { path, message: reason.startsWith(label) ? reason : `${label}: ${reason}` };
+  });
+  const first = fields[0]?.message ?? 'তথ্য সঠিক নয়';
+  return { fields, message: first };
+}
+
 export function jsonSize(v: unknown): number {
   return Buffer.byteLength(JSON.stringify(v), 'utf8');
 }
@@ -117,7 +249,13 @@ export function resolveFollowUpDays(raw: unknown): number | null {
 }
 
 /** Question form (doctor -> patient). */
-const qBase = { id: t(20).min(1), key: t(40).optional(), text: t(200).min(1), required: z.boolean().optional() };
+const flagSchema = z.object({
+  options: z.array(t(60).min(1)).max(12).optional(),
+  above: z.number().finite().optional(),
+  below: z.number().finite().optional(),
+});
+export type QuestionFlags = z.infer<typeof flagSchema>;
+const qBase = { id: t(20).min(1), key: t(40).optional(), text: t(200).min(1), required: z.boolean().optional(), flags: flagSchema.optional() };
 export const questionSchema = z.discriminatedUnion('type', [
   z.object({ ...qBase, type: z.literal('single'), options: z.array(t(60).min(1)).min(2).max(12) }),
   z.object({ ...qBase, type: z.literal('multi'), options: z.array(t(60).min(1)).min(2).max(12) }),
@@ -128,6 +266,7 @@ export type Question = z.infer<typeof questionSchema>;
 
 export const questionnaireInputSchema = z.object({
   title: t(120).min(1),
+  note: t(300).optional(),
   questions: z.array(questionSchema).min(1).max(MAX_QUESTIONS),
 });
 
@@ -158,4 +297,22 @@ export function validateAnswers(questions: Question[], raw: unknown): { ok: true
     }
   }
   return { ok: true, answers: out };
+}
+
+/**
+ * Whether an answer trips the question's admin-set "notable" rule (flags), embedded in the sent
+ * questionnaire's own copy of the question. No rule, or no matching answer type, is never flagged.
+ */
+export function isFlaggedAnswer(q: Question, answer: unknown): boolean {
+  const flags = q.flags;
+  if (!flags) return false;
+  if ((q.type === 'single' || q.type === 'multi') && flags.options?.length) {
+    const given = Array.isArray(answer) ? answer : typeof answer === 'string' ? [answer] : [];
+    return given.some((v) => flags.options!.includes(v));
+  }
+  if (q.type === 'number' && typeof answer === 'number') {
+    if (flags.above !== undefined && answer > flags.above) return true;
+    if (flags.below !== undefined && answer < flags.below) return true;
+  }
+  return false;
 }

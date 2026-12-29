@@ -32,6 +32,13 @@ export async function POST(request: Request, ctx: RouteContext) {
       if (result.code === "AREA_MISMATCH") {
         return jsonError("AREA_MISMATCH", "এই এলাকার অনুরোধ নয়", 403);
       }
+      if (result.code === "ALREADY_TAKEN") {
+        return jsonError(
+          "ALREADY_TAKEN",
+          "এই অনুরোধটি অন্য একজন কর্মী ইতিমধ্যে নিয়েছেন",
+          409,
+        );
+      }
     }
     return jsonOk({ request: result.request });
   } catch {

@@ -284,4 +284,14 @@ export const queueDefinitions: Record<string, QueueDefinition> = {
       concurrency: 1,
     },
   },
+  [QueueNames.BOOKS]: {
+    name: QueueNames.BOOKS,
+    defaultJobOptions: {
+      ...defaultJobOptions,
+      attempts: 2,
+      backoff: { type: 'fixed', delay: 10000 },
+    },
+    // One book at a time: a page render and a text pass are heavy, and order keeps progress readable.
+    workerOptions: { concurrency: 1 },
+  },
 };

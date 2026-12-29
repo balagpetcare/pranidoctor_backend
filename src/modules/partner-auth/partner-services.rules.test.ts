@@ -6,6 +6,9 @@ import {
   checkFees,
   checkPrice,
   customSpeciesAllowed,
+  groupMembersSpecies,
+  isGroupCode,
+  splitSpeciesProposal,
 } from './partner-services.rules.js';
 
 const petItem = {
@@ -43,10 +46,12 @@ describe('partner services rules', () => {
     expect(customSpeciesAllowed([], ['pet']).ok).toBe(false);
     expect(customSpeciesAllowed(['pet'], ['pet']).ok).toBe(true);
   });
-  it('requires a fee for an enabled channel', () => {
-    expect(checkFees({}, { acceptsOnlineConsultation: true }).ok).toBe(false);
+  it('checks price bounds but never requires a profile fee for a channel', () => {
+    // Fees live on offerings only; enabling a channel never requires a profile fee.
+    expect(checkFees({}, { acceptsOnlineConsultation: true }).ok).toBe(true);
     expect(checkFees({}, { acceptsOnlineConsultation: true, onlineFeeBdt: 300 }).ok).toBe(true);
-    expect(checkFees({ onlineFeeBdt: 300, acceptsOnlineConsultation: true }, { onlineFeeBdt: 0 }).ok).toBe(false);
+    expect(checkFees({}, { acceptsEmergency: true }).ok).toBe(true);
+    expect(checkFees({ onlineFeeBdt: 300, acceptsOnlineConsultation: true }, { onlineFeeBdt: 0 }).ok).toBe(true);
     expect(checkFees({}, { visitFeeBdt: 999999 }).ok).toBe(false);
   });
 });
@@ -64,5 +69,29 @@ describe('pet services aimed at specific pet species', () => {
   });
   it('keeps general pet services (no species) usable by any pet-track doctor', () => {
     expect(catalogUsable(petItem, 'DOCTOR', allowedSpeciesFor('DOCTOR', ['pet', 'bird']))).toBe(true);
+  });
+});
+
+describe('group-code offering species split', () => {
+  it('recognises legacy group codes and expands their members', () => {
+    expect(isGroupCode('cattle_goat')).toBe(true);
+    expect(isGroupCode('poultry_duck')).toBe(true);
+    expect(isGroupCode('pet')).toBe(true);
+    expect(isGroupCode('cow')).toBe(false);
+    expect(isGroupCode('hen')).toBe(false);
+    expect(groupMembersSpecies('cattle_goat')).toEqual(['cow', 'goat']);
+    expect(groupMembersSpecies('poultry_duck')).toEqual(['hen', 'duck']);
+    expect(groupMembersSpecies('pet')).toContain('cat');
+    expect(groupMembersSpecies('pet')).toContain('dog');
+    expect(groupMembersSpecies('pet')).toContain('bird');
+  });
+  it('proposes only the intersection of group members with approved species (no guessing)', () => {
+    expect(splitSpeciesProposal('cattle_goat', [])).toEqual([]);
+    expect(splitSpeciesProposal('cattle_goat', ['cow'])).toEqual(['cow']);
+    expect(splitSpeciesProposal('cattle_goat', ['goat', 'cow', 'hen'])).toEqual(['cow', 'goat']);
+    expect(splitSpeciesProposal('cattle_goat', ['hen', 'duck'])).toEqual([]);
+    expect(splitSpeciesProposal('pet', ['cat'])).toEqual(['cat']);
+    expect(splitSpeciesProposal('pet', ['cat', 'dog', 'cow'])).toEqual(['cat', 'dog']);
+    expect(splitSpeciesProposal('pet', ['cow', 'goat'])).toEqual([]);
   });
 });

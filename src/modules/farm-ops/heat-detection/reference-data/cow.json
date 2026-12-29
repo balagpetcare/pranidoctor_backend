@@ -1,0 +1,31 @@
+{
+  "speciesCode": "COW",
+  "breedFamilyCode": null,
+  "status": "PENDING_REVIEW",
+  "avgCycleLengthDays": null,
+  "symptomChecklist": null,
+  "draft": {
+    "avgCycleLengthDays": 21,
+    "cycleLengthRangeDays": [18, 24],
+    "heatDurationHours": [12, 18],
+    "bestInseminationWindow": "12-18 hours after the onset of standing heat (classic 'AM/PM rule': heat seen in morning, inseminate same evening; heat seen in evening, inseminate next morning).",
+    "gestationDays": 283,
+    "postpartumReturnToHeatDays": [45, 60],
+    "symptomChecklist": [
+      { "code": "standing_to_be_mounted", "labelBn": "অন্য গরুকে তার উপর উঠতে দেয়, নিজে স্থির দাঁড়িয়ে থাকে", "labelEn": "Stands still to be mounted by another animal (primary sign)" },
+      { "code": "mounting_others", "labelBn": "অন্য গরুর উপর উঠার চেষ্টা করে", "labelEn": "Attempts to mount other cattle" },
+      { "code": "clear_mucus_discharge", "labelBn": "যোনি থেকে স্বচ্ছ সুতার মতো আঠালো স্রাব", "labelEn": "Clear, stringy mucus discharge from the vulva" },
+      { "code": "swollen_red_vulva", "labelBn": "যোনিদ্বার ফোলা ও লালচে", "labelEn": "Swollen, reddened vulva" },
+      { "code": "restlessness_bellowing", "labelBn": "অস্থিরতা, ঘন ঘন ডাকাডাকি/হাম্বা রব", "labelEn": "Restlessness, frequent bellowing" },
+      { "code": "reduced_feed_milk_drop", "labelBn": "খাবার কম খাওয়া, দুধ উৎপাদন সাময়িক কমে যাওয়া", "labelEn": "Reduced feed intake, temporary drop in milk yield" },
+      { "code": "sniffing_other_animals", "labelBn": "অন্য প্রাণীর পেছনে ঘ্রাণ নেওয়া/অনুসরণ করা", "labelEn": "Sniffing and following other animals (herd/tethered context)" },
+      { "code": "chin_resting", "labelBn": "অন্য গরুর পিঠে থুতনি রেখে দেওয়া", "labelEn": "Chin-resting on another animal's back/rump" }
+    ],
+    "notes": "Values are the standard cattle (Bos taurus/indicus) reproduction-textbook range and are consistent with what Bangladeshi studies on indigenous/crossbred dairy cows report (no clinically meaningful difference in cycle length by breed; differences show up more in age-at-puberty and calving interval). Crossbred/exotic dairy cows generally show heat signs clearly; silent or weak heat is more commonly reported during hot, humid months — closer twice-daily observation is advisable then. Needs Dr. Balaji's confirmation before use, and any breed-specific adjustment he wants to make.",
+    "sources": [
+      "Hafez, E.S.E. & Hafez, B. (eds.), Reproduction in Farm Animals (7th ed.) — standard cattle estrous cycle (~21 days, range 18-24) and heat duration (~12-18h) reference.",
+      "Senger, P.L., Pathways to Pregnancy and Parturition — AM/PM insemination-timing rule.",
+      "Bangladesh Agricultural University (Mymensingh) reproductive-performance studies on indigenous/crossbred dairy cows (JAVAR, J. Bangladesh Agril. Univ.) — confirm no significant cycle-length difference by breed group in Bangladeshi herds."
+    ]
+  }
+}

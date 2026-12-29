@@ -5,7 +5,7 @@
 
 export const TELEMED_BOUNDS = {
   responseWindowSeconds: { min: 600, max: 600, default: 600 },
-  callTokenTtlSeconds: { min: 60, max: 900, default: 600 },
+  callTokenTtlSeconds: { min: 900, max: 900, default: 900 },
   ringTimeoutSeconds: { min: 20, max: 120, default: 45 },
   disputeWindowHours: { min: 0, max: 720, default: 72 },
   minPayoutPoisha: { min: 0n, max: 10000000n, default: 50000n },

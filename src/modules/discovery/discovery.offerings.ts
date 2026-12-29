@@ -17,6 +17,7 @@ import {
 
 import { loadCatalogDefaults } from '../partner-auth/catalog-admin.service.js';
 import { effectiveContent, type DefaultsSource } from '../partner-auth/service-catalog.rules.js';
+import { isLegacyGroupOffering } from '../service-flow/doctor-discovery.rules.js';
 import { SPECIES_GROUPS, type ProviderKindName } from './discovery.types.js';
 import { idSchema } from './discovery.validator.js';
 
@@ -138,7 +139,8 @@ function parse<S extends z.ZodTypeAny>(schema: S, input: unknown): z.infer<S> {
   return r.data;
 }
 
-/** Public: what a customer sees on a provider profile. */
+/** Public: what a customer sees on a provider profile. Legacy group-code rows
+ *  are hidden — they are not bookable and must be split first (design 3.1). */
 export async function listPublicOfferings(kind: ProviderKindName, providerId: string): Promise<OfferingDto[]> {
   const rows = await getPrisma().providerServiceOffering.findMany({
     where: { kind, providerId, isActive: true, adminHidden: false, approval: 'APPROVED' },
@@ -147,7 +149,9 @@ export async function listPublicOfferings(kind: ProviderKindName, providerId: st
     select,
   });
   const defaults = await loadCatalogDefaults(rows.map((r) => r.catalogId ?? ''));
-  return rows.map((r) => toDto(r, defaults));
+  return rows
+    .filter((r) => !isLegacyGroupOffering(r.species))
+    .map((r) => toDto(r, defaults));
 }
 
 /**

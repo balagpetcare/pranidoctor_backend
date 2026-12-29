@@ -67,6 +67,12 @@ describe('question form', () => {
     ],
   });
   const questions = qs.questions as Question[];
+  it('accepts a bounded optional patient note', () => {
+    const input = { title: 'Review', questions: [{ id: 'q', type: 'text', text: 'Describe symptoms' }] };
+    expect(questionnaireInputSchema.parse({ ...input, note: 'Please review' }).note).toBe('Please review');
+    expect(questionnaireInputSchema.safeParse({ ...input, note: 'x'.repeat(301) }).success).toBe(false);
+    expect(questionnaireInputSchema.safeParse(input).success).toBe(true);
+  });
   it('accepts valid answers and ignores empty optional ones', () => {
     const r = validateAnswers(questions, { a: '১ দিন', b: 4 });
     expect(r).toEqual({ ok: true, answers: { a: '১ দিন', b: 4 } });

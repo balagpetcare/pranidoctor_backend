@@ -74,23 +74,23 @@ export async function adminListOfferings(approval: OfferingApproval, limit: numb
   ]);
   for (const p of [...docs, ...techs, ...workers]) names.set(p.id, p.displayName || p.user.email || 'Provider');
 
-  return {
-    total,
-    rows: rows.map((r) => ({
-      id: r.id,
-      kind: r.kind,
-      providerName: names.get(r.providerId) ?? '—',
-      title: r.title,
-      description: r.description,
-      mode: r.mode,
-      priceBdt: Number(r.priceBdt.toString()),
-      durationMinutes: r.durationMinutes,
-      species: r.species,
-      approval: r.approval,
-      approvalNote: r.approvalNote,
-      createdAt: r.createdAt.toISOString(),
-    })),
-  };
+  const output = await Promise.all(rows.map(async (r) => ({
+    id: r.id,
+    kind: r.kind,
+    providerName: names.get(r.providerId) ?? '—',
+    title: r.title,
+    description: r.description,
+    mode: r.mode,
+    priceBdt: Number(r.priceBdt.toString()),
+    instantPriceBdt: r.instantPriceBdt === null ? null : Number(r.instantPriceBdt),
+    durationMinutes: r.durationMinutes,
+    species: r.species,
+    approval: r.approval,
+    approvalNote: r.approvalNote,
+    createdAt: r.createdAt.toISOString(),
+    scopeApproved: r.kind !== 'DOCTOR' || offeringScopeApproved(r.species, await approvedDoctorScopes(r.providerId)),
+  })));
+  return { total, rows: output };
 }
 
 export async function adminDecideOffering(
@@ -110,8 +110,8 @@ export async function adminDecideOffering(
   }
   if (action === 'approve' && row.catalogId) {
     const item = await prisma.serviceCatalogItem.findUnique({ where: { id: row.catalogId }, select: { category: true } });
-    if (!item || (item.category === 'SURGERY' && row.mode !== 'HOME_VISIT')) {
-      return { ok: false, httpStatus: 422, code: 'MODE_NOT_ALLOWED', message: 'অপারেশন শুধু হোম ভিজিট হিসেবে অনুমোদন করা যাবে।' };
+    if (!item || (item.category === 'SURGERY' && row.mode !== 'HOME_VISIT' && row.mode !== 'CLINIC_VISIT')) {
+      return { ok: false, httpStatus: 422, code: 'MODE_NOT_ALLOWED', message: 'অপারেশন শুধু হোম ভিজিট বা ক্লিনিক সার্ভিস হিসেবে অনুমোদন করা যাবে।' };
     }
   }
   const res = await prisma.$transaction(async (tx) => {

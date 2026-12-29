@@ -85,7 +85,7 @@ export interface WalletPort {
   credit(args: { userId: string; amountPoisha: bigint; idempotencyKey: string; note: string }): Promise<{ duplicate: boolean }>;
 }
 
-export type DoctorOffer = { available: boolean; feePoisha: bigint };
+export type DoctorOffer = { available: boolean; feePoisha: bigint; reason?: string };
 
 export interface DoctorDirectory {
   /** Instant-consultation offer of this doctor, or null when the doctor does not offer it. */
@@ -121,7 +121,11 @@ export type InstantErrorCode =
   | 'NOT_AWAITING_DOCTOR';
 
 export class InstantError extends Error {
-  constructor(public readonly code: InstantErrorCode, message?: string) {
+  constructor(
+    public readonly code: InstantErrorCode,
+    message?: string,
+    public readonly details?: Record<string, unknown>,
+  ) {
     super(message ?? code);
     this.name = 'InstantError';
   }
@@ -270,8 +274,21 @@ export class InstantConsultationService {
     const offer = await this.deps.doctors.getInstantOffer(c.doctorUserId, c.intakeOfferingId ?? undefined, c.intakeSpeciesCode);
     if (!offer?.available) throw new InstantError('DOCTOR_UNAVAILABLE');
     const accepted = await this.deps.store.accept(c.id, args.doctorUserId, this.deps.now());
-    if (!accepted) throw new InstantError('NOT_AWAITING_DOCTOR');
+    if (!accepted) throw await this.notAwaitingDoctor(c.id);
     return accepted;
+  }
+
+  private async notAwaitingDoctor(id: string): Promise<InstantError> {
+    const current = await this.deps.store.get(id);
+    const now = this.deps.now();
+    const currentStatus = current?.status === 'AWAITING_DOCTOR' &&
+            current.respondBy != null &&
+            current.respondBy <= now
+        ? 'EXPIRED'
+        : current?.status ?? 'UNKNOWN';
+    return new InstantError('NOT_AWAITING_DOCTOR', undefined, {
+      currentStatus,
+    });
   }
 
   async decline(args: { consultationId: string; doctorUserId: string }): Promise<InstantConsultation> {
@@ -279,7 +296,7 @@ export class InstantConsultationService {
     if (!c) throw new InstantError('NOT_FOUND');
     if (c.doctorUserId !== args.doctorUserId) throw new InstantError('FORBIDDEN');
     const declined = await this.deps.store.decline(c.id, args.doctorUserId);
-    if (!declined) throw new InstantError('NOT_AWAITING_DOCTOR');
+    if (!declined) throw await this.notAwaitingDoctor(c.id);
     await this.refundToWallet(declined, 'Doctor declined');
     return (await this.deps.store.get(c.id)) ?? declined;
   }
@@ -298,10 +315,11 @@ export class InstantConsultationService {
   }
 
   /** What the customer sees before paying: whether the doctor can take an instant case, the fee and the wait limit. */
-  async offer(doctorUserId: string): Promise<{ available: boolean; feePoisha: bigint; responseWindowSeconds: number } | null> {
-    const o = await this.deps.doctors.getInstantOffer(doctorUserId);
+  async offer(doctorUserId: string, offeringId?: string, speciesCode?: string | null): Promise<{ available: boolean; feePoisha: bigint; responseWindowSeconds: number; reason?: string } | null> {
+    const o = await this.deps.doctors.getInstantOffer(doctorUserId, offeringId, speciesCode);
     if (!o) return null;
-    return { available: o.available, feePoisha: o.feePoisha, responseWindowSeconds: await this.deps.responseWindowSeconds() };
+    return { available: o.available, feePoisha: o.feePoisha, responseWindowSeconds: await this.deps.responseWindowSeconds(),
+      ...(o.reason ? { reason: o.reason } : {}) };
   }
 
   async species(): Promise<DiscoveryAnimalChoice[]> {

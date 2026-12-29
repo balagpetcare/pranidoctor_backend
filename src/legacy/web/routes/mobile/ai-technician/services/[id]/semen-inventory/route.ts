@@ -68,6 +68,12 @@ export async function POST(request: Request, context: Ctx) {
     if (result.ok === "INVALID_STOCK") {
       return jsonError("INVALID_STOCK", "স্টক পরিমাণ সঠিক নয়", 422);
     }
+    if (result.ok === "BATCH_NOT_FOUND") {
+      return jsonError("BATCH_NOT_FOUND", "ব্যাচ পাওয়া যায়নি", 404);
+    }
+    if (result.ok === "STOCK_REFUSED") {
+      return jsonError(result.code, result.message, 409);
+    }
     return jsonOk({ lot: result.lot }, { status: 201 });
   } catch {
     return jsonError("DATABASE_ERROR", "সংরক্ষণ করা যায়নি", 500);

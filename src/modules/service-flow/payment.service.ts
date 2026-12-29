@@ -1,8 +1,10 @@
 import { Prisma } from '../../generated/prisma/index.js';
 import { getPrisma } from '../../shared/database/prisma.js';
 
+import { ruleForRequest } from '../partner-payouts/commission.service.js';
+import { resolveFees } from '../partner-payouts/payout.rules.js';
+
 import { getPaymentProvider } from './payment-provider.js';
-import { splitFees } from './policy.rules.js';
 import { fail, ok, type FlowResult } from './result.js';
 import { getPolicy } from './settings.service.js';
 import { creditWallet, debitWallet } from './wallet.service.js';
@@ -36,7 +38,8 @@ export async function startPayment(args: {
 }): Promise<FlowResult<PaymentOutcome>> {
   const prisma = getPrisma();
   const policy = await getPolicy();
-  const fees = splitFees(args.amountBdt, policy);
+  // An admin commission rule, when one matches, replaces the service policy rates for this payment.
+  const fees = resolveFees(args.amountBdt, await ruleForRequest(args.serviceRequestId), policy);
   if (fees.amountBdt <= 0) return fail(422, 'INVALID_AMOUNT', 'পেমেন্টের পরিমাণ সঠিক নয়।');
 
   const attempt = await prisma.servicePayment.count({ where: { serviceRequestId: args.serviceRequestId } });

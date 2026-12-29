@@ -15,7 +15,7 @@ import {
   type ReviewBucket,
 } from './partner-review.rules.js';
 import { ensureBaseTracks, syncSpeciesFocus, tracksOfDoctor, type TrackView } from './doctor-tracks.service.js';
-import { PET_SPECIES } from './service-modes.rules.js';
+import { PET_SPECIES, PET_SPECIES_LABEL_BN, PET_SPECIES_LABEL_EN } from './service-modes.rules.js';
 import { documentsForUserRole, type DocumentView } from './partner-documents.service.js';
 import type { ChecklistItem } from './partner-documents.rules.js';
 import type { PartnerRole } from './partner-roles.js';
@@ -391,6 +391,7 @@ export type ApplicationDetail = {
   legacyDocuments: LegacyDocument[];
   /** Doctor practice tracks (cattle/goat, poultry/duck, pet). */
   tracks: TrackView[];
+  petSpeciesOptions: { code: string; labelBn: string; labelEn: string }[];
   serviceBases: { id: string; areaId: string | null; area: { name: string; nameBn: string | null } | null; latitude: number; longitude: number; radiusKm: number; status: string; reviewNote: string | null; createdAt: Date }[];
 };
 
@@ -444,5 +445,8 @@ export async function getPartnerApplicationDetail(
     where: { doctorProfileId: profileId }, orderBy: { createdAt: 'desc' },
     select: { id: true, areaId: true, area: { select: { name: true, nameBn: true } }, latitude: true, longitude: true, radiusKm: true, status: true, reviewNote: true, createdAt: true },
   }) : [];
-  return { row, documents, checklist, legacyDocuments, tracks, serviceBases };
+  const petSpeciesOptions = role === 'DOCTOR' ? PET_SPECIES.map(code => ({
+    code, labelBn: PET_SPECIES_LABEL_BN[code], labelEn: PET_SPECIES_LABEL_EN[code],
+  })) : [];
+  return { row, documents, checklist, legacyDocuments, tracks, serviceBases, petSpeciesOptions };
 }

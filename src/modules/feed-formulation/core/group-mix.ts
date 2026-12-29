@@ -93,7 +93,7 @@ export function buildGroupFormula(animals: GroupAnimalInput[]): GroupFormula | n
 
   const warningsBn: string[] = [];
   const skipped = animals.length - usable.length;
-  if (skipped > 0) warningsBn.push(`${skipped}টি পশুর রেশন তৈরি হয়নি — এগুলো সেকশনের হিসাবে ধরা হয়নি।`);
+  if (skipped > 0) warningsBn.push(`${skipped}টি প্রাণীর রেশন তৈরি হয়নি — এগুলো দলের হিসাবে ধরা হয়নি।`);
 
   const concKg = new Map<string, { nameBn: string; klass: IngredientClass; kg: number }>();
   const roughTotals = new Map<string, GroupRoughageLine>();
@@ -121,7 +121,7 @@ export function buildGroupFormula(animals: GroupAnimalInput[]): GroupFormula | n
 
   const totalConc = [...concKg.values()].reduce((s, c) => s + c.kg, 0);
   if (totalConc <= 0) {
-    warningsBn.push('এই সেকশনের রেশনে কোনো দানাদার খাবার নেই — মিশ্রণের দরকার নেই।');
+    warningsBn.push('এই দলের রেশনে কোনো দানাদার খাবার নেই — মিশ্রণের দরকার নেই।');
   }
 
   const codes = [...concKg.keys()].sort((a, b) => concKg.get(b)!.kg - concKg.get(a)!.kg);
@@ -151,7 +151,7 @@ export function buildGroupFormula(animals: GroupAnimalInput[]): GroupFormula | n
   const far = plans.filter((p) => p.deviationPercent > GROUP_MIX_DRAFT.deviationWarnPercent);
   if (far.length > 0) {
     warningsBn.push(
-      `${far.length}টি পশুর নিজস্ব দানাদার হিসাব সেকশনের মিশ্রণ থেকে বেশ আলাদা (${far.map((p) => p.label).slice(0, 5).join(', ')})। এদের আলাদা সেকশনে রাখলে খাবার আরও সঠিক হবে।`,
+      `${far.length}টি প্রাণীর নিজস্ব দানাদার হিসাব দলের মিশ্রণ থেকে বেশ আলাদা (${far.map((p) => p.label).slice(0, 5).join(', ')})। এদের আলাদা দলে রাখলে খাবার আরও সঠিক হবে।`,
     );
   }
 

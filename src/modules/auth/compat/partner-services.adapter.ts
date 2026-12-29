@@ -10,6 +10,8 @@ import {
   addCustomOffering,
   deleteOffering,
   getServiceSetup,
+  saveClinic,
+  splitGroupOffering,
   updateFees,
   type ServiceResult,
 } from '../../partner-auth/partner-services.service.js';
@@ -20,6 +22,7 @@ import {
   adminListOfferings,
   adminUpdateCatalogItem,
 } from '../../partner-auth/service-catalog.admin.service.js';
+import { BOOKING_SPECIES } from '../../service-flow/policy.rules.js';
 import { descriptionPlainForGuard } from '../../partner-auth/rich-description.rules.js';
 
 async function readJson(request: Request): Promise<{ ok: true; json: unknown } | { ok: false; res: Response }> {
@@ -35,14 +38,22 @@ function fromResult<T>(r: ServiceResult<T>): Response {
 }
 
 const SPECIES = z.enum(['cattle_goat', 'poultry_duck', 'pet']);
+/** Exact species of a doctor's gig, plus the group codes other roles still use. */
+const OFFERING_SPECIES = z.enum(['cattle_goat', 'poultry_duck', 'pet', ...BOOKING_SPECIES]);
+const BOOKING_MODES = z.array(z.enum(['SCHEDULED', 'INSTANT'])).min(1).max(2);
 const mode = z.nativeEnum(ProviderServiceMode);
 
 const addSchema = z.union([
   z
     .object({
-      catalogId: z.string().min(1).max(64),
+      catalogId: z.string().trim().min(1).max(64),
       priceBdt: z.number().finite().min(0).max(1_000_000),
+      instantPriceBdt: z.number().finite().positive().max(1_000_000).optional(),
+      species: OFFERING_SPECIES.optional(),
+      bookingModes: BOOKING_MODES.optional(),
       durationMinutes: z.number().int().min(5).max(1440).optional(),
+      description: z.string().trim().max(24000).nullable().optional(),
+      includes: z.array(z.string().trim().min(1).max(80)).max(10).optional(),
       isActive: z.boolean().default(true),
     })
     .strict(),
@@ -53,7 +64,7 @@ const addSchema = z.union([
       mode,
       priceBdt: z.number().finite().min(0).max(1_000_000),
       durationMinutes: z.number().int().min(5).max(1440).optional(),
-      species: z.array(SPECIES).min(1).max(3),
+      species: z.array(OFFERING_SPECIES).min(1).max(3),
     })
     .strict(),
 ]);
@@ -111,6 +122,27 @@ export async function handleDeleteService(
   return fromResult(await getServiceSetup(auth.userId));
 }
 
+const splitSchema = z
+  .object({ species: z.array(z.string().trim().min(1)).min(1).max(40) })
+  .strict();
+
+/** POST /api/mobile/partner/services/:id/split-group — split a legacy group-code offering into fine-grained species. */
+export async function handleSplitGroupOffering(
+  request: Request,
+  ctx: { params: Promise<{ id: string }> },
+): Promise<Response> {
+  const auth = await requirePartnerUser(request);
+  if (!auth.ok) return auth.response;
+  const body = await readJson(request);
+  if (!body.ok) return body.res;
+  const parsed = splitSchema.safeParse(body.json);
+  if (!parsed.success) return jsonError('VALIDATION_ERROR', 'তথ্য সঠিক নয়', 422);
+  const { id } = await ctx.params;
+  const r = await splitGroupOffering(auth.userId, id, parsed.data.species);
+  if (!r.ok) return fromResult(r);
+  return fromResult(await getServiceSetup(auth.userId));
+}
+
 /** PUT /api/mobile/partner/doctor/fees */
 export async function handlePutFees(request: Request): Promise<Response> {
   const auth = await requirePartnerUser(request);
@@ -124,6 +156,26 @@ export async function handlePutFees(request: Request): Promise<Response> {
   return fromResult(await getServiceSetup(auth.userId));
 }
 
+const clinicSchema = z.object({
+  name: z.string().trim().max(120).nullable(),
+  address: z.string().trim().min(5).max(300),
+}).strict();
+
+/** PUT /api/mobile/partner/clinic — the chamber where patients come for clinic services. */
+export async function handlePutClinic(request: Request): Promise<Response> {
+  const auth = await requirePartnerUser(request);
+  if (!auth.ok) return auth.response;
+  const body = await readJson(request);
+  if (!body.ok) return body.res;
+  const parsed = clinicSchema.safeParse(body.json);
+  if (!parsed.success) return jsonError('VALIDATION_ERROR', 'চেম্বারের পূর্ণ ঠিকানা লিখুন।', 422);
+  const blocked = await guardRequestBody(auth.userId, 'PARTNER_SERVICE', { clinic: parsed.data });
+  if (blocked) return blocked;
+  const r = await saveClinic(auth.userId, parsed.data);
+  if (!r.ok) return fromResult(r);
+  return fromResult(await getServiceSetup(auth.userId));
+}
+
 // ---------------- admin ----------------
 
 const catalogSchema = z
@@ -131,7 +183,7 @@ const catalogSchema = z
     key: z.string().trim().min(3).max(60).regex(/^[a-z0-9_]+$/),
     titleBn: z.string().trim().min(2).max(120),
     description: z.string().trim().max(500).nullable().optional(),
-    category: z.enum(['CONSULTATION', 'SURGERY', 'TREATMENT', 'VACCINATION', 'FIELD']),
+    category: z.enum(['CONSULTATION', 'SURGERY', 'TREATMENT', 'VACCINATION', 'DEWORMING', 'FIELD']),
     providerKinds: z.array(z.nativeEnum(ProviderKind)).min(1),
     species: z.array(SPECIES).min(1),
     mode,

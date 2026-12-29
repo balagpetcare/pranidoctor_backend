@@ -12,13 +12,15 @@ const { createPortalSession } = await import('../src/modules/portal/portal-sessi
 const { signPortalToken } = await import('../src/modules/portal/portal-token.js');
 const user = await prisma.user.findUnique({ where: { email: 'portal-demo@pranidoctor.local' }, select: { id: true, email: true } });
 if (!user) throw new Error('demo portal user not found; run portal:dev-seed first');
-const memberships = await prisma.organizationMember.findMany({ where: { userId: user.id, isActive: true, organization: { nameEn: { startsWith: 'Demo ' } } }, include: { organization: { select: { id: true, type: true, nameEn: true } } } });
+// The seed writes these four as `DEMO …` (upper case) and links each one to a provider; older fixtures with a
+// differently-cased name have no grants and no provider link, so matching the seed's spelling keeps the run honest.
+const memberships = await prisma.organizationMember.findMany({ where: { userId: user.id, isActive: true, organization: { nameEn: { startsWith: 'DEMO ' } } }, include: { organization: { select: { id: true, type: true, nameEn: true } } } });
 if (memberships.length !== 4) throw new Error(`expected four demo organizations, found ${memberships.length}`);
 const sessions = [];
 for (const membership of memberships) {
   const session = await createPortalSession({ userId: user.id, organizationId: membership.organization.id });
   const token = await signPortalToken({ sub: user.id, email: user.email, stage: 'active', sid: session.sid, stepUpAt: Math.floor(Date.now() / 1000) });
-  sessions.push({ type: membership.organization.type, name: membership.organization.nameEn, token });
+  sessions.push({ type: membership.organization.type, name: membership.organization.nameEn, orgId: membership.organization.id, token });
 }
 writeFileSync(out, JSON.stringify(sessions), { mode: 0o600 });
 await disconnectPrisma();

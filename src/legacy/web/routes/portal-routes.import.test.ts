@@ -13,7 +13,9 @@ function routeFiles(root: string): string[] {
 }
 
 describe('portal route module loading', () => {
-  it('imports every portal and portal-admin route module', async () => {
+  // Importing all 91 route modules is a chain of ~4.5 s of module evaluation; the default 5 s test timeout is too
+  // close to that, so the sweep gets a budget of its own instead of failing intermittently.
+  it('imports every portal and portal-admin route module', { timeout: 30_000 }, async () => {
     const roots = [join(here, 'admin', 'portal'), join(here, 'portal'), join(here, 'admin', 'portal-users'), join(here, 'admin', 'portal-invitations')];
     const files = roots.flatMap(routeFiles);
     expect(files.length).toBeGreaterThan(30);

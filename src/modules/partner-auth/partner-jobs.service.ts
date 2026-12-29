@@ -8,6 +8,7 @@ import { appendTimelineEvent } from '../timeline/timeline.service.js';
 import { createCallToken, readCallConfig, roomNameFor } from './partner-call.service.js';
 import { getAiFeeSettings } from './partner-fee-settings.service.js';
 import { aiMonthlyFeeFor } from './partner-fee-policy.js';
+import { aiCompletedThisMonth, aiEarningsFor } from './partner-ai-earnings.js';
 import {
   allowedFrom,
   checkCompleteInput,
@@ -461,15 +462,19 @@ export async function getDashboard(userId: string) {
   const local = new Date(Date.now() + 6 * 3600_000);
   const firstOfMonth = new Date(Date.UTC(local.getUTCFullYear(), local.getUTCMonth(), 1) - 6 * 3600_000);
 
-  const [newCount, activeCount, todayE, monthE, ai] = await Promise.all([
+  const ai = await getAiFeeSettings();
+  const [newCount, activeCount, todayE, monthE, aiCompleted, aiMoney] = await Promise.all([
     prisma.serviceRequest.count({ where: { AND: [mine(who), { status: 'ASSIGNED' }] } }),
     prisma.serviceRequest.count({ where: { AND: [mine(who), { status: { in: ['ACCEPTED', 'IN_PROGRESS'] } }] } }),
     payoutSince(who, today),
     payoutSince(who, firstOfMonth),
-    getAiFeeSettings(),
+    who.techId ? aiCompletedThisMonth(who.techId) : Promise.resolve(0),
+    who.techId ? aiEarningsFor(who.techId, ai) : Promise.resolve(null),
   ]);
+  // The waiver is a count of AI services performed, not of legacy billing rows: they are the technician's own work.
+  const completedForWaiver = aiCompleted > monthE.count ? aiCompleted : monthE.count;
   const monthlyFee =
-    who.primary === 'AI_TECHNICIAN' ? aiMonthlyFeeFor('AI_TECHNICIAN', ai, monthE.count) : 0;
+    who.primary === 'AI_TECHNICIAN' ? aiMonthlyFeeFor('AI_TECHNICIAN', ai, completedForWaiver) : 0;
   return {
     ok: true as const,
     data: {
@@ -479,10 +484,18 @@ export async function getDashboard(userId: string) {
       activeJobs: activeCount,
       todayPayoutBdt: todayE.payout,
       monthPayoutBdt: monthE.payout,
-      monthCompleted: monthE.count,
+      monthCompleted: completedForWaiver,
       monthCommissionBdt: monthE.commission,
       aiMonthlyFeeBdt: monthlyFee,
       aiWaiverTarget: who.primary === 'AI_TECHNICIAN' ? ai.monthlyFeeWaiverServices : null,
+      aiCompletedToday: aiMoney?.today.completedCount ?? 0,
+      aiCompletedMonth: aiCompleted,
+      aiCashReceivedTodayBdt: aiMoney?.today.collectedBdt ?? 0,
+      aiCashReceivedMonthBdt: aiMoney?.month.collectedBdt ?? 0,
+      aiDueMonthBdt: aiMoney?.month.dueBdt ?? 0,
+      aiWaiverRemaining: aiMoney?.waiverRemaining ?? null,
+      aiPerServiceFeeBdt: who.primary === 'AI_TECHNICIAN' ? aiMoney?.perServiceFeeBdt ?? null : null,
+      aiPerServiceFeePercent: who.primary === 'AI_TECHNICIAN' ? aiMoney?.perServiceFeePercent ?? null : null,
     },
   };
 }
@@ -522,7 +535,9 @@ export async function getEarnings(userId: string) {
   ]);
   const n = (d: Prisma.Decimal | null) => (d ? Number(d.toString()) : 0);
   const online = await onlineEarnings(userId);
-  return {
+  const ai = who.techId
+    ? await aiEarningsFor(who.techId, await getAiFeeSettings())
+    : null;  return {
     ok: true as const,
     data: {
       online,
@@ -539,6 +554,8 @@ export async function getEarnings(userId: string) {
         animal: r.serviceRequest.animal?.name ?? '',
         serviceType: r.serviceRequest.serviceType,
       })),
+      // AI completions have no billing record; they are reported from their own rows rather than invented ones.
+      ai,
     },
   };
 }

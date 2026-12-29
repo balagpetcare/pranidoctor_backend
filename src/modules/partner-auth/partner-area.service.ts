@@ -1,5 +1,7 @@
 import { getPrisma } from '../../shared/database/prisma.js';
 import { coverageProfile, partnerPendingCoverage, submitCoverage } from './partner-coverage.service.js';
+import { getUnionLimits } from './partner-coverage-settings.service.js';
+import { doctorDistrictLimit } from '../partner-packages/partner-package.service.js';
 import { reopenDoctorProfile } from './doctor-review-notifications.js';
 
 import { areaLimitsFor, checkProfile, type AreaLimits, type ProfileInput } from './partner-area.rules.js';
@@ -80,7 +82,7 @@ export async function getAreaSetup(userId: string, requestedRole?: PartnerRole):
         ? await prisma.healthWorkerProfileArea.findMany({ where: { healthWorkerId: refs.workerId }, select: { areaId: true } })
         : [];
 
-  const [selectedAreas, districts, pending, profile] = await Promise.all([
+  const [selectedAreas, districts, pending, profile, unionLimits] = await Promise.all([
     prisma.area.findMany({
       where: { id: { in: selectedLinks.map((l) => l.areaId) } },
       select: { id: true, type: true, name: true, nameBn: true, parentId: true, parent: { select: { name: true, nameBn: true } } },
@@ -93,6 +95,7 @@ export async function getAreaSetup(userId: string, requestedRole?: PartnerRole):
     }),
     partnerPendingCoverage(userId, role),
     coverageProfile(prisma, userId, role),
+    getUnionLimits(),
   ]);
   const pendingAreas = pending ? await prisma.area.findMany({
     where: { id: { in: pending.areaIds } }, select: { id: true, type: true, name: true, nameBn: true, parentId: true },
@@ -112,13 +115,16 @@ export async function getAreaSetup(userId: string, requestedRole?: PartnerRole):
     return result;
   };
 
+  const limits = areaLimitsFor(role, unionLimits);
+  if (role === 'DOCTOR' && refs.doctorId) limits.districts = await doctorDistrictLimit(refs.doctorId, limits.districts);
+
   return {
     ok: true,
     data: {
       role, roles, pending,
       pendingAreas: pendingAreas.map(a => ({ id: a.id, type: a.type, name: a.name, nameBn: label(a), parentId: a.parentId, ancestorIds: ancestors(a.parentId) })),
       profileActive: profile?.providerStatus === 'ACTIVE',
-      limits: areaLimitsFor(role),
+      limits,
       selected: selectedAreas.map((a) => ({
         id: a.id,
         type: a.type,

@@ -24,6 +24,8 @@ export interface FeedIngredientRecord {
   klass?: IngredientClass;
   /** Admin setting `selection: MANUAL` — the engine never adds it by itself, only when it is picked. */
   manualOnly?: boolean;
+  /** Catalogue evidence status. Display only: the optimiser filters unverified rows out before it gets here. */
+  verified?: boolean;
 }
 
 export interface AdapterContext {

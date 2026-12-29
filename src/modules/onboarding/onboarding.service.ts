@@ -43,7 +43,6 @@ const customerContextDefinition: WorkflowDefinition = {
     {
       id: 'context', type: 'single_choice', required: true,
       label: { bn: 'আপনি কী ধরনের ব্যবহারকারী?', en: 'Which type of user are you?', needsReview: true },
-      help: { bn: 'পরে যেকোনো সময় বদলাতে পারবেন।', en: 'You can change this later.', needsReview: true },
       options: ['PET', 'FARM', 'BOTH'],
       optionLabels: {
         PET: { bn: 'পোষা প্রাণীর মালিক', en: 'Pet owner', needsReview: true },

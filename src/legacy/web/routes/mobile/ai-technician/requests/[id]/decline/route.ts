@@ -44,7 +44,7 @@ export async function POST(request: Request, ctx: RouteContext) {
         return jsonError("FORBIDDEN", "অন্য টেকনিশিয়ানের অনুরোধ", 403);
       }
     }
-    return jsonOk({ request: result.request });
+    return jsonOk({ request: result.request, dismissed: result.dismissed });
   } catch {
     return jsonError("DATABASE_ERROR", "সংরক্ষণ করা যায়নি", 500);
   }

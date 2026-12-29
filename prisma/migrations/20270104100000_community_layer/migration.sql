@@ -1,0 +1,10 @@
+CREATE TYPE "CommunityPostKind" AS ENUM ('TEXT','IMAGE','VIDEO');
+CREATE TYPE "CommunityPostStatus" AS ENUM ('DRAFT','SCHEDULED','PUBLISHED','REMOVED');
+CREATE TYPE "CommunityAudience" AS ENUM ('EVERYONE','FOLLOWERS');
+CREATE TYPE "CommunityNotificationScope" AS ENUM ('GENERAL','FARM');
+CREATE TABLE "community_posts" ("id" TEXT PRIMARY KEY, "author_id" TEXT NOT NULL, "body_text" TEXT, "kind" "CommunityPostKind" NOT NULL, "status" "CommunityPostStatus" NOT NULL DEFAULT 'DRAFT', "scheduled_at" TIMESTAMP, "audience" "CommunityAudience" NOT NULL DEFAULT 'EVERYONE', "comments_enabled" BOOLEAN NOT NULL DEFAULT true, "sharing_enabled" BOOLEAN NOT NULL DEFAULT true, "created_at" TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP, "updated_at" TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP);
+CREATE INDEX "community_posts_feed_idx" ON "community_posts" ("status","created_at" DESC,"id");
+CREATE TABLE "community_reactions" ("post_id" TEXT NOT NULL,"user_id" TEXT NOT NULL,"created_at" TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP, PRIMARY KEY ("post_id","user_id"));
+CREATE TABLE "community_courses" ("id" TEXT PRIMARY KEY,"doctor_id" TEXT NOT NULL,"title" TEXT NOT NULL,"description" TEXT NOT NULL,"price_bdt" INTEGER NOT NULL,"status" TEXT NOT NULL DEFAULT 'DRAFT',"published_at" TIMESTAMP,"created_at" TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP);
+CREATE TABLE "community_messages" ("id" TEXT PRIMARY KEY,"conversation_id" TEXT NOT NULL,"sender_id" TEXT NOT NULL,"client_message_id" TEXT NOT NULL,"body_text" TEXT NOT NULL,"created_at" TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,"purge_eligible_at" TIMESTAMP NOT NULL, UNIQUE("sender_id","client_message_id"));
+CREATE TABLE "community_notifications" ("id" TEXT PRIMARY KEY,"recipient_id" TEXT NOT NULL,"scope" "CommunityNotificationScope" NOT NULL,"type" TEXT NOT NULL,"payload" JSONB NOT NULL,"created_at" TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,"read_at" TIMESTAMP);

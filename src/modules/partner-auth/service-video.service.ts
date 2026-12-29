@@ -156,6 +156,18 @@ export async function adminPreview(assetId: string): Promise<{ url: string; post
   return url ? { url, posterUrl: await svc.posterUrlTrusted(assetId, 900) } : null;
 }
 
+/** Only the owner may preview a service video before approval. */
+export async function ownerVideoPreview(userId: string, offeringId: string) {
+  const o = await ownedOffering(userId, offeringId);
+  if ('err' in o) return o.err;
+  const video = await getPrisma().providerServiceVideo.findUnique({
+    where: { offeringId: o.row.id }, select: { mediaAssetId: true },
+  });
+  if (!video) return fail(404, 'NOT_FOUND', 'ভিডিও পাওয়া যায়নি।');
+  const preview = await adminPreview(video.mediaAssetId);
+  return preview ? { ok: true, data: preview } as const : fail(409, 'NOT_READY', 'ভিডিও এখনও প্রস্তুত নয়।');
+}
+
 // ───────────── customer playback (token in the URL, no Authorization header) ─────────────
 
 const TOKEN_TTL_SEC = 4 * 3600;

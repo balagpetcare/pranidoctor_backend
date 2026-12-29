@@ -39,6 +39,16 @@ export interface IMultipartStorage {
     partNumber: number;
     expiresIn: number;
   }): Promise<string>;
+  /**
+   * Uploads one part from this server. Needed where the browser cannot PUT to the storage endpoint
+   * (the admin CSP allows only `connect-src 'self' https:`), so the part travels through our API.
+   */
+  uploadPart(input: {
+    key: string;
+    uploadId: string;
+    partNumber: number;
+    body: Buffer;
+  }): Promise<StoredPart>;
   /** All parts storage actually holds (paginated internally). */
   listParts(input: { key: string; uploadId: string }): Promise<StoredPart[]>;
   completeMultipartUpload(input: {
